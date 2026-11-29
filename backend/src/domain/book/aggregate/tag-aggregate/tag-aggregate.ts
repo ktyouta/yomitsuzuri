@@ -23,10 +23,12 @@ type AddTagResultType = {
 /**
  * タグの追加の失敗
  * - INVALID_TAG_ID: 指定した ID のタグが存在しない
- * - DUPLICATE_TAG_NAME: 新規のタグの名前が、既存のタグまたは他の新規のタグと重複する
+ * - EXISTING_TAG_NAME: 新規のタグの名前が、既存のタグと重複する
+ * - DUPLICATE_TAG_NAME: 新規のタグの名前が、他の新規のタグと重複する
  */
 export type TagAddError =
     | { type: "INVALID_TAG_ID" }
+    | { type: "EXISTING_TAG_NAME"; names: string[] }
     | { type: "DUPLICATE_TAG_NAME"; names: string[] };
 
 /**
@@ -48,9 +50,10 @@ export class TagAggregate {
     /**
      * タグを追加する
      *
-     * 事前条件（満たさない場合は err）:
-     * - ID を持つタグは、すべて保持するタグに存在すること
-     * - ID を持たないタグの名前は、保持するタグとも、ID を持たない他のタグとも重複しないこと
+     * 事前条件（満たさない場合は err。上から順に判定し、最初に満たさないものだけを返す）:
+     * - INVALID_TAG_ID: ID を持つタグは、すべて保持するタグに存在すること
+     * - EXISTING_TAG_NAME: ID を持たないタグの名前は、保持するタグと重複しないこと。重複したタグ名を返す
+     * - DUPLICATE_TAG_NAME: ID を持たないタグの名前は、ID を持たない他のタグと重複しないこと。重複したタグ名を返す
      *
      * 事後条件:
      * - ID を持たないタグを、新しい ID を採番して保持するタグに加える
@@ -82,16 +85,24 @@ export class TagAggregate {
 
         // タグ名重複チェック（既存のタグとの重複と、新規のタグ同士の重複）
         const seenNames = new Set<string>();
-        const duplicateNames = new Set<string>();
+        const duplicateExistNames = new Set<string>();
+        const duplicateInputNames = new Set<string>();
         for (const name of newTagNames) {
-            if (tagNames.has(name.value) || seenNames.has(name.value)) {
-                duplicateNames.add(name.value);
+            if (tagNames.has(name.value)) {
+                duplicateExistNames.add(name.value);
+            }
+            if (seenNames.has(name.value)) {
+                duplicateInputNames.add(name.value);
             }
             seenNames.add(name.value);
         }
 
-        if (duplicateNames.size > 0) {
-            return err({ type: "DUPLICATE_TAG_NAME", names: [...duplicateNames] });
+        if (duplicateExistNames.size > 0) {
+            return err({ type: "EXISTING_TAG_NAME", names: [...duplicateExistNames] });
+        }
+
+        if (duplicateInputNames.size > 0) {
+            return err({ type: "DUPLICATE_TAG_NAME", names: [...duplicateInputNames] });
         }
 
         const created: TagEntity[] = [];

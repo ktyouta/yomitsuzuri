@@ -92,14 +92,37 @@ describe("TagAggregate", () => {
       expect(aggregate.toSnapshot()).toEqual(before);
     });
 
-    it("新規のタグの名前が既存のタグと重複する場合は DUPLICATE_TAG_NAME を返し、保持するタグを変更しないこと", () => {
+    it("新規のタグの名前が既存のタグと重複する場合は EXISTING_TAG_NAME を返し、保持するタグを変更しないこと", () => {
       const aggregate = createAggregate();
       const before = aggregate.toSnapshot();
 
       const result = aggregate.add({ tags: [{ id: null, name: TagName.of("ミステリー") }] });
 
-      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG_NAME", names: ["ミステリー"] });
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "EXISTING_TAG_NAME", names: ["ミステリー"] });
       expect(aggregate.toSnapshot()).toEqual(before);
+    });
+
+    it("既存のタグとの重複と新規のタグ同士の重複が両方ある場合は、EXISTING_TAG_NAME を優先すること", () => {
+      const aggregate = createAggregate();
+
+      const result = aggregate.add({ tags: [
+        { id: null, name: TagName.of("ミステリー") },
+        { id: null, name: TagName.of("本格") },
+        { id: null, name: TagName.of("本格") },
+      ] });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "EXISTING_TAG_NAME", names: ["ミステリー"] });
+    });
+
+    it("存在しない ID と名前の重複が両方ある場合は、INVALID_TAG_ID を優先すること", () => {
+      const aggregate = createAggregate();
+
+      const result = aggregate.add({ tags: [
+        { id: UNKNOWN_TAG_ID },
+        { id: null, name: TagName.of("ミステリー") },
+      ] });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_TAG_ID" });
     });
 
     it("新規のタグ同士で名前が重複する場合は DUPLICATE_TAG_NAME を返し、保持するタグを変更しないこと", () => {

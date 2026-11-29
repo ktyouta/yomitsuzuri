@@ -245,8 +245,8 @@ describe("BookAggregate", () => {
       const tags = book.toSnapshot().tags;
 
       expect(tags).toEqual([
-        { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_2, sortOrder: 1 },
-        { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_1, sortOrder: 2 },
+        { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_2, name: "トリック", sortOrder: 1 },
+        { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_1, name: "名探偵", sortOrder: 2 },
       ]);
       expect(tags[0]?.id).not.toBe(tags[1]?.id);
     });
@@ -287,14 +287,14 @@ describe("BookAggregate", () => {
       updatedAt: Timestamp.of(BOOK_UPDATED_AT),
       authors: [],
       tags: [
-        { id: BookTagId.of(BOOK_TAG_ID_1), tagId: TagId.of(TAG_ID_1), sortOrder: TagSortOrder.of(1) },
-        { id: BookTagId.of(BOOK_TAG_ID_2), tagId: TagId.of(TAG_ID_2), sortOrder: TagSortOrder.of(2) },
+        { id: BookTagId.of(BOOK_TAG_ID_1), tagId: TagId.of(TAG_ID_1), name: TagName.of("名探偵"), sortOrder: TagSortOrder.of(1) },
+        { id: BookTagId.of(BOOK_TAG_ID_2), tagId: TagId.of(TAG_ID_2), name: TagName.of("トリック"), sortOrder: TagSortOrder.of(2) },
       ],
     });
 
     expect(book.toSnapshot().tags).toEqual([
-      { id: BOOK_TAG_ID_1, tagId: TAG_ID_1, sortOrder: 1 },
-      { id: BOOK_TAG_ID_2, tagId: TAG_ID_2, sortOrder: 2 },
+      { id: BOOK_TAG_ID_1, tagId: TAG_ID_1, name: "名探偵", sortOrder: 1 },
+      { id: BOOK_TAG_ID_2, tagId: TAG_ID_2, name: "トリック", sortOrder: 2 },
     ]);
   });
 
@@ -749,7 +749,7 @@ describe("BookAggregate", () => {
           updatedAt: Timestamp.of(BOOK_UPDATED_AT),
           authors: [],
           tags: [
-            { id: BookTagId.of(BOOK_TAG_ID_1), tagId: TagId.of(TAG_ID_1), sortOrder: TagSortOrder.of(1) },
+            { id: BookTagId.of(BOOK_TAG_ID_1), tagId: TagId.of(TAG_ID_1), name: TagName.of("名探偵"), sortOrder: TagSortOrder.of(1) },
           ],
         });
       }
@@ -764,8 +764,8 @@ describe("BookAggregate", () => {
         expect(result.isOk()).toBe(true);
         const tags = book.toSnapshot().tags;
         expect(tags).toEqual([
-          { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_2, sortOrder: 1 },
-          { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_1, sortOrder: 2 },
+          { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_2, name: "トリック", sortOrder: 1 },
+          { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_1, name: "名探偵", sortOrder: 2 },
         ]);
         expect(tags.map((e) => e.id)).not.toContain(BOOK_TAG_ID_1);
       });

@@ -257,6 +257,85 @@ describe("CreateBookUsecase", () => {
     });
   });
 
+  describe("タグ", () => {
+    const EXISTING_TAG_ID_1 = "01BX5ZZKBKACTAV9WEVGEMMVS0";
+    const EXISTING_TAG_ID_2 = "01BX5ZZKBKACTAV9WEVGEMMVS1";
+    const UNKNOWN_TAG_ID = "01BX5ZZKBKACTAV9WEVGEMMVS2";
+    const EXISTING_TAGS = [
+      { id: EXISTING_TAG_ID_1, name: "ミステリー" },
+      { id: EXISTING_TAG_ID_2, name: "短編集" },
+    ];
+
+    it("指定したユーザーのタグを取得すること", async () => {
+      const { usecase, createBookRepository } = createUsecase();
+
+      await usecase.execute({ userId: USER_ID, body: BODY });
+
+      expect(createBookRepository.findTag).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it("既存のタグと新規のタグを入力順に、1 から始まる表示順で書籍に付け、新規のタグだけを作成して保存すること", async () => {
+      const { usecase, createBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ id: EXISTING_TAG_ID_2, name: "短編集" }, { name: " 本格 " }] } });
+
+      expect(result.isOk()).toBe(true);
+      const [savedBook, createdTags] = createBookRepository.createBook.mock.calls[0] ?? [];
+      const created = createdTags?.map((tag) => tag.toSnapshot());
+      expect(created).toEqual([{ id: expect.stringMatching(ULID_PATTERN), name: "本格" }]);
+      expect(savedBook?.toSnapshot().tags).toEqual([
+        { id: expect.stringMatching(ULID_PATTERN), tagId: EXISTING_TAG_ID_2, name: "短編集", sortOrder: 1 },
+        { id: expect.stringMatching(ULID_PATTERN), tagId: created?.[0]?.id, name: "本格", sortOrder: 2 },
+      ]);
+    });
+
+    it("タグを指定しない場合は、タグを作成せず書籍にも付けないこと", async () => {
+      const { usecase, createBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      await usecase.execute({ userId: USER_ID, body: BODY });
+
+      const [savedBook, createdTags] = createBookRepository.createBook.mock.calls[0] ?? [];
+      expect(createdTags).toEqual([]);
+      expect(savedBook?.toSnapshot().tags).toEqual([]);
+    });
+
+    it("存在しない ID のタグを指定した場合、INVALID_TAG_ID を返し、保存しないこと", async () => {
+      const { usecase, createBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ id: UNKNOWN_TAG_ID, name: "不明" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_TAG_ID" });
+      expect(createBookRepository.createBook).not.toHaveBeenCalled();
+    });
+
+    it("新規のタグの名前が既存のタグと重複する場合、EXISTING_TAG_NAME を返し、保存しないこと", async () => {
+      const { usecase, createBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ name: "ミステリー" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "EXISTING_TAG_NAME", names: ["ミステリー"] });
+      expect(createBookRepository.createBook).not.toHaveBeenCalled();
+    });
+
+    it("新規のタグ同士で名前が重複する場合、DUPLICATE_TAG_NAME を返し、保存しないこと", async () => {
+      const { usecase, createBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ name: "本格" }, { name: "本格" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG_NAME", names: ["本格"] });
+      expect(createBookRepository.createBook).not.toHaveBeenCalled();
+    });
+
+    it("同じ既存のタグを重複して指定した場合、DUPLICATE_TAG を返し、保存しないこと", async () => {
+      const { usecase, createBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ id: EXISTING_TAG_ID_1, name: "ミステリー" }, { id: EXISTING_TAG_ID_1, name: "ミステリー" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG", names: ["ミステリー"] });
+      expect(createBookRepository.createBook).not.toHaveBeenCalled();
+    });
+  });
+
   it("違反している項目だけを INVALID_INPUT で返すこと", async () => {
     const { usecase } = createUsecase();
 

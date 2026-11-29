@@ -19,6 +19,11 @@ export type CreateBookResultType = {
   authors: {
     name: string;
   }[];
+  tags: {
+    id: string;
+    name: string;
+    sort: number;
+  }[];
 };
 
 /**
@@ -52,6 +57,12 @@ export class CreateBookResultDto {
       })),
       authors: snapshot.authors.map((e) => ({
         name: e.name,
+      })),
+      // 書籍タグの ID ではなくタグの ID を返す（画面は既存のタグを ID で指定するため）
+      tags: snapshot.tags.map((e) => ({
+        id: e.tagId,
+        name: e.name,
+        sort: e.sortOrder
       })),
     };
   }

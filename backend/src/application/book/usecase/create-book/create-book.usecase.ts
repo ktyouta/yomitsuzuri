@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { AuthorName, BookAggregate, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, TagName, Timestamp, type AddTagItemType, type AuthorNameError, type BookCreateError, type BookMemoError, type BookTitleError, type BookTitleUniquenessDomainService, type BookTitleUniquenessError, type CurrentPageError, type IconIdError, type IconValidityDomainService, type ICreateBookRepository, type PublishedDateError, type TagNameError, type UserId } from "../../../../domain";
+import { AuthorName, BookAggregate, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, TagName, Timestamp, type AddTagItemType, type AuthorNameError, type BookCreateError, type BookMemoError, type BookTitleError, type BookTitleUniquenessDomainService, type BookTitleUniquenessError, type CurrentPageError, type IconIdError, type IconValidityDomainService, type ICreateBookRepository, type PublishedDateError, type TagAddError, type TagNameError, type UserId } from "../../../../domain";
 import { CreateBookResultDto } from "../../dto";
 
 /**
@@ -18,7 +18,8 @@ export type CreateBookError =
   | { type: "INVALID_INPUT"; errors: CreateBookInputError[] }
   | BookTitleUniquenessError
   | { type: "INVALID_ICON" }
-  | BookCreateError;
+  | BookCreateError
+  | TagAddError;
 
 type CreateAuthorBody = {
   name: string;
@@ -95,10 +96,14 @@ export class CreateBookUsecase {
    * 書籍作成
    * 書籍タイトルと同名・書籍と同じアイコンの作品を1件、あわせて作成する。
    * 著者は入力順に表示順を振って作成する。著者名が空欄・空白のみの著者は、エラーにせず省く。
+   * タグは入力順に表示順を振って書籍に付ける。ID を持つタグは既存のタグとして使い、ID を持たないタグは新規のタグとして作成する。名前が空欄・空白のみの新規のタグは、エラーにせず省く。
    * @param userId 書籍を所有するユーザーID
    * @param body 書籍の登録内容
    * @returns 成功時は作成した書籍と作品の DTO。
-   * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・アイコンが無効・著者名が重複する（DUPLICATE_AUTHOR_NAME）・同名書籍が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_TITLE）場合はエラー（いずれも保存しない）
+   * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・アイコンが無効・
+   * 指定した ID のタグが存在しない（INVALID_TAG_ID）・新規のタグの名前が既存のタグと重複する（EXISTING_TAG_NAME）・新規のタグ同士で名前が重複する（DUPLICATE_TAG_NAME）・
+   * 著者名が重複する（DUPLICATE_AUTHOR_NAME）・同じタグが重複する（DUPLICATE_TAG）・
+   * 同名書籍が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_TITLE）場合はエラー（いずれも保存しない）
    */
   async execute({ userId, body }: PropsType): Promise<Result<CreateBookResultDto, CreateBookError>> {
 
@@ -128,15 +133,16 @@ export class CreateBookUsecase {
     const tag = await this.createBookRepository.findTag(userId);
     const tagAddResult = tag.add({ tags });
     if (tagAddResult.isErr()) {
-
+      return err(tagAddResult.error);
     }
+    const { created, tags: bookTags } = tagAddResult.value;
 
     // 書籍集約（書籍タイトルと同名の作品を1件含む）
-    const created = BookAggregate.create({ userId, title, publishedDate, currentPage, memo, iconId, updatedAt: Timestamp.create(), authorNames, tags: [] });
-    if (created.isErr()) {
-      return err(created.error);
+    const createdBookResult = BookAggregate.create({ userId, title, publishedDate, currentPage, memo, iconId, updatedAt: Timestamp.create(), authorNames, tags: bookTags });
+    if (createdBookResult.isErr()) {
+      return err(createdBookResult.error);
     }
-    const book = created.value;
+    const book = createdBookResult.value;
 
     // タイトル重複
     const uniqueness = await this.uniquenessService.validate(userId, book.id, title);
@@ -144,7 +150,7 @@ export class CreateBookUsecase {
       return err(uniqueness.error);
     }
 
-    await this.createBookRepository.createBook(book);
+    await this.createBookRepository.createBook(book, created);
 
     return ok(new CreateBookResultDto(book));
   }

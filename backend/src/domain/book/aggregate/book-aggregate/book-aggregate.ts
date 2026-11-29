@@ -2,7 +2,7 @@ import { err, ok, type Result } from "neverthrow";
 import type { Timestamp, UserId } from "../../../shared";
 import { AuthorEntity, TagEntity, type AuthorSnapshotType } from "../../entity";
 import { WorkEntity, type WorkSnapshotType } from "../../entity/work-entity/work-entity";
-import { AuthorName, AuthorSortOrder, BookId, BookTagId, ReadingStatusId, TagId, TagSortOrder, WorkMemo, WorkSort, WorkTitle, type BookMemo, type BookTitle, type CurrentPage, type IconId, type PublishedDate, type WorkId } from "../../value-object";
+import { AuthorName, AuthorSortOrder, BookId, BookTagId, ReadingStatusId, TagId, TagName, TagSortOrder, WorkMemo, WorkSort, WorkTitle, type BookMemo, type BookTitle, type CurrentPage, type IconId, type PublishedDate, type WorkId } from "../../value-object";
 
 type CreateBookParamType = {
     userId: UserId;
@@ -99,6 +99,7 @@ type RestoreWorkParamType = {
 type BookTagItemType = {
     id: BookTagId;
     tagId: TagId;
+    name: TagName;
     sortOrder: TagSortOrder;
 }
 
@@ -191,6 +192,7 @@ type BookSnapshotType = {
     tags: {
         id: string;
         tagId: string;
+        name: string;
         sortOrder: number;
     }[];
 }
@@ -276,6 +278,7 @@ export class BookAggregate {
                 return {
                     id: BookTagId.create(),
                     tagId: tag.id,
+                    name: tag.name,
                     sortOrder: TagSortOrder.of(index + 1),
                 }
             }),
@@ -363,6 +366,7 @@ export class BookAggregate {
             return {
                 id: BookTagId.create(),
                 tagId: tag.id,
+                name: tag.name,
                 sortOrder: TagSortOrder.of(index + 1),
             }
         });
@@ -572,6 +576,7 @@ export class BookAggregate {
                 return {
                     id: tag.id.value,
                     tagId: tag.tagId.value,
+                    name: tag.name.value,
                     sortOrder: tag.sortOrder.value,
                 }
             }),

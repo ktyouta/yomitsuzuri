@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { TagAggregate, TagEntity, TagId, TagName, type BookAggregate, type ICreateBookRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { authorTransaction, bookTransaction, tagMaster, workTransaction } from "../../../db";
+import { authorTransaction, bookTagTransaction, bookTransaction, tagMaster, workTransaction } from "../../../db";
 
 /**
  * 書籍作成リポジトリ実装
@@ -10,6 +10,11 @@ export class CreateBookRepository implements ICreateBookRepository {
 
   constructor(private readonly db: Database) { }
 
+  /**
+   * ユーザーのタグの一覧を取得する
+   * @param userId タグを所有するユーザーID
+   * @returns ユーザーのタグをすべて保持するタグの集約（タグがなければ空）
+   */
   async findTag(userId: UserId): Promise<TagAggregate> {
     const tagResult = await this.db
       .select({
@@ -29,13 +34,15 @@ export class CreateBookRepository implements ICreateBookRepository {
 
   /**
    * 書籍作成
-   * 書籍と、書籍に収録された作品をまとめて保存する（作成日時・更新日時は集約の更新日時にする）。
+   * 書籍と、書籍に収録された作品・著者・書籍タグ、新規に作成したタグをまとめて保存する（作成日時・更新日時は集約の更新日時にする）。
    * @param book 作成する書籍集約
+   * @param tags 新規に作成したタグ（書籍タグが参照するため、書籍タグより先に保存する）
    */
-  async createBook(book: BookAggregate): Promise<void> {
+  async createBook(book: BookAggregate, tags: TagEntity[]): Promise<void> {
     const snapshot = book.toSnapshot();
+    const tagsSnapshot = tags.map((tag) => tag.toSnapshot());
 
-    // 書籍だけが保存されて作品が0件になることを防ぐため、batch で1トランザクションにする
+    // 書籍だけが保存されて作品が0件になることや、書籍タグの参照先のタグがないことを防ぐため、batch で1トランザクションにする
     await this.db.batch([
       this.db.insert(bookTransaction).values({
         id: snapshot.id,
@@ -73,6 +80,28 @@ export class CreateBookRepository implements ICreateBookRepository {
           createdAt: snapshot.updatedAt,
           updatedAt: snapshot.updatedAt,
         })
+      ),
+      ...tagsSnapshot.map((e) =>
+        this.db.insert(tagMaster).values({
+          id: e.id,
+          name: e.name,
+          userId: snapshot.userId,
+          deleteFlg: false,
+          createdAt: snapshot.updatedAt,
+          updatedAt: snapshot.updatedAt,
+        }),
+      ),
+      ...snapshot.tags.map((e) =>
+        this.db.insert(bookTagTransaction).values({
+          id: e.id,
+          bookId: snapshot.id,
+          tagId: e.tagId,
+          userId: snapshot.userId,
+          sortOrder: e.sortOrder,
+          deleteFlg: snapshot.deleteFlg,
+          createdAt: snapshot.updatedAt,
+          updatedAt: snapshot.updatedAt,
+        }),
       ),
     ]);
   }
