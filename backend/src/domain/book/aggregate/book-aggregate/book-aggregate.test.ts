@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { BookAggregate } from "..";
-import { AuthorEntity, WorkEntity } from "../../entity";
-import { AuthorId, AuthorName, AuthorSortOrder, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, WorkId, WorkMemo, WorkSort, WorkTitle } from "../../value-object";
+import { AuthorEntity, TagEntity, WorkEntity } from "../../entity";
+import { AuthorId, AuthorName, AuthorSortOrder, BookId, BookMemo, BookTagId, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, TagId, TagName, TagSortOrder, WorkId, WorkMemo, WorkSort, WorkTitle } from "../../value-object";
 import { Timestamp, UserId } from "../../../shared";
 
 const USER_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
@@ -10,6 +10,10 @@ const WORK_ID_1 = "01ARZ3NDEKTSV4RRFFQ69G5FAX";
 const WORK_ID_2 = "01ARZ3NDEKTSV4RRFFQ69G5FAY";
 const WORK_ID_3 = "01ARZ3NDEKTSV4RRFFQ69G5FAZ";
 const AUTHOR_ID_1 = "01ARZ3NDEKTSV4RRFFQ69G5FB0";
+const TAG_ID_1 = "01ARZ3NDEKTSV4RRFFQ69G5FB1";
+const TAG_ID_2 = "01ARZ3NDEKTSV4RRFFQ69G5FB2";
+const BOOK_TAG_ID_1 = "01ARZ3NDEKTSV4RRFFQ69G5FB3";
+const BOOK_TAG_ID_2 = "01ARZ3NDEKTSV4RRFFQ69G5FB4";
 const ULID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
 /** 書籍の取得時点の更新日時 */
@@ -44,6 +48,11 @@ function authorNames(...names: string[]) {
   return names.map((name) => AuthorName.of(name));
 }
 
+/** 永続化済みのタグ */
+function tag(id: string, name: string) {
+  return TagEntity.reconstruct({ id: TagId.of(id), name: TagName.of(name) });
+}
+
 /** 作品1（未削除）・作品2（未削除）を持つ書籍集約 */
 function createBook(deleteFlg = false): BookAggregate {
   return BookAggregate.reconstruct({
@@ -62,6 +71,7 @@ function createBook(deleteFlg = false): BookAggregate {
     ],
     updatedAt: Timestamp.of(BOOK_UPDATED_AT),
     authors: [],
+    tags: [],
   });
 }
 
@@ -84,6 +94,7 @@ function createBookWithDeletedWork(): BookAggregate {
     ],
     updatedAt: Timestamp.of(BOOK_UPDATED_AT),
     authors: [],
+    tags: [],
   });
 }
 
@@ -98,6 +109,7 @@ describe("BookAggregate", () => {
       iconId: IconId.of(2),
       updatedAt: Timestamp.of(NEW_UPDATED_AT),
       authorNames: [],
+      tags: [],
     })._unsafeUnwrap();
 
     const snapshot = book.toSnapshot();
@@ -125,6 +137,7 @@ describe("BookAggregate", () => {
       ],
       updatedAt: NEW_UPDATED_AT,
       authors: [],
+      tags: [],
     });
   });
 
@@ -138,6 +151,7 @@ describe("BookAggregate", () => {
       iconId: IconId.of(1),
       updatedAt: Timestamp.of(NEW_UPDATED_AT),
       authorNames: [],
+      tags: [],
     })._unsafeUnwrap();
 
     const snapshot = book.toSnapshot();
@@ -157,6 +171,7 @@ describe("BookAggregate", () => {
       iconId: IconId.of(1),
       updatedAt: Timestamp.of(NEW_UPDATED_AT),
       authorNames: [],
+      tags: [],
     })._unsafeUnwrap();
 
     const snapshot = book.toSnapshot();
@@ -176,6 +191,7 @@ describe("BookAggregate", () => {
         iconId: IconId.of(1),
         updatedAt: Timestamp.of(NEW_UPDATED_AT),
         authorNames: names,
+        tags: [],
       };
     }
 
@@ -207,6 +223,81 @@ describe("BookAggregate", () => {
     });
   });
 
+  describe("create のタグ", () => {
+    /** タグだけを指定する書籍の登録内容 */
+    function createParam(tags: TagEntity[], names: AuthorName[] = []) {
+      return {
+        userId: UserId.of(USER_ID),
+        title: BookTitle.of("容疑者Xの献身"),
+        publishedDate: PublishedDate.of(null),
+        currentPage: CurrentPage.of(null),
+        memo: BookMemo.of(null),
+        iconId: IconId.of(1),
+        updatedAt: Timestamp.of(NEW_UPDATED_AT),
+        authorNames: names,
+        tags,
+      };
+    }
+
+    it("書籍タグを入力順に、先頭から 1 始まりの表示順で作成すること（書籍タグごとに別の ID を採番する）", () => {
+      const book = BookAggregate.create(createParam([tag(TAG_ID_2, "トリック"), tag(TAG_ID_1, "名探偵")]))._unsafeUnwrap();
+
+      const tags = book.toSnapshot().tags;
+
+      expect(tags).toEqual([
+        { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_2, sortOrder: 1 },
+        { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_1, sortOrder: 2 },
+      ]);
+      expect(tags[0]?.id).not.toBe(tags[1]?.id);
+    });
+
+    it("タグが重複する場合は DUPLICATE_TAG で、2件目以降の出現ごとにタグ名を返すこと", () => {
+      const result = BookAggregate.create(createParam([
+        tag(TAG_ID_1, "名探偵"),
+        tag(TAG_ID_2, "トリック"),
+        tag(TAG_ID_1, "名探偵"),
+        tag(TAG_ID_1, "名探偵"),
+      ]));
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG", names: ["名探偵", "名探偵"] });
+    });
+
+    it("著者名とタグが両方重複する場合は、DUPLICATE_AUTHOR_NAME を優先すること", () => {
+      const result = BookAggregate.create(createParam(
+        [tag(TAG_ID_1, "名探偵"), tag(TAG_ID_1, "名探偵")],
+        authorNames("東野圭吾", "東野圭吾"),
+      ));
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_AUTHOR_NAME", names: ["東野圭吾"] });
+    });
+  });
+
+  it("reconstruct で復元した書籍タグを、スナップショットでそのまま返すこと", () => {
+    const book = BookAggregate.reconstruct({
+      id: BookId.of(BOOK_ID),
+      userId: UserId.of(USER_ID),
+      title: BookTitle.of("短編集"),
+      publishedDate: PublishedDate.of(null),
+      readingStatusId: ReadingStatusId.of(1),
+      currentPage: CurrentPage.of(null),
+      memo: BookMemo.of(null),
+      iconId: IconId.of(1),
+      deleteFlg: false,
+      works: [work(WORK_ID_1, "作品1", 1)],
+      updatedAt: Timestamp.of(BOOK_UPDATED_AT),
+      authors: [],
+      tags: [
+        { id: BookTagId.of(BOOK_TAG_ID_1), tagId: TagId.of(TAG_ID_1), sortOrder: TagSortOrder.of(1) },
+        { id: BookTagId.of(BOOK_TAG_ID_2), tagId: TagId.of(TAG_ID_2), sortOrder: TagSortOrder.of(2) },
+      ],
+    });
+
+    expect(book.toSnapshot().tags).toEqual([
+      { id: BOOK_TAG_ID_1, tagId: TAG_ID_1, sortOrder: 1 },
+      { id: BOOK_TAG_ID_2, tagId: TAG_ID_2, sortOrder: 2 },
+    ]);
+  });
+
   it("reconstruct で復元した集約のスナップショットが、渡した値をそのまま返すこと", () => {
     const book = BookAggregate.reconstruct({
       id: BookId.of(BOOK_ID),
@@ -224,6 +315,7 @@ describe("BookAggregate", () => {
       ],
       updatedAt: Timestamp.of(BOOK_UPDATED_AT),
       authors: [],
+      tags: [],
     });
 
     const snapshot = book.toSnapshot();
@@ -244,6 +336,7 @@ describe("BookAggregate", () => {
       ],
       updatedAt: BOOK_UPDATED_AT,
       authors: [],
+      tags: [],
     });
   });
 
@@ -291,6 +384,7 @@ describe("BookAggregate", () => {
         works,
         updatedAt: Timestamp.of(BOOK_UPDATED_AT),
         authors: [],
+        tags: [],
       });
     }
 
@@ -385,6 +479,7 @@ describe("BookAggregate", () => {
         expectedUpdatedAt: Timestamp.of(expectedUpdatedAt),
         updatedAt: Timestamp.of(NEW_UPDATED_AT),
         authorNames: [],
+        tags: [],
       };
     }
 
@@ -413,6 +508,7 @@ describe("BookAggregate", () => {
         ],
         updatedAt: NEW_UPDATED_AT,
         authors: [],
+        tags: [],
       });
     });
 
@@ -577,6 +673,7 @@ describe("BookAggregate", () => {
           authors: [
             AuthorEntity.reconstruct({ id: AuthorId.of(AUTHOR_ID_1), name: AuthorName.of("既存の著者"), sortOrder: AuthorSortOrder.of(1), deleteFlg: false }),
           ],
+          tags: [],
         });
       }
 
@@ -629,6 +726,91 @@ describe("BookAggregate", () => {
         const result = book.update({ ...updateParam([workParam(WORK_ID_1, 1)]), authorNames: authorNames("東野圭吾", "東野圭吾") });
 
         expect(result._unsafeUnwrapErr()).toEqual({ type: "WORKS_MISMATCH" });
+      });
+    });
+
+    describe("タグ", () => {
+      /** 作品1・作品2と、書籍タグ1件（BOOK_TAG_ID_1。タグ TAG_ID_1）を持つ書籍集約 */
+      function createBookWithTag(): BookAggregate {
+        return BookAggregate.reconstruct({
+          id: BookId.of(BOOK_ID),
+          userId: UserId.of(USER_ID),
+          title: BookTitle.of("短編集"),
+          publishedDate: PublishedDate.of(null),
+          readingStatusId: ReadingStatusId.of(1),
+          currentPage: CurrentPage.of(null),
+          memo: BookMemo.of(null),
+          iconId: IconId.of(1),
+          deleteFlg: false,
+          works: [
+            work(WORK_ID_1, "作品1", 1),
+            work(WORK_ID_2, "作品2", 2),
+          ],
+          updatedAt: Timestamp.of(BOOK_UPDATED_AT),
+          authors: [],
+          tags: [
+            { id: BookTagId.of(BOOK_TAG_ID_1), tagId: TagId.of(TAG_ID_1), sortOrder: TagSortOrder.of(1) },
+          ],
+        });
+      }
+
+      const WORKS = [workParam(WORK_ID_1, 1), workParam(WORK_ID_2, 2)];
+
+      it("既存の書籍タグを、引数のタグで全件置き換えること（入力順に 1 始まりの表示順で、新しい書籍タグ ID を採番する）", () => {
+        const book = createBookWithTag();
+
+        const result = book.update({ ...updateParam(WORKS), tags: [tag(TAG_ID_2, "トリック"), tag(TAG_ID_1, "名探偵")] });
+
+        expect(result.isOk()).toBe(true);
+        const tags = book.toSnapshot().tags;
+        expect(tags).toEqual([
+          { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_2, sortOrder: 1 },
+          { id: expect.stringMatching(ULID_PATTERN), tagId: TAG_ID_1, sortOrder: 2 },
+        ]);
+        expect(tags.map((e) => e.id)).not.toContain(BOOK_TAG_ID_1);
+      });
+
+      it("タグが空の場合は、既存の書籍タグをすべて取り除くこと", () => {
+        const book = createBookWithTag();
+
+        const result = book.update({ ...updateParam(WORKS), tags: [] });
+
+        expect(result.isOk()).toBe(true);
+        expect(book.toSnapshot().tags).toEqual([]);
+      });
+
+      it("タグが重複する場合は DUPLICATE_TAG を返し、自身を変更しないこと", () => {
+        const book = createBookWithTag();
+        const before = book.toSnapshot();
+
+        const result = book.update({ ...updateParam(WORKS), tags: [tag(TAG_ID_2, "トリック"), tag(TAG_ID_2, "トリック")] });
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG", names: ["トリック"] });
+        expect(book.toSnapshot()).toEqual(before);
+      });
+
+      it("画面の表示時点の更新日時が一致しない場合は、タグの重複より CONFLICT_BOOK を優先すること", () => {
+        const book = createBookWithTag();
+
+        const result = book.update({ ...updateParam(WORKS, STALE_UPDATED_AT), tags: [tag(TAG_ID_2, "トリック"), tag(TAG_ID_2, "トリック")] });
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "CONFLICT_BOOK" });
+      });
+
+      it("作品の指定が既存の作品と一致しない場合は、タグの重複より WORKS_MISMATCH を優先すること", () => {
+        const book = createBookWithTag();
+
+        const result = book.update({ ...updateParam([workParam(WORK_ID_1, 1)]), tags: [tag(TAG_ID_2, "トリック"), tag(TAG_ID_2, "トリック")] });
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "WORKS_MISMATCH" });
+      });
+
+      it("著者名とタグが両方重複する場合は、DUPLICATE_AUTHOR_NAME を優先すること", () => {
+        const book = createBookWithTag();
+
+        const result = book.update({ ...updateParam(WORKS), authorNames: authorNames("東野圭吾", "東野圭吾"), tags: [tag(TAG_ID_2, "トリック"), tag(TAG_ID_2, "トリック")] });
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_AUTHOR_NAME", names: ["東野圭吾"] });
       });
     });
   });
@@ -808,6 +990,7 @@ describe("BookAggregate", () => {
         ],
         updatedAt: Timestamp.of(BOOK_UPDATED_AT),
         authors: [],
+        tags: [],
       });
     }
 
@@ -915,6 +1098,7 @@ describe("BookAggregate", () => {
         ],
         updatedAt: Timestamp.of(BOOK_UPDATED_AT),
         authors: [],
+        tags: [],
       });
     }
 
@@ -950,6 +1134,7 @@ describe("BookAggregate", () => {
         works: [work(WORK_ID_1, "作品1", null, true)],
         updatedAt: Timestamp.of(BOOK_UPDATED_AT),
         authors: [],
+        tags: [],
       });
 
       const result = book.restoreWork(restoreWorkParam(WORK_ID_1));

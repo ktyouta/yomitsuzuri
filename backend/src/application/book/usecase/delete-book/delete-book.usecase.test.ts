@@ -36,6 +36,7 @@ function createBook(): BookAggregate {
     ],
     updatedAt: Timestamp.of(BOOK_UPDATED_AT),
     authors: [],
+    tags: [],
   });
 }
 

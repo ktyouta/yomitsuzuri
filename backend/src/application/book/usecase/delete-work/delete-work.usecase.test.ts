@@ -44,6 +44,7 @@ function createBook(works: WorkEntity[] = [
     works,
     updatedAt: Timestamp.of(BOOK_UPDATED_AT),
     authors: [],
+    tags: [],
   });
 }
 

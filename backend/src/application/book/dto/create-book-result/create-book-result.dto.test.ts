@@ -13,6 +13,7 @@ describe("CreateBookResultDto", () => {
       iconId: IconId.of(2),
       updatedAt: Timestamp.of("2026-01-02T00:00:00.000Z"),
       authorNames: [AuthorName.of("著者A"), AuthorName.of("著者B")],
+      tags: [],
     })._unsafeUnwrap();
     const snapshot = book.toSnapshot();
 

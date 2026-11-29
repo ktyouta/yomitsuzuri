@@ -1,8 +1,8 @@
 import { err, ok, type Result } from "neverthrow";
 import type { Timestamp, UserId } from "../../../shared";
-import { AuthorEntity, type AuthorSnapshotType } from "../../entity";
+import { AuthorEntity, TagEntity, type AuthorSnapshotType } from "../../entity";
 import { WorkEntity, type WorkSnapshotType } from "../../entity/work-entity/work-entity";
-import { AuthorName, AuthorSortOrder, BookId, ReadingStatusId, WorkMemo, WorkSort, WorkTitle, type BookMemo, type BookTitle, type CurrentPage, type IconId, type PublishedDate, type WorkId } from "../../value-object";
+import { AuthorName, AuthorSortOrder, BookId, BookTagId, ReadingStatusId, TagId, TagSortOrder, WorkMemo, WorkSort, WorkTitle, type BookMemo, type BookTitle, type CurrentPage, type IconId, type PublishedDate, type WorkId } from "../../value-object";
 
 type CreateBookParamType = {
     userId: UserId;
@@ -14,6 +14,7 @@ type CreateBookParamType = {
     /** 作成日時（書籍と、自動で作成する作品の更新日時にする） */
     updatedAt: Timestamp;
     authorNames: AuthorName[];
+    tags: TagEntity[];
 };
 
 type BookAggregateReconstructParamType = {
@@ -29,6 +30,7 @@ type BookAggregateReconstructParamType = {
     works: WorkEntity[];
     updatedAt: Timestamp;
     authors: AuthorEntity[];
+    tags: BookTagItemType[];
 };
 
 type UpdateWorkSortParamType = {
@@ -49,6 +51,7 @@ type UpdateBookParamType = {
     /** 更新後の書籍の更新日時 */
     updatedAt: Timestamp;
     authorNames: AuthorName[];
+    tags: TagEntity[];
 };
 
 type DeleteBookParamType = {
@@ -93,24 +96,34 @@ type RestoreWorkParamType = {
     updatedAt: Timestamp;
 };
 
+type BookTagItemType = {
+    id: BookTagId;
+    tagId: TagId;
+    sortOrder: TagSortOrder;
+}
+
 /**
  * 書籍更新時の作品の指定の誤り・不変条件の違反
  */
 export type BookValidationError = { type: "DUPLICATE_WORK_ID"; id: string }
     | { type: "DUPLICATE_WORK_SORT"; sort: number };
 
-export type BookCreateError = { type: "DUPLICATE_AUTHOR_NAME"; names: string[] };
+export type BookCreateError = { type: "DUPLICATE_AUTHOR_NAME"; names: string[] }
+    | { type: "DUPLICATE_TAG"; names: string[] };
 
 /**
  * 書籍更新の失敗
  * - CONFLICT_BOOK: 画面の表示後に、書籍が他の操作で更新された
  * - WORKS_MISMATCH: 作品の指定が既存の作品と一致しない（画面の表示後に作品が追加・削除された等）
  * - INVALID_WORKS: 作品の指定の誤り・不変条件の違反
+ * - DUPLICATE_AUTHOR_NAME: 著者名が重複する
+ * - DUPLICATE_TAG: タグが重複する
  */
 export type BookUpdateError = { type: "CONFLICT_BOOK" }
     | { type: "WORKS_MISMATCH" }
     | { type: "INVALID_WORKS"; errors: BookValidationError[] }
-    | { type: "DUPLICATE_AUTHOR_NAME"; names: string[] };
+    | { type: "DUPLICATE_AUTHOR_NAME"; names: string[] }
+    | { type: "DUPLICATE_TAG"; names: string[] };
 
 export type BookDeleteError =
     | { type: "CONFLICT_BOOK" };
@@ -175,6 +188,11 @@ type BookSnapshotType = {
     works: WorkSnapshotType[];
     updatedAt: string;
     authors: AuthorSnapshotType[];
+    tags: {
+        id: string;
+        tagId: string;
+        sortOrder: number;
+    }[];
 }
 
 export class BookAggregate {
@@ -191,6 +209,7 @@ export class BookAggregate {
         private _works: WorkEntity[],
         private _updatedAt: Timestamp,
         private _authors: AuthorEntity[],
+        private _tags: BookTagItemType[],
     ) { }
 
     get id() {
@@ -207,17 +226,26 @@ export class BookAggregate {
      *
      * 不変条件（違反した場合は err で返す）:
      * - DUPLICATE_AUTHOR_NAME: 著者名（前後の空白を除去済みの値）が重複しないこと。2件目以降の出現ごとに著者名を返す
+     * - DUPLICATE_TAG: タグが重複しないこと（タグ名で比較する。著者名の判定が通った後に判定する）。2件目以降の出現ごとにタグ名を返す
      *
      * 事後条件:
      * - ok の場合: 著者を引数の順に、先頭から 1 始まりの表示順・未削除で作成する（著者ごとに新しい ID を採番する）
+     *   書籍タグを引数の順に、先頭から 1 始まりの表示順で作成する（書籍タグごとに新しい ID を採番する）
      * @param params 書籍の登録内容
-     * @returns 成功時は読書状況が初期値（未読）の書籍集約、著者名が重複する場合はその内容を持つ Result
+     * @returns 成功時は読書状況が初期値（未読）の書籍集約、著者名・タグが重複する場合はその内容を持つ Result
      */
     static create(params: CreateBookParamType): Result<BookAggregate, BookCreateError> {
 
-        const duplicateAuthors = BookAggregate.checkAuthorsName(params.authorNames);
+        // 著者名重複チェック
+        const duplicateAuthors = BookAggregate.checkAuthorsDuplicate(params.authorNames);
         if (duplicateAuthors.length > 0) {
             return err({ type: "DUPLICATE_AUTHOR_NAME", names: duplicateAuthors });
+        }
+
+        // タグ重複チェック
+        const duplicateTags = BookAggregate.checkTagsDuplicate(params.tags);
+        if (duplicateTags.length > 0) {
+            return err({ type: "DUPLICATE_TAG", names: duplicateTags });
         }
 
         return ok(new BookAggregate(
@@ -243,7 +271,14 @@ export class BookAggregate {
                     name: authorName,
                     sortOrder: AuthorSortOrder.of(index + 1)
                 });
-            })
+            }),
+            params.tags.map((tag, index) => {
+                return {
+                    id: BookTagId.create(),
+                    tagId: tag.id,
+                    sortOrder: TagSortOrder.of(index + 1),
+                }
+            }),
         ));
     }
 
@@ -270,13 +305,17 @@ export class BookAggregate {
      * 著者の不変条件（作品の判定がすべて通った後に判定する）:
      * - DUPLICATE_AUTHOR_NAME: 著者名（前後の空白を除去済みの値）が重複しないこと。2件目以降の出現ごとに著者名を返す
      *
+     * タグの不変条件（著者の判定が通った後に判定する）:
+     * - DUPLICATE_TAG: タグが重複しないこと（タグ名で比較する）。2件目以降の出現ごとにタグ名を返す
+     *
      * 事後条件:
      * - ok の場合: 自身の書籍情報（更新日時を含む）を引数の内容に置き換え、削除されていない作品の表示順だけを引数の内容に置き換える。
      *   作品の表示順以外の値（作品の更新日時を含む）と、削除済みの作品は変更せずに保持する。
      *   著者は全件を引数の著者に置き換える（引数の順に、先頭から 1 始まりの表示順・未削除で、新しい ID を採番する。空の場合は著者なしにする）
+     *   書籍タグは全件を引数のタグで置き換える（引数の順に、先頭から 1 始まりの表示順で、新しい書籍タグ ID を採番する。空の場合はタグなしにする）
      * - err の場合: 自身は変更しない
-     * @param params 更新後の書籍情報・更新日時、削除されていない作品の ID と表示順の一覧、著者名の一覧、画面の表示時点の書籍の更新日時
-     * @returns 成功時は ok、排他の失敗・作品の指定の誤り・不一致・不変条件の違反・著者名の重複時はその内容を持つ Result
+     * @param params 更新後の書籍情報・更新日時、削除されていない作品の ID と表示順の一覧、著者名の一覧、タグの一覧、画面の表示時点の書籍の更新日時
+     * @returns 成功時は ok、排他の失敗・作品の指定の誤り・不一致・不変条件の違反・著者名の重複・タグの重複時はその内容を持つ Result
      * @throws 事前条件を満たさない場合
      */
     update(params: UpdateBookParamType): Result<void, BookUpdateError> {
@@ -294,9 +333,16 @@ export class BookAggregate {
             return err(works.error);
         }
 
-        const duplicateAuthors = BookAggregate.checkAuthorsName(params.authorNames);
+        // 著者名重複チェック
+        const duplicateAuthors = BookAggregate.checkAuthorsDuplicate(params.authorNames);
         if (duplicateAuthors.length > 0) {
             return err({ type: "DUPLICATE_AUTHOR_NAME", names: duplicateAuthors });
+        }
+
+        // タグ重複チェック
+        const duplicateTags = BookAggregate.checkTagsDuplicate(params.tags);
+        if (duplicateTags.length > 0) {
+            return err({ type: "DUPLICATE_TAG", names: duplicateTags });
         }
 
         this._title = params.title;
@@ -312,6 +358,13 @@ export class BookAggregate {
                 name: authorName,
                 sortOrder: AuthorSortOrder.of(index + 1)
             });
+        });
+        this._tags = params.tags.map((tag, index) => {
+            return {
+                id: BookTagId.create(),
+                tagId: tag.id,
+                sortOrder: TagSortOrder.of(index + 1),
+            }
         });
 
         return ok(undefined);
@@ -370,7 +423,7 @@ export class BookAggregate {
      * @param authorNames 著者名の一覧（入力順）
      * @returns 重複していた著者名の一覧（2件目以降の出現ごとに1件。重複がなければ空配列）
      */
-    private static checkAuthorsName(authorNames: AuthorName[]): string[] {
+    private static checkAuthorsDuplicate(authorNames: AuthorName[]): string[] {
         const duplicateNameSet = new Set<string>();
         const duplicateNameList: string[] = [];
         for (const authorName of authorNames) {
@@ -380,6 +433,27 @@ export class BookAggregate {
                 continue;
             }
             duplicateNameSet.add(value);
+        }
+
+        return duplicateNameList;
+    }
+
+    /**
+     * タグの重複を検出する（タグ名で比較する）
+     * ユーザーのタグはタグ名が一意のため、タグ名の重複は同じタグの重複と一致する
+     * @param tags タグの一覧（入力順）
+     * @returns 重複していたタグ名の一覧（2件目以降の出現ごとに1件。重複がなければ空配列）
+     */
+    private static checkTagsDuplicate(tags: TagEntity[]): string[] {
+        const duplicateNameSet = new Set<string>();
+        const duplicateNameList: string[] = [];
+        for (const tag of tags) {
+            const tagName = tag.name.value;
+            if (duplicateNameSet.has(tagName)) {
+                duplicateNameList.push(tagName);
+                continue;
+            }
+            duplicateNameSet.add(tagName);
         }
 
         return duplicateNameList;
@@ -404,6 +478,7 @@ export class BookAggregate {
             params.works,
             params.updatedAt,
             params.authors,
+            params.tags,
         );
     }
 
@@ -493,6 +568,13 @@ export class BookAggregate {
             works: this._works.map((work) => work.toSnapshot()),
             updatedAt: this._updatedAt.value,
             authors: this._authors.map((author) => author.toSnapshot()),
+            tags: this._tags.map((tag) => {
+                return {
+                    id: tag.id.value,
+                    tagId: tag.tagId.value,
+                    sortOrder: tag.sortOrder.value,
+                }
+            }),
         };
     }
 

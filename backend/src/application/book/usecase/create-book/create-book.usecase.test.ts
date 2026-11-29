@@ -77,6 +77,7 @@ describe("CreateBookUsecase", () => {
       ],
       updatedAt: NOW,
       authors: [],
+      tags: [],
     });
 
     expect(result.isOk()).toBe(true);

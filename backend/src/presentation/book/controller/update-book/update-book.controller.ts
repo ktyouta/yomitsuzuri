@@ -56,6 +56,8 @@ const updateBook = new Hono<AppEnv>().put(
             return c.json({ message: "入力エラー", data: error.errors.map((e) => ({ field: "works", message: toInputErrorMessage(e) })) }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           case "DUPLICATE_AUTHOR_NAME":
             return c.json({ message: "入力エラー", data: [{ field: "authorNames", message: "著者名が重複しています。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+          case "DUPLICATE_TAG":
+            return c.json({ message: "入力エラー", data: [{ field: "tags", message: "タグが重複しています。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           default: {
             // 全てのエラー種別を網羅していることを型で保証する
             error satisfies never;

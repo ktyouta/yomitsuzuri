@@ -95,7 +95,7 @@ export class CreateBookUsecase {
     }
 
     // 書籍集約（書籍タイトルと同名の作品を1件含む）
-    const created = BookAggregate.create({ userId, title, publishedDate, currentPage, memo, iconId, updatedAt: Timestamp.create(), authorNames });
+    const created = BookAggregate.create({ userId, title, publishedDate, currentPage, memo, iconId, updatedAt: Timestamp.create(), authorNames, tags: [] });
     if (created.isErr()) {
       return err(created.error);
     }

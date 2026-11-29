@@ -23,6 +23,7 @@ describe("RestoreBookResultDto", () => {
         AuthorEntity.reconstruct({ id: AuthorId.of("01BX5ZZKBKACTAV9WEVGEMMVT0"), name: AuthorName.of("著者A"), sortOrder: AuthorSortOrder.of(1), deleteFlg: false }),
         AuthorEntity.reconstruct({ id: AuthorId.of("01BX5ZZKBKACTAV9WEVGEMMVT1"), name: AuthorName.of("著者B"), sortOrder: AuthorSortOrder.of(2), deleteFlg: false }),
       ],
+      tags: [],
     });
 
     const dto = new RestoreBookResultDto(book);

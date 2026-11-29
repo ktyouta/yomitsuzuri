@@ -77,6 +77,7 @@ export class CreateWorkRepository implements ICreateWorkRepository {
       ),
       updatedAt: Timestamp.of(book.updatedAt),
       authors: [],
+      tags: [],
     });
   }
 

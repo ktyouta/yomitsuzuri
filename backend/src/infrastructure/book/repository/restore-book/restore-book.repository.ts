@@ -77,6 +77,7 @@ export class RestoreBookRepository implements IRestoreBookRepository {
       ),
       updatedAt: Timestamp.of(book.updatedAt),
       authors: [],
+      tags: [],
     });
   }
 

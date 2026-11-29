@@ -51,6 +51,7 @@ function createBook(): BookAggregate {
     ],
     updatedAt: Timestamp.of(BOOK_UPDATED_AT),
     authors: [],
+    tags: [],
   });
 }
 
@@ -126,6 +127,7 @@ describe("UpdateBookUsecase", () => {
       ],
       updatedAt: NOW,
       authors: [],
+      tags: [],
     });
 
     const dto = result._unsafeUnwrap();

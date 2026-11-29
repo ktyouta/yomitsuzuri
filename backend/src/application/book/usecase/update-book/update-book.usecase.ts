@@ -158,6 +158,7 @@ export class UpdateBookUsecase {
             expectedUpdatedAt,
             updatedAt: Timestamp.create(),
             authorNames,
+            tags: [],
         });
         if (updateResult.isErr()) {
             return err(updateResult.error);
