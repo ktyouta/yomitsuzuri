@@ -8,14 +8,15 @@ const VALID_BODY = {
   memo: "メモ",
   iconId: 2,
   authorNames: [{ name: "東野圭吾" }],
+  tags: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVS0", name: "ミステリー" }, { name: "本格" }],
 };
 
 /**
  * 型・構造のみを検証する（値の制約は値オブジェクトのテストで検証する）
  */
 describe("CreateBookSchema", () => {
-  it("タイトル・アイコン・著者（空配列）のみの場合、通ること", () => {
-    const result = CreateBookSchema.safeParse({ title: "容疑者Xの献身", iconId: 1, authorNames: [] });
+  it("タイトル・アイコン・著者（空配列）・タグ（空配列）のみの場合、通ること", () => {
+    const result = CreateBookSchema.safeParse({ title: "容疑者Xの献身", iconId: 1, authorNames: [], tags: [] });
     expect(result.success).toBe(true);
   });
 
@@ -53,6 +54,10 @@ describe("CreateBookSchema", () => {
     { authorNames: undefined },
     { authorNames: ["東野圭吾"] },
     { authorNames: [{ name: 1 }] },
+    { tags: undefined },
+    { tags: ["ミステリー"] },
+    { tags: [{ name: 1 }] },
+    { tags: [{ id: 1, name: "ミステリー" }] },
   ])("型が異なる場合（%j）、エラーになること", (override) => {
     const result = CreateBookSchema.safeParse({ ...VALID_BODY, ...override });
     expect(result.success).toBe(false);

@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { CreateBookUsecase } from "..";
-import { BookTitleUniquenessDomainService, IconValidityDomainService, UserId, type IBookTitleUniquenessRepository, type ICreateBookRepository, type IIconValidityRepository } from "../../../../domain";
+import { BookTitleUniquenessDomainService, IconValidityDomainService, TagAggregate, TagEntity, TagId, TagName, UserId, type IBookTitleUniquenessRepository, type ICreateBookRepository, type IIconValidityRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const ULID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{26}$/;
@@ -12,16 +12,22 @@ const BODY = {
   memo: "メモ",
   iconId: 2,
   authorNames: [],
+  tags: [],
 };
 
 type Options = {
   iconExists?: boolean;
   duplicatedIds?: { id: string, deleteFlg: boolean }[];
+  /** ユーザーの既存のタグ */
+  existingTags?: { id: string, name: string }[];
 };
 
-function createUsecase({ iconExists = true, duplicatedIds = [] }: Options = {}) {
+function createUsecase({ iconExists = true, duplicatedIds = [], existingTags = [] }: Options = {}) {
   const createBookRepository = {
     createBook: vi.fn<ICreateBookRepository["createBook"]>().mockResolvedValue(),
+    findTag: vi.fn<ICreateBookRepository["findTag"]>().mockImplementation(async () => TagAggregate.reconstruct(
+      existingTags.map((tag) => TagEntity.reconstruct({ id: TagId.of(tag.id), name: TagName.of(tag.name) })),
+    )),
   } satisfies ICreateBookRepository;
   const uniquenessRepository = {
     findBook: vi.fn<IBookTitleUniquenessRepository["findBook"]>().mockResolvedValue(duplicatedIds),
@@ -92,7 +98,7 @@ describe("CreateBookUsecase", () => {
   it("出版日・現在のページ数・メモが未指定の場合、null で保存されること", async () => {
     const { usecase, createBookRepository } = createUsecase();
 
-    await usecase.execute({ userId: USER_ID, body: { title: "容疑者Xの献身", iconId: 1, authorNames: [] } });
+    await usecase.execute({ userId: USER_ID, body: { title: "容疑者Xの献身", iconId: 1, authorNames: [], tags: [] } });
 
     const snapshot = createBookRepository.createBook.mock.calls[0]?.[0].toSnapshot();
     expect(snapshot?.publishedDate).toBeNull();
@@ -149,6 +155,7 @@ describe("CreateBookUsecase", () => {
         memo: "あ".repeat(2001),
         iconId: 0,
         authorNames: [{ name: "あ".repeat(101) }],
+        tags: [{ name: "あ".repeat(31) }],
       },
     });
 
@@ -161,6 +168,7 @@ describe("CreateBookUsecase", () => {
         { field: "memo", error: { type: "BOOK_MEMO_TOO_LONG", max: 2000 } },
         { field: "iconId", error: { type: "ICON_ID_INVALID" } },
         { field: "authorNames.0.name", error: { type: "AUTHOR_NAME_TOO_LONG", max: 100 } },
+        { field: "tags.0.name", error: { type: "TAG_NAME_TOO_LONG", max: 30 } },
       ],
     });
     expect(iconValidityRepository.findValidIds).not.toHaveBeenCalled();
@@ -213,6 +221,39 @@ describe("CreateBookUsecase", () => {
 
       expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_AUTHOR_NAME", names: ["東野圭吾"] });
       expect(createBookRepository.createBook).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("タグの入力値", () => {
+    it("ID を持たないタグの名前が制約を満たさない場合、INVALID_INPUT で返し、項目名は空欄を省く前の添字にすること", async () => {
+      const { usecase, createBookRepository } = createUsecase();
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ name: "" }, { name: "あ".repeat(31) }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({
+        type: "INVALID_INPUT",
+        errors: [{ field: "tags.1.name", error: { type: "TAG_NAME_TOO_LONG", max: 30 } }],
+      });
+      expect(createBookRepository.createBook).not.toHaveBeenCalled();
+    });
+
+    it("ID を持たないタグの名前が空欄・空白のみの場合は、エラーにせず省くこと", async () => {
+      const { usecase } = createUsecase();
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ name: "" }, { name: "　 " }] } });
+
+      expect(result.isOk()).toBe(true);
+    });
+
+    it("ID を持つタグの名前は検証しないこと", async () => {
+      const { usecase } = createUsecase({ existingTags: [
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVS0", name: "ミステリー" },
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVS1", name: "本格" },
+      ] });
+
+      const result = await usecase.execute({ userId: USER_ID, body: { ...BODY, tags: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVS0", name: "あ".repeat(31) }, { id: "01BX5ZZKBKACTAV9WEVGEMMVS1", name: "" }] } });
+
+      expect(result.isOk()).toBe(true);
     });
   });
 

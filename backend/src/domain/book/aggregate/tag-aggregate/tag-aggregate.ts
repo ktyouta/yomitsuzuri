@@ -2,10 +2,14 @@ import { err, ok, type Result } from "neverthrow";
 import { TagEntity, type TagSnapshotType } from "../../entity";
 import { type TagName } from "../../value-object";
 
-type AddTagItemType = {
-    id: string | null;
-    name: TagName;
-};
+/**
+ * 追加するタグの指定
+ * - 既存のタグ: ID だけを持つ（名前は保持しているタグのものを使う）
+ * - 新規のタグ: ID を持たず（null）、名前を持つ
+ */
+export type AddTagItemType =
+    | { id: string }
+    | { id: null; name: TagName };
 
 type AddTagParamType = {
     tags: AddTagItemType[];
@@ -50,9 +54,9 @@ export class TagAggregate {
      *
      * 事後条件:
      * - ID を持たないタグを、新しい ID を採番して保持するタグに加える
-     * - ID を持つタグは、保持するタグをそのまま返す（引数の名前は使わない）
+     * - ID を持つタグは、保持するタグをそのまま返す
      * - err の場合は、保持するタグを変更しない
-     * @param params.tags 追加するタグ（ID を持つものは既存のタグ、持たないものは新規のタグ）
+     * @param params.tags 追加するタグ（ID だけを持つものは既存のタグ、ID が null で名前を持つものは新規のタグ）
      * @returns 成功時は新規に作成したタグ（created）と、引数の順に並べた指定のタグ（tags。新規のタグは created と同じもの）、事前条件を満たさない場合はその内容を持つ Result
      * @throws 存在を確認した既存のタグが見つからない場合（自分たちの不具合）
      */
@@ -64,7 +68,7 @@ export class TagAggregate {
         const newTagNames: TagName[] = [];
 
         for (const tag of tags) {
-            if (!tag.id) {
+            if (tag.id === null) {
                 newTagNames.push(tag.name);
             } else {
                 existTagIds.push(tag.id);
@@ -94,15 +98,14 @@ export class TagAggregate {
         const resolved: TagEntity[] = [];
 
         for (const tag of tags) {
-            const id = tag.id;
             let tagEntity: TagEntity;
-            if (!id) {
+            if (tag.id === null) {
                 tagEntity = TagEntity.create({ name: tag.name });
                 created.push(tagEntity);
             } else {
-                const existsTag = tagById.get(id);
+                const existsTag = tagById.get(tag.id);
                 if (!existsTag) {
-                    throw new Error(`存在確認済みのタグが見つかりません。tagId:${id}`);
+                    throw new Error(`存在確認済みのタグが見つかりません。tagId:${tag.id}`);
                 }
                 tagEntity = existsTag;
             }

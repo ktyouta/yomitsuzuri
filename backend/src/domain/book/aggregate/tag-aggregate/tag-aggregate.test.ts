@@ -39,7 +39,7 @@ describe("TagAggregate", () => {
       const aggregate = createAggregate();
 
       const result = aggregate.add({ tags: [
-        { id: TAG_ID_1, name: TagName.of("ミステリー") },
+        { id: TAG_ID_1 },
         { id: null, name: TagName.of("本格") },
       ] });
 
@@ -59,7 +59,7 @@ describe("TagAggregate", () => {
 
       const result = aggregate.add({ tags: [
         { id: null, name: TagName.of("本格") },
-        { id: TAG_ID_2, name: TagName.of("短編集") },
+        { id: TAG_ID_2 },
       ] });
 
       const { created, tags } = result._unsafeUnwrap();
@@ -69,21 +69,11 @@ describe("TagAggregate", () => {
       ]);
     });
 
-    it("既存のタグは、引数の名前ではなく保持しているタグの名前で返すこと", () => {
-      const aggregate = createAggregate();
-
-      const result = aggregate.add({ tags: [{ id: TAG_ID_1, name: TagName.of("別の名前") }] });
-
-      expect(result._unsafeUnwrap().tags.map((tag) => tag.toSnapshot())).toEqual([
-        { id: TAG_ID_1, name: "ミステリー" },
-      ]);
-    });
-
     it("既存のタグだけを指定した場合は、何も作成しないこと", () => {
       const aggregate = createAggregate();
       const before = aggregate.toSnapshot();
 
-      const result = aggregate.add({ tags: [{ id: TAG_ID_2, name: TagName.of("短編集") }] });
+      const result = aggregate.add({ tags: [{ id: TAG_ID_2 }] });
 
       expect(result._unsafeUnwrap().created).toEqual([]);
       expect(aggregate.toSnapshot()).toEqual(before);
@@ -94,7 +84,7 @@ describe("TagAggregate", () => {
       const before = aggregate.toSnapshot();
 
       const result = aggregate.add({ tags: [
-        { id: UNKNOWN_TAG_ID, name: TagName.of("ミステリー") },
+        { id: UNKNOWN_TAG_ID },
         { id: null, name: TagName.of("本格") },
       ] });
 

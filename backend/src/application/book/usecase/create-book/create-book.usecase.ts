@@ -1,9 +1,9 @@
 import { err, ok, Result } from "neverthrow";
-import { AuthorName, BookAggregate, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, Timestamp, type AuthorNameError, type BookCreateError, type BookMemoError, type BookTitleError, type BookTitleUniquenessDomainService, type BookTitleUniquenessError, type CurrentPageError, type IconIdError, type IconValidityDomainService, type ICreateBookRepository, type PublishedDateError, type UserId } from "../../../../domain";
+import { AuthorName, BookAggregate, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, TagName, Timestamp, type AddTagItemType, type AuthorNameError, type BookCreateError, type BookMemoError, type BookTitleError, type BookTitleUniquenessDomainService, type BookTitleUniquenessError, type CurrentPageError, type IconIdError, type IconValidityDomainService, type ICreateBookRepository, type PublishedDateError, type TagNameError, type UserId } from "../../../../domain";
 import { CreateBookResultDto } from "../../dto";
 
 /**
- * 書籍作成の入力値の制約違反（field は入力値の項目名。著者は `authorNames.{著者の添字}.name`）
+ * 書籍作成の入力値の制約違反（field は入力値の項目名。著者は `authorNames.{著者の添字}.name`、タグは `tags.{タグの添字}.name`）
  */
 export type CreateBookInputError =
   | { field: "title"; error: BookTitleError }
@@ -11,7 +11,8 @@ export type CreateBookInputError =
   | { field: "currentPage"; error: CurrentPageError }
   | { field: "memo"; error: BookMemoError }
   | { field: "iconId"; error: IconIdError }
-  | { field: `authorNames.${number}.name`; error: AuthorNameError };
+  | { field: `authorNames.${number}.name`; error: AuthorNameError }
+  | { field: `tags.${number}.name`; error: TagNameError };
 
 export type CreateBookError =
   | { type: "INVALID_INPUT"; errors: CreateBookInputError[] }
@@ -23,6 +24,11 @@ type CreateAuthorBody = {
   name: string;
 };
 
+type CreateTagBody = {
+  id?: string;
+  name: string;
+}
+
 type CreateBookBody = {
   title: string;
   publishedDate?: string | null;
@@ -30,6 +36,7 @@ type CreateBookBody = {
   memo?: string | null;
   iconId: number;
   authorNames: CreateAuthorBody[];
+  tags: CreateTagBody[];
 };
 
 type PropsType = {
@@ -49,6 +56,28 @@ function createAuthorNames(authors: CreateAuthorBody[]) {
         return [];
       }
       return [AuthorName.create(author.name).mapErr((error): CreateBookInputError => ({ field: `authorNames.${index}.name`, error }))];
+    }),
+  );
+}
+
+/**
+ * タグの入力値から、タグの集約に追加するタグの指定を生成する
+ * ID を持つタグは既存のタグとして ID だけを使い、名前は検証しない。ID を持たないタグは新規のタグとして名前を検証する（空欄・空白のみは省く）
+ * @param tags タグの入力値
+ * @returns 成功時は入力順のタグの指定、制約違反時は違反すべて（項目名の添字は、空欄を省く前の位置）
+ */
+function createTags(tags: CreateTagBody[]) {
+  return Result.combineWithAllErrors(
+    tags.flatMap((tag, index): Result<AddTagItemType, CreateBookInputError>[] => {
+      if (tag.id !== undefined) {
+        return [ok({ id: tag.id })];
+      }
+      if (!tag.name.trim()) {
+        return [];
+      }
+      return [TagName.create(tag.name)
+        .map((name) => ({ id: null, name }))
+        .mapErr((error): CreateBookInputError => ({ field: `tags.${index}.name`, error }))];
     }),
   );
 }
@@ -83,15 +112,23 @@ export class CreateBookUsecase {
         IconId.create(body.iconId).mapErr((error): CreateBookInputError => ({ field: "iconId", error })),
       ]),
       createAuthorNames(body.authorNames),
+      createTags(body.tags),
     ]);
     if (input.isErr()) {
       return err({ type: "INVALID_INPUT", errors: input.error.flat() });
     }
-    const [[title, publishedDate, currentPage, memo, iconId], authorNames] = input.value;
 
+    const [[title, publishedDate, currentPage, memo, iconId], authorNames, tags] = input.value;
     // アイコンの実在・有効性チェック（icon_master が唯一の真実源のため、値オブジェクトではなくここで判定する）
     if (!(await this.iconValidityService.isValid(iconId))) {
       return err({ type: "INVALID_ICON" });
+    }
+
+    // タグを追加
+    const tag = await this.createBookRepository.findTag(userId);
+    const tagAddResult = tag.add({ tags });
+    if (tagAddResult.isErr()) {
+
     }
 
     // 書籍集約（書籍タイトルと同名の作品を1件含む）

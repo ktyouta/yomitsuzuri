@@ -1,6 +1,7 @@
-import type { BookAggregate, ICreateBookRepository } from "../../../../domain";
+import { eq } from "drizzle-orm";
+import { TagAggregate, TagEntity, TagId, TagName, type BookAggregate, type ICreateBookRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { authorTransaction, bookTransaction, workTransaction } from "../../../db";
+import { authorTransaction, bookTransaction, tagMaster, workTransaction } from "../../../db";
 
 /**
  * 書籍作成リポジトリ実装
@@ -8,6 +9,23 @@ import { authorTransaction, bookTransaction, workTransaction } from "../../../db
 export class CreateBookRepository implements ICreateBookRepository {
 
   constructor(private readonly db: Database) { }
+
+  async findTag(userId: UserId): Promise<TagAggregate> {
+    const tagResult = await this.db
+      .select({
+        id: tagMaster.id,
+        name: tagMaster.name,
+      })
+      .from(tagMaster)
+      .where(eq(tagMaster.userId, userId.value));
+
+    return TagAggregate.reconstruct(tagResult.map((tag) => {
+      return TagEntity.reconstruct({
+        id: TagId.of(tag.id),
+        name: TagName.of(tag.name)
+      });
+    }));
+  }
 
   /**
    * 書籍作成

@@ -4,6 +4,11 @@ const CreateAuthorSchema = z.object({
   name: z.string(),
 });
 
+const CreateTagSchema = z.object({
+  id: z.string().optional(),
+  name: z.string(),
+});
+
 /**
  * 書籍作成リクエストスキーマ
  *
@@ -17,4 +22,5 @@ export const CreateBookSchema = z.object({
   memo: z.string().nullish(),
   iconId: z.number(),
   authorNames: z.array(CreateAuthorSchema),
+  tags: z.array(CreateTagSchema),
 });
