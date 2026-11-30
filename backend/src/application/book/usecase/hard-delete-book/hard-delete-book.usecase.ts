@@ -63,7 +63,7 @@ export class HardDeleteBookUsecase {
         }
 
         // 物理削除（取得後に他の操作で復元・更新されていた場合は削除されない）
-        const deleted = await this.hardDeleteBookRepository.deleteBook(id, expectedUpdatedAt);
+        const deleted = await this.hardDeleteBookRepository.deleteBook(userId, id, expectedUpdatedAt);
         if (!deleted) {
             return err({ type: "CONFLICT_BOOK" });
         }

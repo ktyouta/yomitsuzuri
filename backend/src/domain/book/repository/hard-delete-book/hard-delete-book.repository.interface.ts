@@ -15,12 +15,14 @@ export interface IHardDeleteBookRepository {
 
   /**
    * 書籍の物理削除
-   * 書籍と、書籍の著者・作品・作品の配下（登場人物・人物関係・気になるワード・出来事）を、削除フラグに関係なくすべて物理削除する。
+   * 書籍と、書籍の著者・作品・書籍とタグの紐づけ・作品の配下（登場人物・人物関係・気になるワード・出来事）を、削除フラグに関係なくすべて物理削除する。
    * すべて削除するか、何も削除しないかのどちらかにする（親のない子を残さないため）。
    * 保存時点の書籍が削除済みでない、または書籍の更新日時が expectedUpdatedAt と一致しない場合（取得後に他の操作で復元・更新された場合）は、何も削除しない。
+   * ユーザーのタグのうち、紐づけが1件もなくなったタグは削除する（論理削除済みの紐づけも数に入れる。docs/delete-restore/plan.md の U15）。
+   * @param userId 書籍を所有するユーザーID
    * @param bookId 物理削除の対象の書籍ID
    * @param expectedUpdatedAt 取得時点の書籍の更新日時
    * @returns 削除した場合は true、他の操作で更新されていたため削除しなかった場合は false
    */
-  deleteBook(bookId: BookId, expectedUpdatedAt: Timestamp): Promise<boolean>;
+  deleteBook(userId: UserId, bookId: BookId, expectedUpdatedAt: Timestamp): Promise<boolean>;
 }

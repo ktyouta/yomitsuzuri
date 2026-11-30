@@ -1,6 +1,6 @@
 import { and, eq, exists, inArray } from "drizzle-orm";
 import { BookAggregate, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle, type IDeleteBookRepository } from "../../../../domain";
-import { authorTransaction, bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction, type Database } from "../../../db";
+import { authorTransaction, bookTagTransaction, bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction, type Database } from "../../../db";
 
 /**
  * 書籍削除リポジトリ実装
@@ -81,9 +81,9 @@ export class DeleteBookRepository implements IDeleteBookRepository {
 
   /**
    * 書籍削除
-   * 書籍の削除フラグ・更新日時を上書きし、書籍の著者・作品と、作品の配下（登場人物・人物関係・気になるワード・出来事）のうち削除されていないものを、
+   * 書籍の削除フラグ・更新日時を上書きし、書籍の著者・作品・書籍とタグの紐づけと、作品の配下（登場人物・人物関係・気になるワード・出来事）のうち削除されていないものを、
    * 書籍と同じ更新日時で論理削除する（作品・配下の表示順は変更しない）。
-   * 書籍が削除済み、または書籍の更新日時が expectedUpdatedAt と一致しない場合は、書籍・著者・作品・配下のいずれも更新しない。
+   * 書籍が削除済み、または書籍の更新日時が expectedUpdatedAt と一致しない場合は、書籍・著者・作品・配下・書籍とタグの紐づけのいずれも更新しない。
    * @param book 削除後の書籍
    * @param expectedUpdatedAt 取得時点の書籍の更新日時
    * @returns 保存した場合は true、他の操作で更新されていたため保存しなかった場合は false
@@ -91,7 +91,7 @@ export class DeleteBookRepository implements IDeleteBookRepository {
   async deleteBook(book: BookAggregate, expectedUpdatedAt: Timestamp): Promise<boolean> {
     const snapshot = book.toSnapshot();
 
-    // batch は文の影響行数が 0 件でも後続の文を取り消さないため、著者・作品・配下の削除は「書籍がこの削除で削除済みになり、更新日時を書き換えた」ことを条件にする
+    // batch は文の影響行数が 0 件でも後続の文を取り消さないため、著者・作品・配下・書籍とタグの紐づけの削除は「書籍がこの削除で削除済みになり、更新日時を書き換えた」ことを条件にする
     const bookDeleted = exists(
       this.db
         .select({ id: bookTransaction.id })
@@ -109,7 +109,7 @@ export class DeleteBookRepository implements IDeleteBookRepository {
       .from(workTransaction)
       .where(eq(workTransaction.bookId, snapshot.id));
 
-    // 書籍だけが削除されて著者・作品・配下が有効なまま残ることを防ぐため、batch で1トランザクションにする（U14）
+    // 書籍だけが削除されて著者・作品・配下・書籍とタグの紐づけが有効なまま残ることを防ぐため、batch で1トランザクションにする（U14）
     // 作品・配下の表示順は変更しない（親の削除に連鎖した削除のため。U13）
     const [bookResult] = await this.db.batch([
       this.db
@@ -144,6 +144,10 @@ export class DeleteBookRepository implements IDeleteBookRepository {
         .update(eventTransaction)
         .set({ deleteFlg: true, updatedAt: snapshot.updatedAt })
         .where(and(inArray(eventTransaction.workId, workIds), eq(eventTransaction.deleteFlg, false), bookDeleted)),
+      this.db
+        .update(bookTagTransaction)
+        .set({ deleteFlg: true, updatedAt: snapshot.updatedAt })
+        .where(and(eq(bookTagTransaction.bookId, snapshot.id), eq(bookTagTransaction.deleteFlg, false), bookDeleted)),
     ]);
 
     return bookResult.length > 0;

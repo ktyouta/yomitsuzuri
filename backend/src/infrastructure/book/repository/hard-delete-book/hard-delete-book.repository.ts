@@ -1,6 +1,6 @@
-import { and, eq, exists, inArray } from "drizzle-orm";
+import { and, eq, exists, inArray, notExists } from "drizzle-orm";
 import { BookId, Timestamp, UserId, type IHardDeleteBookRepository } from "../../../../domain";
-import { authorTransaction, bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction, type Database } from "../../../db";
+import { authorTransaction, bookTagTransaction, bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, tagMaster, wordTransaction, workTransaction, type Database } from "../../../db";
 
 /**
  * 書籍の物理削除リポジトリ実装
@@ -36,13 +36,15 @@ export class HardDeleteBookRepository implements IHardDeleteBookRepository {
 
   /**
    * 書籍の物理削除
-   * 書籍と、書籍の著者・作品・作品の配下（登場人物・人物関係・気になるワード・出来事）を、削除フラグに関係なくすべて物理削除する。
+   * 書籍と、書籍の著者・作品・書籍とタグの紐づけ・作品の配下（登場人物・人物関係・気になるワード・出来事）を、削除フラグに関係なくすべて物理削除する。
    * 保存時点の書籍が削除済みでない、または書籍の更新日時が expectedUpdatedAt と一致しない場合は、何も削除しない。
+   * ユーザーのタグのうち、紐づけが1件もなくなったタグは削除する。
+   * @param userId 書籍を所有するユーザーID
    * @param bookId 物理削除の対象の書籍ID
    * @param expectedUpdatedAt 取得時点の書籍の更新日時
    * @returns 削除した場合は true、他の操作で更新されていたため削除しなかった場合は false
    */
-  async deleteBook(bookId: BookId, expectedUpdatedAt: Timestamp): Promise<boolean> {
+  async deleteBook(userId: UserId, bookId: BookId, expectedUpdatedAt: Timestamp): Promise<boolean> {
     const id = bookId.value;
 
     // 書籍が取得時点の状態のまま（削除済み・更新日時が一致）であることの条件。確認と各削除で共有する
@@ -94,8 +96,22 @@ export class HardDeleteBookRepository implements IHardDeleteBookRepository {
         .delete(authorTransaction)
         .where(and(eq(authorTransaction.bookId, id), bookUnchanged)),
       this.db
+        .delete(bookTagTransaction)
+        .where(and(eq(bookTagTransaction.bookId, id), bookUnchanged)),
+      this.db
         .delete(bookTransaction)
         .where(bookCondition),
+      // 紐づけが1件もなくなったタグを物理削除する（論理削除済みの紐づけも数に入れる。docs/delete-restore/plan.md の U15）
+      this.db.delete(tagMaster)
+        .where(and(
+          eq(tagMaster.userId, userId.value),
+          notExists(
+            this.db
+              .select({ id: bookTagTransaction.id })
+              .from(bookTagTransaction)
+              .where(and(eq(bookTagTransaction.tagId, tagMaster.id), eq(bookTagTransaction.userId, tagMaster.userId)))
+          ),
+        )),
     ]);
 
     return target.length > 0;

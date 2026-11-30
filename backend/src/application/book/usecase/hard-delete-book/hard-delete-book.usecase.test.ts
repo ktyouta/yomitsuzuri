@@ -29,14 +29,15 @@ function createUsecase({ book = { updatedAt: Timestamp.of(BOOK_UPDATED_AT) }, de
 }
 
 describe("HardDeleteBookUsecase", () => {
-  it("指定した書籍を、画面の表示時点の更新日時を条件に1回物理削除し、ok を返すこと", async () => {
+  it("指定したユーザーの書籍を、画面の表示時点の更新日時を条件に1回物理削除し、ok を返すこと", async () => {
     const { usecase, hardDeleteBookRepository } = createUsecase();
 
     const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID, body: BODY });
 
     expect(result.isOk()).toBe(true);
     expect(hardDeleteBookRepository.deleteBook).toHaveBeenCalledTimes(1);
-    const [bookId, expectedUpdatedAt] = hardDeleteBookRepository.deleteBook.mock.calls[0] ?? [];
+    const [userId, bookId, expectedUpdatedAt] = hardDeleteBookRepository.deleteBook.mock.calls[0] ?? [];
+    expect(userId).toBe(USER_ID);
     expect(bookId?.value).toBe(BOOK_ID);
     expect(expectedUpdatedAt?.value).toBe(BOOK_UPDATED_AT);
   });

@@ -1,6 +1,6 @@
 import { and, eq, exists, inArray } from "drizzle-orm";
 import { BookAggregate, BookId, BookMemo, BookTitle, CurrentPage, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, IconId, PublishedDate, ReadingStatusId, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle, type IRestoreBookRepository } from "../../../../domain";
-import { authorTransaction, bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction, type Database } from "../../../db";
+import { authorTransaction, bookTagTransaction, bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction, type Database } from "../../../db";
 
 /**
  * 書籍復元リポジトリ実装
@@ -141,9 +141,9 @@ export class RestoreBookRepository implements IRestoreBookRepository {
 
   /**
    * 書籍復元
-   * 書籍の削除フラグ・更新日時を上書きし、書籍の著者・作品と、作品の配下（登場人物・人物関係・気になるワード・出来事）のうち削除済みのものを、
+   * 書籍の削除フラグ・更新日時を上書きし、書籍の著者・作品・書籍とタグの紐づけと、作品の配下（登場人物・人物関係・気になるワード・出来事）のうち削除済みのものを、
    * 書籍と同じ更新日時で復元する（U10）。作品は引数の書籍集約が持つ表示順で、出来事は引数の出来事の並びが持つ時系列順で保存する（U13）。
-   * 書籍・著者・作品・配下は、すべて保存するか、何も保存しないかのどちらかにする（親が有効で子だけ削除済みの状態を作らないため。U14）。
+   * 書籍・著者・作品・配下・書籍とタグの紐づけは、すべて保存するか、何も保存しないかのどちらかにする（親が有効で子だけ削除済みの状態を作らないため。U14）。
    * 書籍が削除されていない、または書籍の更新日時が expectedUpdatedAt と一致しない場合（取得後に他の操作で更新された場合）は、何も保存しない。
    * @param book 復元後の書籍
    * @param eventTimelineList 削除済みを解除し、時系列順を付けた作品ごとの出来事の並び
@@ -161,7 +161,7 @@ export class RestoreBookRepository implements IRestoreBookRepository {
         eq(workTransaction.bookId, snapshot.id),
       ));
 
-    // batch は文の影響行数が 0 件でも後続の文を取り消さないため、著者・作品・配下の復元は「書籍がこの復元で削除済みでなくなり、更新日時を書き換えた」ことを条件にする
+    // batch は文の影響行数が 0 件でも後続の文を取り消さないため、著者・作品・配下・書籍とタグの紐づけの復元は「書籍がこの復元で削除済みでなくなり、更新日時を書き換えた」ことを条件にする
     const bookRestored = exists(
       this.db
         .select({ id: bookTransaction.id })
@@ -173,7 +173,7 @@ export class RestoreBookRepository implements IRestoreBookRepository {
         ))
     );
 
-    // 書籍だけが復元されて著者・作品・配下が削除済みのまま残ることを防ぐため、batch で1トランザクションにする（U14）
+    // 書籍だけが復元されて著者・作品・配下・書籍とタグの紐づけが削除済みのまま残ることを防ぐため、batch で1トランザクションにする（U14）
     // 作品の表示順は書籍集約で、出来事の時系列順は出来事の並びで決めた値で保存する（U13）
     const [result] = await this.db.batch([
       this.db
@@ -223,6 +223,10 @@ export class RestoreBookRepository implements IRestoreBookRepository {
         .update(authorTransaction)
         .set({ deleteFlg: false, updatedAt: snapshot.updatedAt })
         .where(and(eq(authorTransaction.bookId, snapshot.id), eq(authorTransaction.deleteFlg, true), bookRestored)),
+      this.db
+        .update(bookTagTransaction)
+        .set({ deleteFlg: false, updatedAt: snapshot.updatedAt })
+        .where(and(eq(bookTagTransaction.bookId, snapshot.id), eq(bookTagTransaction.deleteFlg, true), bookRestored)),
     ]);
 
     return result.length > 0;
