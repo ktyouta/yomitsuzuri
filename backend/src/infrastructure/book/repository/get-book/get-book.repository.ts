@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
-import type { AuthorItem, BookId, BookItem, IGetBookRepository, UserId, WorkItem } from "../../../../domain";
+import type { AuthorItem, BookId, BookItem, BookTagItem, IGetBookRepository, UserId, WorkItem } from "../../../../domain";
 import type { Database } from "../../../db";
-import { authorTransaction, bookTransaction, iconMaster, readingStatusMaster, workTransaction } from "../../../db";
+import { authorTransaction, bookTagTransaction, bookTransaction, iconMaster, readingStatusMaster, tagMaster, workTransaction } from "../../../db";
 
 /**
  * 書籍詳細取得リポジトリ実装
@@ -9,6 +9,12 @@ import { authorTransaction, bookTransaction, iconMaster, readingStatusMaster, wo
 export class GetBookRepository implements IGetBookRepository {
   constructor(private readonly db: Database) { }
 
+  /**
+   * ユーザーの書籍を1件取得
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns 書籍情報（存在しない・他ユーザーの書籍・論理削除済みの場合は null）
+   */
   async findBook(userId: UserId, bookId: BookId): Promise<BookItem | null> {
     const [book] = await this.db
       .select({
@@ -45,6 +51,12 @@ export class GetBookRepository implements IGetBookRepository {
     return book ?? null;
   }
 
+  /**
+   * 書籍に収録された作品一覧を取得（削除されていない作品を先に、削除済みを末尾に並べ、それぞれ表示順の昇順・同じ表示順内は ID の昇順。削除済みのうち表示順が NULL のものは表示順を持つものの前に並ぶ）
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns 論理削除済みを含む作品一覧（書籍が取得対象外の場合は空配列）
+   */
   async findWork(userId: UserId, bookId: BookId): Promise<WorkItem[]> {
     return this.db
       .select({
@@ -74,6 +86,12 @@ export class GetBookRepository implements IGetBookRepository {
       .orderBy(asc(workTransaction.deleteFlg), asc(workTransaction.sortOrder), asc(workTransaction.id));
   }
 
+  /**
+   * 書籍の著者一覧を取得（表示順の昇順・同じ表示順内は ID の昇順）
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns 著者一覧（書籍が取得対象外の場合は空配列）
+   */
   async findAuthor(userId: UserId, bookId: BookId): Promise<AuthorItem[]> {
     return this.db
       .select({
@@ -84,6 +102,27 @@ export class GetBookRepository implements IGetBookRepository {
       .innerJoin(bookTransaction, eq(authorTransaction.bookId, bookTransaction.id))
       .where(this.buildBookCondition(userId, bookId))
       .orderBy(asc(authorTransaction.sortOrder), asc(authorTransaction.id));
+  }
+
+  /**
+   * 書籍のタグ一覧を取得（表示順の昇順・同じ表示順内は書籍とタグの紐づけの ID の昇順）
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns タグの ID・名前・表示順の一覧（書籍が取得対象外の場合は空配列）
+   */
+  async findBookTag(userId: UserId, bookId: BookId): Promise<BookTagItem[]> {
+    return this.db
+      .select({
+        id: bookTagTransaction.tagId,
+        name: tagMaster.name,
+        sort: bookTagTransaction.sortOrder,
+      })
+      .from(bookTagTransaction)
+      // 他ユーザー・論理削除済みの書籍のタグを返さないため、書籍側の条件で絞り込む
+      .innerJoin(bookTransaction, eq(bookTagTransaction.bookId, bookTransaction.id))
+      .innerJoin(tagMaster, eq(bookTagTransaction.tagId, tagMaster.id))
+      .where(this.buildBookCondition(userId, bookId))
+      .orderBy(asc(bookTagTransaction.sortOrder), asc(bookTagTransaction.id));
   }
 
   /**

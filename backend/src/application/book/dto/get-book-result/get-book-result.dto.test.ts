@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { GetBookResultDto } from "..";
-import type { AuthorItem, BookItem, WorkItem } from "../../../../domain";
+import type { AuthorItem, BookItem, BookTagItem, WorkItem } from "../../../../domain";
 
 describe("GetBookResultDto", () => {
-  it("書籍情報・作品一覧（削除済みの作品を含む）・著者一覧からDTOを生成できること", () => {
+  it("書籍情報・作品一覧（削除済みの作品を含む）・著者一覧・タグ一覧からDTOを生成できること", () => {
     const book: BookItem = {
       id: "01BX5ZZKBKACTAV9WEVGEMMVRZ",
       title: "テスト書籍",
@@ -23,7 +23,12 @@ describe("GetBookResultDto", () => {
 
     const authors: AuthorItem[] = [{ name: "著者A" }, { name: "著者B" }];
 
-    const dto = new GetBookResultDto(book, works, authors);
+    const tags: BookTagItem[] = [
+      { id: "01BX5ZZKBKACTAV9WEVGEMMVT0", name: "ミステリー", sort: 1 },
+      { id: "01BX5ZZKBKACTAV9WEVGEMMVT1", name: "本格", sort: 2 },
+    ];
+
+    const dto = new GetBookResultDto(book, works, authors, tags);
 
     expect(dto.value).toEqual({
       id: "01BX5ZZKBKACTAV9WEVGEMMVRZ",
@@ -41,6 +46,10 @@ describe("GetBookResultDto", () => {
         { id: "01BX5ZZKBKACTAV9WEVGEMMVS1", title: "作品2", sort: 2, memo: "作品メモ", iconId: 5, icon: null, deleteFlg: true },
       ],
       authors: [{ name: "著者A" }, { name: "著者B" }],
+      tags: [
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVT0", name: "ミステリー", sort: 1 },
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVT1", name: "本格", sort: 2 },
+      ],
     });
   });
 });

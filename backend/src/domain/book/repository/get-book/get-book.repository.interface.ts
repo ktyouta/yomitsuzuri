@@ -39,6 +39,16 @@ export type AuthorItem = {
 }
 
 /**
+ * 書籍詳細のタグ一覧の1件分
+ */
+export type BookTagItem = {
+  // タグの ID（書籍とタグの紐づけの ID ではない）
+  id: string;
+  name: string;
+  sort: number;
+}
+
+/**
  * 書籍詳細取得リポジトリインターフェース
  */
 export interface IGetBookRepository {
@@ -65,4 +75,12 @@ export interface IGetBookRepository {
    * @returns 著者一覧（書籍が取得対象外の場合は空配列）
    */
   findAuthor(userId: UserId, bookId: BookId): Promise<AuthorItem[]>;
+
+  /**
+   * 書籍のタグ一覧を取得（表示順の昇順・同じ表示順内は書籍とタグの紐づけの ID の昇順）
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns タグ一覧（書籍が取得対象外の場合は空配列）
+   */
+  findBookTag(userId: UserId, bookId: BookId): Promise<BookTagItem[]>;
 }
