@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { UpdateBookResultDto } from "..";
-import { AuthorEntity, AuthorId, AuthorName, AuthorSortOrder, BookAggregate, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle } from "../../../../domain";
+import { AuthorEntity, AuthorId, AuthorName, AuthorSortOrder, BookAggregate, BookId, BookMemo, BookTagId, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, TagId, TagName, TagSortOrder, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle } from "../../../../domain";
 
 describe("UpdateBookResultDto", () => {
-  it("書籍集約から、書籍の userId・削除フラグを除いた項目（更新日時を含む）と、削除済みを含む作品（削除フラグ付き）と、著者一覧（表示順）でDTOを生成できること", () => {
+  it("書籍集約から、書籍の userId・削除フラグを除いた項目（更新日時を含む）と、削除済みを含む作品（削除フラグ付き）と、著者一覧（表示順）と、タグ一覧（表示順）でDTOを生成できること", () => {
     const book = BookAggregate.reconstruct({
       id: BookId.of("01BX5ZZKBKACTAV9WEVGEMMVRZ"),
       userId: UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV"),
@@ -24,7 +24,10 @@ describe("UpdateBookResultDto", () => {
         AuthorEntity.reconstruct({ id: AuthorId.of("01BX5ZZKBKACTAV9WEVGEMMVT0"), name: AuthorName.of("著者A"), sortOrder: AuthorSortOrder.of(1), deleteFlg: false }),
         AuthorEntity.reconstruct({ id: AuthorId.of("01BX5ZZKBKACTAV9WEVGEMMVT1"), name: AuthorName.of("著者B"), sortOrder: AuthorSortOrder.of(2), deleteFlg: false }),
       ],
-      tags: [],
+      tags: [
+        { id: BookTagId.of("01BX5ZZKBKACTAV9WEVGEMMVT2"), tagId: TagId.of("01BX5ZZKBKACTAV9WEVGEMMVT4"), name: TagName.of("ミステリー"), sortOrder: TagSortOrder.of(1) },
+        { id: BookTagId.of("01BX5ZZKBKACTAV9WEVGEMMVT3"), tagId: TagId.of("01BX5ZZKBKACTAV9WEVGEMMVT5"), name: TagName.of("本格"), sortOrder: TagSortOrder.of(2) },
+      ],
     });
 
     const dto = new UpdateBookResultDto(book);
@@ -44,6 +47,11 @@ describe("UpdateBookResultDto", () => {
         { id: "01BX5ZZKBKACTAV9WEVGEMMVS2", title: "削除済み作品", sort: 3, memo: null, iconId: 6, deleteFlg: true },
       ],
       authors: [{ name: "著者A" }, { name: "著者B" }],
+      // タグの id は、書籍とタグの紐づけの ID ではなくタグの ID
+      tags: [
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVT4", name: "ミステリー", sort: 1 },
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVT5", name: "本格", sort: 2 },
+      ],
     });
   });
 });

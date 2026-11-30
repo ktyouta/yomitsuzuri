@@ -15,6 +15,11 @@ const UpdateAuthorSchema = z.object({
   name: z.string(),
 });
 
+const UpdateTagSchema = z.object({
+  id: z.string().optional(),
+  name: z.string(),
+});
+
 /**
  * 書籍更新リクエストスキーマ
  *
@@ -32,4 +37,5 @@ export const UpdateBookSchema = z.object({
   works: z.array(UpdateWorkSchema),
   updatedAt: z.string(),
   authorNames: z.array(UpdateAuthorSchema),
+  tags: z.array(UpdateTagSchema),
 });

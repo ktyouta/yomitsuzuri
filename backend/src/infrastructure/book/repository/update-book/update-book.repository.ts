@@ -1,6 +1,6 @@
-import { and, eq, exists, sql } from "drizzle-orm";
-import { BookAggregate, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle, type IUpdateBookRepository } from "../../../../domain";
-import { authorTransaction, bookTransaction, workTransaction, type Database } from "../../../db";
+import { and, eq, exists, notExists, sql } from "drizzle-orm";
+import { BookAggregate, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, TagAggregate, TagEntity, TagId, TagName, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle, type IUpdateBookRepository } from "../../../../domain";
+import { authorTransaction, bookTagTransaction, bookTransaction, tagMaster, workTransaction, type Database } from "../../../db";
 
 /**
  * 書籍更新リポジトリ実装
@@ -80,15 +80,40 @@ export class UpdateBookRepository implements IUpdateBookRepository {
   }
 
   /**
+   * ユーザーのタグの一覧を取得する
+   * @param userId タグを所有するユーザーID
+   * @returns ユーザーのタグをすべて保持するタグの集約（タグがなければ空）
+   */
+  async findTag(userId: UserId): Promise<TagAggregate> {
+    const tagResult = await this.db
+      .select({
+        id: tagMaster.id,
+        name: tagMaster.name,
+      })
+      .from(tagMaster)
+      .where(eq(tagMaster.userId, userId.value));
+
+    return TagAggregate.reconstruct(tagResult.map((tag) => {
+      return TagEntity.reconstruct({
+        id: TagId.of(tag.id),
+        name: TagName.of(tag.name)
+      });
+    }));
+  }
+
+  /**
    * 書籍更新
-   * 書籍情報・更新日時を上書きし、削除されていない作品は表示順だけを更新する（作品の更新日時は変更しない）。著者は全件を入れ替える。
-   * 書籍の更新日時が expectedUpdatedAt と一致しない場合は、書籍・作品・著者のいずれも更新しない。
+   * 書籍情報・更新日時を上書きし、削除されていない作品は表示順だけを更新する（作品の更新日時は変更しない）。著者・書籍とタグの紐づけは全件を入れ替え、新規のタグを登録する。
+   * 書籍の更新日時が expectedUpdatedAt と一致しない場合は、書籍・作品・著者・タグ・書籍とタグの紐づけのいずれも更新しない。
+   * 紐づけが1件もなくなったタグは削除する。
    * @param bookAggregate 更新後の状態を表す書籍集約
+   * @param tags 新規に登録するタグ
    * @param expectedUpdatedAt 取得時点の書籍の更新日時
    * @returns 保存した場合は true、他の操作で更新されていたため保存しなかった場合は false
    */
-  async updateBook(bookAggregate: BookAggregate, expectedUpdatedAt: Timestamp): Promise<boolean> {
+  async updateBook(bookAggregate: BookAggregate, tags: TagEntity[], expectedUpdatedAt: Timestamp): Promise<boolean> {
     const snapshot = bookAggregate.toSnapshot();
+    const tagsSnapshot = tags.map((tag) => tag.toSnapshot());
 
     // batch は文の影響行数が 0 件でも後続の文を取り消さないため、作品の更新は「書籍がこの更新で更新日時を書き換えた」ことを条件にする
     const bookUpdated = exists(
@@ -155,6 +180,56 @@ export class UpdateBookRepository implements IUpdateBookRepository {
             .where(and(eq(bookTransaction.id, snapshot.id), eq(bookTransaction.updatedAt, snapshot.updatedAt)))
         )
       ),
+      // タグ・書籍とタグの紐づけも、著者と同じく書籍がこの更新で更新日時を書き換えた場合だけ登録・入れ替えする
+      // （insert の列は schema の定義順になり、select の項目と順番で対応するため、項目は schema と同じ順に並べる）
+      ...tagsSnapshot.map((e) =>
+        this.db.insert(tagMaster).select(
+          this.db
+            .select({
+              id: sql<string>`${e.id}`.as("id"),
+              userId: bookTransaction.userId,
+              name: sql<string>`${e.name}`.as("name"),
+              deleteFlg: sql<boolean>`0`.as("delete_flg"),
+              createdAt: sql<string>`${snapshot.updatedAt}`.as("created_at"),
+              updatedAt: bookTransaction.updatedAt,
+            })
+            .from(bookTransaction)
+            .where(and(eq(bookTransaction.id, snapshot.id), eq(bookTransaction.updatedAt, snapshot.updatedAt)))
+        )
+      ),
+      this.db.delete(bookTagTransaction)
+        .where(and(
+          eq(bookTagTransaction.userId, snapshot.userId),
+          eq(bookTagTransaction.bookId, snapshot.id),
+          bookUpdated,
+        )),
+      ...snapshot.tags.map((e) =>
+        this.db.insert(bookTagTransaction).select(
+          this.db
+            .select({
+              id: sql<string>`${e.id}`.as("id"),
+              userId: bookTransaction.userId,
+              bookId: bookTransaction.id,
+              tagId: sql<string>`${e.tagId}`.as("tag_id"),
+              sortOrder: sql<number>`${e.sortOrder}`.as("sort_order"),
+              deleteFlg: sql<boolean>`${snapshot.deleteFlg ? 1 : 0}`.as("delete_flg"),
+              createdAt: sql<string>`${snapshot.updatedAt}`.as("created_at"),
+              updatedAt: bookTransaction.updatedAt,
+            })
+            .from(bookTransaction)
+            .where(and(eq(bookTransaction.id, snapshot.id), eq(bookTransaction.updatedAt, snapshot.updatedAt)))
+        )
+      ),
+      this.db.delete(tagMaster)
+        .where(and(
+          eq(tagMaster.userId, snapshot.userId),
+          notExists(
+            this.db
+              .select({ id: bookTagTransaction.id })
+              .from(bookTagTransaction)
+              .where(and(eq(bookTagTransaction.tagId, tagMaster.id), eq(bookTagTransaction.userId, tagMaster.userId)))
+          ),
+        )),
     ]);
 
     return bookResult.length > 0;

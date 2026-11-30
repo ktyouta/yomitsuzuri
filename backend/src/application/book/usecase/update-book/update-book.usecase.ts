@@ -1,9 +1,9 @@
 import { err, ok, Result } from "neverthrow";
-import { AuthorName, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, Timestamp, WorkId, WorkSort, type AuthorNameError, type BookMemoError, type BookTitleError, type BookTitleUniquenessDomainService, type BookTitleUniquenessError, type BookUpdateError, type CurrentPageError, type IconIdError, type IconValidityDomainService, type IUpdateBookRepository, type PublishedDateError, type ReadingStatusIdError, type ReadingStatusValidityDomainService, type TimestampError, type UserId, type WorkIdError, type WorkSortError } from "../../../../domain";
+import { AuthorName, BookId, BookMemo, BookTitle, CurrentPage, IconId, PublishedDate, ReadingStatusId, TagName, Timestamp, WorkId, WorkSort, type AddTagItemType, type AuthorNameError, type BookMemoError, type BookTitleError, type BookTitleUniquenessDomainService, type BookTitleUniquenessError, type BookUpdateError, type CurrentPageError, type IconIdError, type IconValidityDomainService, type IUpdateBookRepository, type PublishedDateError, type ReadingStatusIdError, type ReadingStatusValidityDomainService, type TagAddError, type TagNameError, type TimestampError, type UserId, type WorkIdError, type WorkSortError } from "../../../../domain";
 import { UpdateBookResultDto } from "../../dto";
 
 /**
- * 書籍更新の入力値の制約違反（field は入力値の項目名。作品は `works.{作品の添字}.{項目名}`、著者は `authorNames.{著者の添字}.name`）
+ * 書籍更新の入力値の制約違反（field は入力値の項目名。作品は `works.{作品の添字}.{項目名}`、著者は `authorNames.{著者の添字}.name`、タグは `tags.{タグの添字}.name`）
  */
 export type UpdateBookInputError =
     | { field: "title"; error: BookTitleError }
@@ -15,7 +15,8 @@ export type UpdateBookInputError =
     | { field: "updatedAt"; error: TimestampError }
     | { field: `works.${number}.id`; error: WorkIdError }
     | { field: `works.${number}.sort`; error: WorkSortError }
-    | { field: `authorNames.${number}.name`; error: AuthorNameError };
+    | { field: `authorNames.${number}.name`; error: AuthorNameError }
+    | { field: `tags.${number}.name`; error: TagNameError };
 
 export type UpdateBookError =
     | { type: "INVALID_INPUT"; errors: UpdateBookInputError[] }
@@ -23,7 +24,8 @@ export type UpdateBookError =
     | { type: "NOT_FOUND" }
     | { type: "INVALID_ICON" }
     | { type: "INVALID_READING_STATUS" }
-    | BookUpdateError;
+    | BookUpdateError
+    | TagAddError;
 
 type UpdateWorkBody = {
     id: string;
@@ -33,6 +35,11 @@ type UpdateWorkBody = {
 type UpdateAuthorBody = {
     name: string;
 };
+
+type UpdateTagBody = {
+    id?: string;
+    name: string;
+}
 
 type UpdateBookBody = {
     title: string;
@@ -44,6 +51,7 @@ type UpdateBookBody = {
     works: UpdateWorkBody[];
     updatedAt: string;
     authorNames: UpdateAuthorBody[];
+    tags: UpdateTagBody[];
 };
 
 type PropsType = {
@@ -82,6 +90,28 @@ function createAuthorNames(authors: UpdateAuthorBody[]) {
     );
 }
 
+/**
+ * タグの入力値から、タグの集約に追加するタグの指定を生成する
+ * ID を持つタグは既存のタグとして ID だけを使い、名前は検証しない。ID を持たないタグは新規のタグとして名前を検証する（空欄・空白のみは省く）
+ * @param tags タグの入力値
+ * @returns 成功時は入力順のタグの指定、制約違反時は違反すべて（項目名の添字は、空欄を省く前の位置）
+ */
+function createTags(tags: UpdateTagBody[]) {
+    return Result.combineWithAllErrors(
+        tags.flatMap((tag, index): Result<AddTagItemType, UpdateBookInputError>[] => {
+            if (tag.id !== undefined) {
+                return [ok({ id: tag.id })];
+            }
+            if (!tag.name.trim()) {
+                return [];
+            }
+            return [TagName.create(tag.name)
+                .map((name) => ({ id: null, name }))
+                .mapErr((error): UpdateBookInputError => ({ field: `tags.${index}.name`, error }))];
+        }),
+    );
+}
+
 export class UpdateBookUsecase {
 
     constructor(private readonly updateBookRepository: IUpdateBookRepository,
@@ -93,12 +123,15 @@ export class UpdateBookUsecase {
      * 書籍更新
      * 書籍情報を更新し、書籍に収録された削除されていない作品の表示順を並び替える（作品の追加・削除・復元と、作品名・メモ・アイコンの変更は行わない）。
      * 著者は入力の内容で全件を入れ替え、入力順に表示順を振る。著者名が空欄・空白のみの著者は、エラーにせず省く。
+     * タグは入力の内容で書籍のタグを全件入れ替え、入力順に表示順を振る。ID を持つタグは既存のタグとして付け（名前は検証しない）、ID を持たないタグは新規に作成して付ける（名前が空欄・空白のみのタグは、エラーにせず省く）。
      * @param userId 書籍を所有するユーザーID
      * @param bookId 更新対象の書籍ID
-     * @param body 書籍の更新内容、削除されていない作品の ID と表示順（削除済みの作品を含めると WORKS_MISMATCH）、画面の表示時点の書籍の更新日時
+     * @param body 書籍の更新内容、削除されていない作品の ID と表示順（削除済みの作品を含めると WORKS_MISMATCH）、著者名、タグ、画面の表示時点の書籍の更新日時
      * @returns 成功時は更新後の書籍と作品の DTO（作品は削除済みを含む）。
      * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・書籍が存在しない・書籍のアイコンが無効・読書状況が無効・同名書籍が存在する（自身を除き、削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_TITLE）・
-     * 画面の表示後に書籍が更新された（保存時に更新されていた場合を含む）・作品の指定に誤りがある・作品の指定が既存の作品と一致しない・作品が不変条件に違反する・著者名が重複する（DUPLICATE_AUTHOR_NAME）場合はエラー（いずれも保存しない）
+     * 存在しない ID のタグを指定した（INVALID_TAG_ID）・新規のタグの名前が既存のタグと重複する（EXISTING_TAG_NAME）・新規のタグ同士で名前が重複する（DUPLICATE_TAG_NAME）・
+     * 画面の表示後に書籍が更新された（保存時に更新されていた場合を含む）・作品の指定に誤りがある・作品の指定が既存の作品と一致しない・作品が不変条件に違反する・著者名が重複する（DUPLICATE_AUTHOR_NAME）・
+     * 同じタグを重複して指定した（DUPLICATE_TAG）場合はエラー（いずれも保存しない）
      * @throws bookId が空の場合（DB は問い合わせない）
      */
     async execute({ userId, bookId, body }: PropsType): Promise<Result<UpdateBookResultDto, UpdateBookError>> {
@@ -117,11 +150,12 @@ export class UpdateBookUsecase {
             ]),
             Result.combineWithAllErrors(body.works.map(createWorkParam)).mapErr((errors) => errors.flat()),
             createAuthorNames(body.authorNames),
+            createTags(body.tags),
         ]);
         if (input.isErr()) {
             return err({ type: "INVALID_INPUT", errors: input.error.flat() });
         }
-        const [[title, publishedDate, readingStatusId, currentPage, memo, iconId, expectedUpdatedAt], works, authorNames] = input.value;
+        const [[title, publishedDate, readingStatusId, currentPage, memo, iconId, expectedUpdatedAt], works, authorNames, tags] = input.value;
 
         // 更新対象の書籍を取得
         const book = await this.updateBookRepository.findBook(userId, id);
@@ -146,6 +180,14 @@ export class UpdateBookUsecase {
             return err(uniqueness.error);
         }
 
+        // タグを追加
+        const tag = await this.updateBookRepository.findTag(userId);
+        const tagAddResult = tag.add({ tags });
+        if (tagAddResult.isErr()) {
+            return err(tagAddResult.error);
+        }
+        const { created, tags: bookTags } = tagAddResult.value;
+
         // 書籍情報更新・作品の並び替え
         const updateResult = book.update({
             title,
@@ -158,14 +200,14 @@ export class UpdateBookUsecase {
             expectedUpdatedAt,
             updatedAt: Timestamp.create(),
             authorNames,
-            tags: [],
+            tags: bookTags,
         });
         if (updateResult.isErr()) {
             return err(updateResult.error);
         }
 
         // 更新（取得後に他の操作で更新されていた場合は保存されない）
-        const saved = await this.updateBookRepository.updateBook(book, expectedUpdatedAt);
+        const saved = await this.updateBookRepository.updateBook(book, created, expectedUpdatedAt);
         if (!saved) {
             return err({ type: "CONFLICT_BOOK" });
         }

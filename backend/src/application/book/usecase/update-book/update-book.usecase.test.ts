@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { UpdateBookUsecase } from "./update-book.usecase";
-import { BookAggregate, BookId, BookMemo, BookTitle, BookTitleUniquenessDomainService, CurrentPage, IconId, IconValidityDomainService, PublishedDate, ReadingStatusId, ReadingStatusValidityDomainService, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle, type IBookTitleUniquenessRepository, type IIconValidityRepository, type IReadingStatusValidityRepository, type IUpdateBookRepository } from "../../../../domain";
+import { BookAggregate, BookId, BookMemo, BookTitle, BookTitleUniquenessDomainService, CurrentPage, IconId, IconValidityDomainService, PublishedDate, ReadingStatusId, ReadingStatusValidityDomainService, TagAggregate, TagEntity, TagId, TagName, Timestamp, UserId, WorkEntity, WorkId, WorkMemo, WorkSort, WorkTitle, type IBookTitleUniquenessRepository, type IIconValidityRepository, type IReadingStatusValidityRepository, type IUpdateBookRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const BOOK_ID = BookId.of("01ARZ3NDEKTSV4RRFFQ69G5FAW");
@@ -15,6 +15,8 @@ const WORK_UPDATED_AT = "2025-12-01T00:00:00.000Z";
 /** 実行時の現在日時（更新後の書籍の更新日時になる） */
 const NOW = "2026-01-02T00:00:00.000Z";
 
+const ULID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+
 const BODY = {
   title: "容疑者Xの献身",
   publishedDate: "2005-08",
@@ -28,6 +30,7 @@ const BODY = {
   ],
   updatedAt: BOOK_UPDATED_AT,
   authorNames: [],
+  tags: [],
 };
 
 /**
@@ -61,11 +64,15 @@ type Options = {
   readingStatusExists?: boolean;
   duplicatedIds?: { id: string, deleteFlg: boolean }[];
   saved?: boolean;
+  existingTags?: { id: string, name: string }[];
 };
 
-function createUsecase({ book = createBook(), invalidIconIds = [], readingStatusExists = true, duplicatedIds = [], saved = true }: Options = {}) {
+function createUsecase({ book = createBook(), invalidIconIds = [], readingStatusExists = true, duplicatedIds = [], saved = true, existingTags = [] }: Options = {}) {
   const updateBookRepository = {
     findBook: vi.fn<IUpdateBookRepository["findBook"]>().mockResolvedValue(book),
+    findTag: vi.fn<IUpdateBookRepository["findTag"]>().mockImplementation(async () => TagAggregate.reconstruct(
+      existingTags.map((tag) => TagEntity.reconstruct({ id: TagId.of(tag.id), name: TagName.of(tag.name) })),
+    )),
     updateBook: vi.fn<IUpdateBookRepository["updateBook"]>().mockResolvedValue(saved),
   } satisfies IUpdateBookRepository;
   const uniquenessRepository = {
@@ -105,7 +112,7 @@ describe("UpdateBookUsecase", () => {
     const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: BODY });
 
     expect(updateBookRepository.updateBook).toHaveBeenCalledTimes(1);
-    const [savedBook, expectedUpdatedAt] = updateBookRepository.updateBook.mock.calls[0] ?? [];
+    const [savedBook, , expectedUpdatedAt] = updateBookRepository.updateBook.mock.calls[0] ?? [];
     // 保存時の排他の条件には、画面の表示時点の更新日時を使う
     expect(expectedUpdatedAt?.value).toBe(BOOK_UPDATED_AT);
     expect(savedBook?.toSnapshot()).toEqual({
@@ -320,6 +327,122 @@ describe("UpdateBookUsecase", () => {
     });
   });
 
+  describe("タグの入力値", () => {
+    it("ID を持たないタグの名前が制約を満たさない場合、INVALID_INPUT で返し、項目名は空欄を省く前の添字にすること", async () => {
+      const { usecase, updateBookRepository } = createUsecase();
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ name: "" }, { name: "あ".repeat(31) }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({
+        type: "INVALID_INPUT",
+        errors: [{ field: "tags.1.name", error: { type: "TAG_NAME_TOO_LONG", max: 30 } }],
+      });
+      expect(updateBookRepository.updateBook).not.toHaveBeenCalled();
+    });
+
+    it("ID を持たないタグの名前が空欄・空白のみの場合は、エラーにせず省くこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase();
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ name: "" }, { name: "　 " }] } });
+
+      expect(result.isOk()).toBe(true);
+      expect(updateBookRepository.updateBook.mock.calls[0]?.[0].toSnapshot().tags).toEqual([]);
+    });
+
+    it("ID を持つタグの名前は検証しないこと", async () => {
+      const { usecase } = createUsecase({ existingTags: [
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVS0", name: "ミステリー" },
+        { id: "01BX5ZZKBKACTAV9WEVGEMMVS1", name: "本格" },
+      ] });
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVS0", name: "あ".repeat(31) }, { id: "01BX5ZZKBKACTAV9WEVGEMMVS1", name: "" }] } });
+
+      expect(result.isOk()).toBe(true);
+    });
+  });
+
+  describe("タグ", () => {
+    const EXISTING_TAG_ID_1 = "01BX5ZZKBKACTAV9WEVGEMMVS0";
+    const EXISTING_TAG_ID_2 = "01BX5ZZKBKACTAV9WEVGEMMVS1";
+    const UNKNOWN_TAG_ID = "01BX5ZZKBKACTAV9WEVGEMMVS2";
+    const EXISTING_TAGS = [
+      { id: EXISTING_TAG_ID_1, name: "ミステリー" },
+      { id: EXISTING_TAG_ID_2, name: "短編集" },
+    ];
+
+    it("指定したユーザーのタグを取得すること", async () => {
+      const { usecase, updateBookRepository } = createUsecase();
+
+      await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: BODY });
+
+      expect(updateBookRepository.findTag).toHaveBeenCalledWith(USER_ID);
+    });
+
+    it("既存のタグと新規のタグを入力順に、1 から始まる表示順で書籍に付け、新規のタグだけを作成して保存し、タグの ID を返すこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ id: EXISTING_TAG_ID_2, name: "短編集" }, { name: " 本格 " }] } });
+
+      const [savedBook, createdTags] = updateBookRepository.updateBook.mock.calls[0] ?? [];
+      const created = createdTags?.map((tag) => tag.toSnapshot());
+      expect(created).toEqual([{ id: expect.stringMatching(ULID_PATTERN), name: "本格" }]);
+      expect(savedBook?.toSnapshot().tags).toEqual([
+        { id: expect.stringMatching(ULID_PATTERN), tagId: EXISTING_TAG_ID_2, name: "短編集", sortOrder: 1 },
+        { id: expect.stringMatching(ULID_PATTERN), tagId: created?.[0]?.id, name: "本格", sortOrder: 2 },
+      ]);
+      expect(result._unsafeUnwrap().value.tags).toEqual([
+        { id: EXISTING_TAG_ID_2, name: "短編集", sort: 1 },
+        { id: created?.[0]?.id, name: "本格", sort: 2 },
+      ]);
+    });
+
+    it("タグを指定しない場合は、タグを作成せず書籍のタグを外すこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: BODY });
+
+      const [savedBook, createdTags] = updateBookRepository.updateBook.mock.calls[0] ?? [];
+      expect(createdTags).toEqual([]);
+      expect(savedBook?.toSnapshot().tags).toEqual([]);
+    });
+
+    it("存在しない ID のタグを指定した場合、INVALID_TAG_ID を返し、保存しないこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ id: UNKNOWN_TAG_ID, name: "不明" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_TAG_ID" });
+      expect(updateBookRepository.updateBook).not.toHaveBeenCalled();
+    });
+
+    it("新規のタグの名前が既存のタグと重複する場合、EXISTING_TAG_NAME を返し、保存しないこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ name: "ミステリー" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "EXISTING_TAG_NAME", names: ["ミステリー"] });
+      expect(updateBookRepository.updateBook).not.toHaveBeenCalled();
+    });
+
+    it("新規のタグ同士で名前が重複する場合、DUPLICATE_TAG_NAME を返し、保存しないこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ name: "本格" }, { name: "本格" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG_NAME", names: ["本格"] });
+      expect(updateBookRepository.updateBook).not.toHaveBeenCalled();
+    });
+
+    it("同じ既存のタグを重複して指定した場合、DUPLICATE_TAG を返し、保存しないこと", async () => {
+      const { usecase, updateBookRepository } = createUsecase({ existingTags: EXISTING_TAGS });
+
+      const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: { ...BODY, tags: [{ id: EXISTING_TAG_ID_1, name: "ミステリー" }, { id: EXISTING_TAG_ID_1, name: "ミステリー" }] } });
+
+      expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TAG", names: ["ミステリー"] });
+      expect(updateBookRepository.updateBook).not.toHaveBeenCalled();
+    });
+  });
+
   it("入力値が制約を満たさない場合、INVALID_INPUT で書籍・作品の違反をすべて項目名とともに返し、DB を問い合わせず保存しないこと", async () => {
     const { usecase, updateBookRepository, uniquenessRepository, iconValidityRepository, readingStatusValidityRepository } = createUsecase();
 
@@ -339,6 +462,7 @@ describe("UpdateBookUsecase", () => {
         ],
         updatedAt: BOOK_UPDATED_AT,
         authorNames: [{ name: "" }, { name: "あ".repeat(101) }],
+        tags: [{ name: "" }, { name: "あ".repeat(31) }],
       },
     });
 
@@ -354,9 +478,12 @@ describe("UpdateBookUsecase", () => {
         { field: "works.1.sort", error: { type: "WORK_SORT_INVALID", min: 1 } },
         // 著者の添字は、空欄を省く前の位置
         { field: "authorNames.1.name", error: { type: "AUTHOR_NAME_TOO_LONG", max: 100 } },
+        // タグの添字も、空欄を省く前の位置
+        { field: "tags.1.name", error: { type: "TAG_NAME_TOO_LONG", max: 30 } },
       ],
     });
     expect(updateBookRepository.findBook).not.toHaveBeenCalled();
+    expect(updateBookRepository.findTag).not.toHaveBeenCalled();
     expect(iconValidityRepository.findValidIds).not.toHaveBeenCalled();
     expect(readingStatusValidityRepository.exists).not.toHaveBeenCalled();
     expect(uniquenessRepository.findBook).not.toHaveBeenCalled();

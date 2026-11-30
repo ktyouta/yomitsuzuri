@@ -58,6 +58,12 @@ const updateBook = new Hono<AppEnv>().put(
             return c.json({ message: "入力エラー", data: [{ field: "authorNames", message: "著者名が重複しています。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           case "DUPLICATE_TAG":
             return c.json({ message: "入力エラー", data: [{ field: "tags", message: "タグが重複しています。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+          case "INVALID_TAG_ID":
+            return c.json({ message: "入力エラー", data: [{ field: "tags", message: "指定されたタグは存在しません。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+          case "EXISTING_TAG_NAME":
+            return c.json({ message: "入力エラー", data: [{ field: "tags", message: `タグ「${error.names.join("」「")}」は既に登録されています。登録済みのタグから選んでください。` }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+          case "DUPLICATE_TAG_NAME":
+            return c.json({ message: "入力エラー", data: [{ field: "tags", message: `タグ「${error.names.join("」「")}」が重複しています。` }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           default: {
             // 全てのエラー種別を網羅していることを型で保証する
             error satisfies never;

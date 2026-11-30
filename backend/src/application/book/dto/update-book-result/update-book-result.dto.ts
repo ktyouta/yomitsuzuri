@@ -20,6 +20,11 @@ export type UpdateBookResultType = {
   authors: {
     name: string;
   }[];
+  tags: {
+    id: string;
+    name: string;
+    sort: number;
+  }[];
 };
 
 /**
@@ -56,6 +61,11 @@ export class UpdateBookResultDto {
       })),
       authors: snapshot.authors.map((e) => ({
         name: e.name,
+      })),
+      tags: snapshot.tags.map((tag) => ({
+        id: tag.tagId,
+        name: tag.name,
+        sort: tag.sortOrder,
       })),
     };
   }
