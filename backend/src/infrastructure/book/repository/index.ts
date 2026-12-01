@@ -24,6 +24,7 @@ export * from "./get-list-character";
 export * from "./get-list-character-relation";
 export * from "./get-list-deleted-book";
 export * from "./get-list-event";
+export * from "./get-list-tag";
 export * from "./get-list-word";
 export * from "./get-work";
 export * from "./hard-delete-book";
