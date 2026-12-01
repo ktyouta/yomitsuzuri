@@ -30,10 +30,19 @@
   - ゴミ箱では `updatedAt` が削除日時のため、更新日時での並び替えは削除日時での並び替えになる
   - どの並び順でも `id` を第2キーにし、向きは第1キーに合わせる
   - `BookListSort` の流用は、U4（`BookListPagination` の流用）に合わせた Claude の判断（ユーザーの明示的な承認なし）
+- U14: ゴミ箱画面に表示するタグ一覧（削除済みの書籍に紐づくタグ）は、タグ一覧（`GET /api/v1/tags`）に条件を足さず、専用のエンドポイントを追加する（2026-12-01。ユーザーの方針を Claude が案 A として比較・推奨し、ユーザーが選択）
+  - 理由（Claude の提案）: クエリは紐づけの削除フラグ以外ほぼ同じだが、どの画面で何を候補に出すかという変わる理由が別のため。書籍一覧とゴミ箱一覧を各層で分けている構成とも揃う
+- U15: エンドポイントは `GET /api/v1/deleted-book-tags`（2026-12-01 ユーザー決定）
+  - `/deleted-books/tags` は `DELETED_BOOKS_ID`（`/deleted-books/:bookId`）と形が重なるため避けた。`/deleted-tags` は、既存の `deleted-*` が「その資源自体が削除済み」の意味であり、タグ自体は論理削除しない（delete-restore の U15）ため避けた
 
 ### Claudeの提案（ユーザーの明示的な承認なし）
 
 - P1: 論理削除された読書状況・アイコンは、書籍一覧と同じく結合条件で除外して null を返す（書籍はゴミ箱から外さない。外すと復元・完全削除ができなくなるため）
+- P2: 削除済みの書籍のタグ一覧（U14）の構成（2026-12-01）
+  - API 定数は `DELETED_BOOK_TAGS`、各層のフォルダ名は `get-list-deleted-book-tag`（dto は `get-list-deleted-book-tag-result`）
+  - 一覧の行の型は `TagListItem` を使い回さず、`DeletedBookTagListItem` を新設する
+  - 返却項目・並び順はタグ一覧と同じ（`id, name`。タグの更新日時の降順・`id` の降順）
+  - 用途はゴミ箱一覧のタグの絞り込みの候補と想定している（未確認の前提。ゴミ箱一覧 API のタグの絞り込みは未実装）
 
 ## タスク
 
@@ -65,12 +74,27 @@
 | 15 | [x] Controller 変更（422 の分岐を削除） | `backend/src/presentation/book/controller/get-list-deleted-book/get-list-deleted-book.controller.ts` | #12, #14 |
 | 16 | [ ] コミット | ― | #10〜#15 |
 
+#### 削除済みの書籍のタグ一覧（U14・U15）
+
+| # | タスク | ファイル | 前提 |
+|---|--------|----------|------|
+| 17 | [x] API 定数 `DELETED_BOOK_TAGS` 追加 | `backend/src/constant/api-endpoint/api-endpoint.const.ts` | ― |
+| 18 | [x] `DeletedBookTagListItem` と Repository interface 定義 | `backend/src/domain/book/repository/get-list-deleted-book-tag/`（`.repository.interface.ts`・`index.ts`）、`domain/book/repository/index.ts` | ― |
+| 19 | [x] 結果 DTO 定義 + テスト | `backend/src/application/book/dto/get-list-deleted-book-tag-result/`（`.dto.ts`・`.dto.test.ts`・`index.ts`）、`dto/index.ts` | #18 |
+| 20 | [x] Usecase 実装 + 契約テスト | `backend/src/application/book/usecase/get-list-deleted-book-tag/`（`.usecase.ts`・`.usecase.test.ts`・`index.ts`）、`usecase/index.ts` | #18, #19 |
+| 21 | [x] Repository 実装 | `backend/src/infrastructure/book/repository/get-list-deleted-book-tag/`（`.repository.ts`・`index.ts`）、`repository/index.ts` | #18 |
+| 22 | [x] Controller 実装・ルーター登録 | `backend/src/presentation/book/controller/get-list-deleted-book-tag/`（`.controller.ts`・`index.ts`）、`controller/index.ts`、`controller/book/book.controller.ts` | #17, #20, #21 |
+| 23 | [ ] テスト実行 | ― | #19, #20 |
+| 24 | [ ] コミット | ― | #17〜#23 |
+
 ## 破綻ケース
 
 - 削除済みの書籍の `updated_at` が、削除後に書き換わる操作ができた場合: 並びが削除日時の順でなくなり、画面の表示後に更新されたとみなされて復元が `CONFLICT_BOOK` になる。読書進捗の更新・タグの付け外し（API 定数 `BOOKS_ID_READING_PROGRESS`・`BOOKS_ID_TAGS_ID` のみ存在し未実装）を作るときは、削除済みの書籍を対象から外す必要がある
 - ゴミ箱だけページ番号の上限・下限を変えたくなった場合: `BookListPagination` を分ける
 - ゴミ箱だけ並び順の種類を変えたくなった場合（例: 書籍一覧にだけタイトル順を足す）: `BookListSort` を分ける
 - 「アプリ内の一覧はすべて同じ件数」という要件が出た場合: 件数の定数を共有の場所に寄せる
+- タグの付け外しで紐づけを論理削除するようにした場合: 紐づけの削除フラグが「削除済みの書籍のタグ」を意味しなくなるため、削除済みの書籍のタグ一覧（U14）を書籍側の削除フラグで判定する形に直す（タグ一覧 `GET /api/v1/tags` も同じ）
+- 同じようなタグ一覧が3画面以上に増えた場合: 重複の方が問題になるため、条件付きの一覧に寄せるかを再検討する
 
 ## クラス仕様（契約）
 
@@ -110,3 +134,27 @@
 | `keyword`・`createdAtFrom`・`createdAtTo`・`updatedAtFrom`・`updatedAtTo` | 文字列のまま通す。省略時は undefined。値の制約は判定しない |
 
 - **テストケース**: 省略で1／"2"→2／"0"・"1.5"・"" を判定せず数値で通す／"abc" を NaN で通す／keyword・日時の省略で undefined／keyword・日時を判定せず文字列のまま通す
+
+### GetListDeletedBookTagUsecase（application。U14）
+
+| メソッド | 事前条件（違反時の例外） | 事後条件 | 決定的でない処理 |
+|---|---|---|---|
+| `execute({ userId })` | なし | 指定したユーザーで問い合わせた一覧を、受け取った順のまま DTO にして返す（0件なら空の一覧） | なし |
+
+- **テストケース**: 一覧を受け取った順のまま返す／0件で空の一覧／指定したユーザーで問い合わせる
+
+### GetListDeletedBookTagResultDto（application。U14）
+
+| メソッド | 事前条件（違反時の例外） | 事後条件 | 決定的でない処理 |
+|---|---|---|---|
+| `constructor(list)` | なし | `value` が `{ list: 各行の id・name }` になる（受け取った順のまま） | なし |
+
+- **テストケース**: タグ一覧から受け取った順のまま DTO を生成できる／0件で空の一覧
+
+### IGetListDeletedBookTagRepository（domain interface / infrastructure 実装。U14）
+
+| メソッド | 事後条件 |
+|---|---|
+| `findDeletedBookTagList(userId)` | 指定ユーザーのタグのうち、論理削除済みの紐づけ（削除済みの書籍との紐づけ）を1件以上持つものを、タグの更新日時の降順・`id` の降順で返す。生きている書籍にも紐づくタグも含む |
+
+- **テストケース**: Repository のテスト基盤がないため、なし（実際の DB では未確認）
