@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { AuthorItem, BookId, DeletedBookItem, DeletedBookWorkItem, IGetDeletedBookRepository, UserId } from "../../../../domain";
+import type { AuthorItem, BookId, DeletedBookItem, DeletedBookTagItem, DeletedBookWorkItem, IGetDeletedBookRepository, UserId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { authorTransaction, bookTransaction, iconMaster, readingStatusMaster, workTransaction } from "../../../db";
+import { authorTransaction, bookTagTransaction, bookTransaction, iconMaster, readingStatusMaster, tagMaster, workTransaction } from "../../../db";
 
 /**
  * 削除済みの書籍詳細取得リポジトリ実装
@@ -80,6 +80,29 @@ export class GetDeletedBookRepository implements IGetDeletedBookRepository {
       .innerJoin(bookTransaction, eq(authorTransaction.bookId, bookTransaction.id))
       .where(this.buildBookCondition(userId, bookId))
       .orderBy(asc(authorTransaction.sortOrder), asc(authorTransaction.id));
+  }
+
+  /**
+   * 書籍のタグ一覧を取得（表示順の昇順・同じ表示順内は書籍とタグの紐づけの ID の昇順）
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns タグの ID・名前・表示順の一覧（書籍が取得対象外の場合は空配列）
+   */
+  async findDeletedBookTag(userId: UserId, bookId: BookId): Promise<DeletedBookTagItem[]> {
+    return this.db
+      .select({
+        id: bookTagTransaction.tagId,
+        name: tagMaster.name,
+        sort: bookTagTransaction.sortOrder,
+      })
+      .from(bookTagTransaction)
+      .innerJoin(tagMaster, eq(bookTagTransaction.tagId, tagMaster.id))
+      .where(and(
+        eq(bookTagTransaction.bookId, bookId.value),
+        eq(bookTagTransaction.userId, userId.value),
+        eq(bookTagTransaction.deleteFlg, true)
+      ))
+      .orderBy(asc(bookTagTransaction.sortOrder), asc(bookTagTransaction.id));
   }
 
   /**

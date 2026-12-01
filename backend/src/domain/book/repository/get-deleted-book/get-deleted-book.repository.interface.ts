@@ -32,6 +32,16 @@ export type DeletedBookWorkItem = {
 };
 
 /**
+ * 削除済みの書籍詳細のタグ一覧の1件分
+ */
+export type DeletedBookTagItem = {
+  // タグの ID（書籍とタグの紐づけの ID ではない）
+  id: string;
+  name: string;
+  sort: number;
+};
+
+/**
  * 削除済みの書籍詳細取得リポジトリインターフェース
  */
 export interface IGetDeletedBookRepository {
@@ -58,4 +68,12 @@ export interface IGetDeletedBookRepository {
    * @returns 論理削除済みを含む全著者（書籍が取得対象外の場合は空配列）
    */
   findDeletedBookAuthor(userId: UserId, bookId: BookId): Promise<AuthorItem[]>;
+
+  /**
+   * 書籍のタグ一覧を取得（表示順の昇順・同じ表示順内は書籍とタグの紐づけの ID の昇順）
+   * @param userId 書籍を所有するユーザーID
+   * @param bookId 書籍ID
+   * @returns タグ一覧（書籍が取得対象外の場合は空配列）
+   */
+  findDeletedBookTag(userId: UserId, bookId: BookId): Promise<DeletedBookTagItem[]>;
 }

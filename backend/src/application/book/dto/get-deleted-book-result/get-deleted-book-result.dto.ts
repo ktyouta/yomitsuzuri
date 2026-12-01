@@ -1,4 +1,4 @@
-import type { AuthorItem, DeletedBookItem, DeletedBookWorkItem } from "../../../../domain";
+import type { AuthorItem, DeletedBookItem, DeletedBookTagItem, DeletedBookWorkItem } from "../../../../domain";
 
 export type GetDeletedBookResultType = {
   id: string;
@@ -20,6 +20,11 @@ export type GetDeletedBookResultType = {
   authors: {
     name: string;
   }[];
+  tags: {
+    id: string;
+    name: string;
+    sort: number;
+  }[];
 };
 
 /**
@@ -32,8 +37,9 @@ export class GetDeletedBookResultDto {
    * @param book 削除済みの書籍情報
    * @param works 書籍に収録された作品一覧（論理削除済みを含む全作品・復元後の並び）
    * @param authors 書籍の著者一覧（論理削除済みを含む全著者・表示順）
+   * @param tags 書籍のタグ一覧（表示順）
    */
-  constructor(book: DeletedBookItem, works: DeletedBookWorkItem[], authors: AuthorItem[]) {
+  constructor(book: DeletedBookItem, works: DeletedBookWorkItem[], authors: AuthorItem[], tags: DeletedBookTagItem[]) {
     this._value = {
       id: book.id,
       title: book.title,
@@ -52,6 +58,11 @@ export class GetDeletedBookResultDto {
       })),
       authors: authors.map((e) => ({
         name: e.name,
+      })),
+      tags: tags.map((e) => ({
+        id: e.id,
+        name: e.name,
+        sort: e.sort,
       })),
     };
   }

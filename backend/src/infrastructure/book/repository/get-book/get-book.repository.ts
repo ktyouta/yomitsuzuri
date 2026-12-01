@@ -118,10 +118,12 @@ export class GetBookRepository implements IGetBookRepository {
         sort: bookTagTransaction.sortOrder,
       })
       .from(bookTagTransaction)
-      // 他ユーザー・論理削除済みの書籍のタグを返さないため、書籍側の条件で絞り込む
-      .innerJoin(bookTransaction, eq(bookTagTransaction.bookId, bookTransaction.id))
       .innerJoin(tagMaster, eq(bookTagTransaction.tagId, tagMaster.id))
-      .where(this.buildBookCondition(userId, bookId))
+      .where(and(
+        eq(bookTagTransaction.bookId, bookId.value),
+        eq(bookTagTransaction.userId, userId.value),
+        eq(bookTagTransaction.deleteFlg, false)
+      ))
       .orderBy(asc(bookTagTransaction.sortOrder), asc(bookTagTransaction.id));
   }
 
