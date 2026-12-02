@@ -29,6 +29,14 @@ describe("TagName", () => {
         max: TagName.NAME_MAX_LENGTH,
       });
     });
+
+    it.each(["叙述,トリック", ",", "叙述トリック,"])("カンマを含む「%s」の場合、TAG_NAME_INVALID_CHARACTER を返すこと", (tagName) => {
+      expect(TagName.create(tagName)._unsafeUnwrapErr()).toEqual({ type: "TAG_NAME_INVALID_CHARACTER" });
+    });
+
+    it("全角カンマ（，）は含んでも生成できること", () => {
+      expect(TagName.create("叙述，トリック")._unsafeUnwrap().value).toBe("叙述，トリック");
+    });
   });
 
   describe("of", () => {
@@ -36,7 +44,7 @@ describe("TagName", () => {
       expect(TagName.of("叙述トリック").value).toBe("叙述トリック");
     });
 
-    it.each(["", "あ".repeat(TagName.NAME_MAX_LENGTH + 1)])("制約を満たさない値「%s」の場合は throw すること", (tagName) => {
+    it.each(["", "あ".repeat(TagName.NAME_MAX_LENGTH + 1), "叙述,トリック"])("制約を満たさない値「%s」の場合は throw すること", (tagName) => {
       expect(() => TagName.of(tagName)).toThrow();
     });
   });

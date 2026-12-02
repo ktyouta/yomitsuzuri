@@ -7,6 +7,7 @@ type QueryType = {
   createdAtTo?: string;
   updatedAtFrom?: string;
   updatedAtTo?: string;
+  tags?: string;
   sort?: string;
   page: number;
 };

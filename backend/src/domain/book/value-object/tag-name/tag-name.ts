@@ -4,6 +4,7 @@ import { err, ok, type Result } from "neverthrow";
  * タグ名の生成失敗
  */
 export type TagNameError = { type: "TAG_NAME_EMPTY" }
+    | { type: "TAG_NAME_INVALID_CHARACTER"; }
     | { type: "TAG_NAME_TOO_LONG"; max: number };
 
 /**
@@ -28,7 +29,7 @@ export class TagName {
     /**
      * 外部からの入力値から生成する（前後の空白は除去する）
      * @param tagName タグ名
-     * @returns 成功時はタグ名、空・上限文字数超過の場合はその内容を持つ Result
+     * @returns 成功時はタグ名、空・上限文字数超過・カンマを含む場合はその内容を持つ Result
      */
     static create(tagName: string): Result<TagName, TagNameError> {
         const trimmedName = tagName.trim();
@@ -39,6 +40,10 @@ export class TagName {
 
         if (trimmedName.length > TagName.NAME_MAX_LENGTH) {
             return err({ type: "TAG_NAME_TOO_LONG", max: TagName.NAME_MAX_LENGTH });
+        }
+
+        if (trimmedName.includes(`,`)) {
+            return err({ type: "TAG_NAME_INVALID_CHARACTER" });
         }
 
         return ok(new TagName(trimmedName));

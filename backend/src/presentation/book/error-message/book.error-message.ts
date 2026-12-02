@@ -125,6 +125,8 @@ export function toInputErrorMessage(error: BookInputError): string {
       return "タグ名は必須です";
     case "TAG_NAME_TOO_LONG":
       return `タグ名は${error.max}文字以内で入力してください`;
+    case "TAG_NAME_INVALID_CHARACTER":
+      return "タグ名にカンマ（,）は使用できません";
     default: {
       // 全てのエラー種別を網羅していることを型で保証する
       error satisfies never;
