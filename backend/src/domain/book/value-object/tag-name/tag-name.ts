@@ -13,6 +13,8 @@ export type TagNameError = { type: "TAG_NAME_EMPTY" }
 export class TagName {
 
     static readonly NAME_MAX_LENGTH = 30;
+    // 書籍一覧の絞り込みで複数のタグ名をつなぐ区切り文字（タグ名には使えない）
+    static readonly SEPARATOR = ",";
     private readonly _value: string;
 
     /**
@@ -42,7 +44,7 @@ export class TagName {
             return err({ type: "TAG_NAME_TOO_LONG", max: TagName.NAME_MAX_LENGTH });
         }
 
-        if (trimmedName.includes(`,`)) {
+        if (trimmedName.includes(TagName.SEPARATOR)) {
             return err({ type: "TAG_NAME_INVALID_CHARACTER" });
         }
 

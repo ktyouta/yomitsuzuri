@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { GetListBookUsecase } from "..";
-import { UserId, type BookListItem, type IGetListBookRepository } from "../../../../domain";
+import { TagName, UserId, type BookListItem, type IGetListBookRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 
@@ -137,5 +137,74 @@ describe("GetListBookUsecase", () => {
 
     const [, query] = repository.findBookList.mock.calls[0];
     expect(query.bookListSort.value).toBe("updatedAtDesc");
+  });
+
+  describe("タグ名", () => {
+    it.each([["省略", undefined], ["空文字", ""]])("タグの指定が%sの場合、タグの条件を付けずに問い合わせること", async (_, tags) => {
+      const repository = createRepository([], 0);
+      const usecase = new GetListBookUsecase(repository);
+
+      await usecase.execute({ userId: USER_ID, query: { tags, page: 1 } });
+
+      const [, query] = repository.findBookList.mock.calls[0];
+      expect(query.tagNames).toEqual([]);
+    });
+
+    it("区切り文字で分けたタグ名で一覧と件数を問い合わせること", async () => {
+      const repository = createRepository([], 0);
+      const usecase = new GetListBookUsecase(repository);
+
+      await usecase.execute({ userId: USER_ID, query: { tags: ["ミステリー", "再読したい"].join(TagName.SEPARATOR), page: 1 } });
+
+      const [, query] = repository.findBookList.mock.calls[0];
+      expect(query.tagNames.map((tagName) => tagName.value)).toEqual(["ミステリー", "再読したい"]);
+      expect(repository.countBook).toHaveBeenCalledWith(USER_ID, query);
+    });
+
+    it("不正なタグ名（空・空白のみ・上限文字数超過）だけを条件から外して問い合わせること", async () => {
+      const repository = createRepository([], 0);
+      const usecase = new GetListBookUsecase(repository);
+
+      await usecase.execute({
+        userId: USER_ID,
+        query: { tags: ["", "ミステリー", "   ", "あ".repeat(TagName.NAME_MAX_LENGTH + 1), "再読したい"].join(TagName.SEPARATOR), page: 1 },
+      });
+
+      const [, query] = repository.findBookList.mock.calls[0];
+      expect(query.tagNames.map((tagName) => tagName.value)).toEqual(["ミステリー", "再読したい"]);
+    });
+
+    it("前後の空白を除いて同じになるタグ名は、1つにまとめて問い合わせること", async () => {
+      const repository = createRepository([], 0);
+      const usecase = new GetListBookUsecase(repository);
+
+      await usecase.execute({ userId: USER_ID, query: { tags: ["ミステリー", " ミステリー ", "再読したい", "ミステリー"].join(TagName.SEPARATOR), page: 1 } });
+
+      const [, query] = repository.findBookList.mock.calls[0];
+      expect(query.tagNames.map((tagName) => tagName.value)).toEqual(["ミステリー", "再読したい"]);
+    });
+
+    it("上限を超えるタグ名を指定した場合、先頭から上限の数だけで問い合わせること", async () => {
+      const repository = createRepository([], 0);
+      const usecase = new GetListBookUsecase(repository);
+      const tags = Array.from({ length: GetListBookUsecase.MAX_FILTER_TAG_COUNT + 1 }, (_, index) => `タグ${index}`);
+
+      await usecase.execute({ userId: USER_ID, query: { tags: tags.join(TagName.SEPARATOR), page: 1 } });
+
+      const [, query] = repository.findBookList.mock.calls[0];
+      expect(GetListBookUsecase.MAX_FILTER_TAG_COUNT).toBe(20);
+      expect(query.tagNames.map((tagName) => tagName.value)).toEqual(tags.slice(0, GetListBookUsecase.MAX_FILTER_TAG_COUNT));
+    });
+
+    it("不正なタグ名・重複したタグ名は上限の数に含めないこと", async () => {
+      const repository = createRepository([], 0);
+      const usecase = new GetListBookUsecase(repository);
+      const validTags = Array.from({ length: GetListBookUsecase.MAX_FILTER_TAG_COUNT }, (_, index) => `タグ${index}`);
+
+      await usecase.execute({ userId: USER_ID, query: { tags: ["", "   ", validTags[0], ...validTags].join(TagName.SEPARATOR), page: 1 } });
+
+      const [, query] = repository.findBookList.mock.calls[0];
+      expect(query.tagNames.map((tagName) => tagName.value)).toEqual(validTags);
+    });
   });
 });

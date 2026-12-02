@@ -1,5 +1,5 @@
 import type { Timestamp, UserId } from "../../../shared";
-import type { BookListPagination, BookListSort } from "../../value-object";
+import type { BookListPagination, BookListSort, TagName } from "../../value-object";
 
 /**
  * 書籍一覧の検索条件（日時は From 以上・To 未満で絞り込む。指定がない項目は条件にしない）
@@ -10,6 +10,8 @@ export type BookListQueryType = {
   createdAtTo?: Timestamp;
   updatedAtFrom?: Timestamp;
   updatedAtTo?: Timestamp;
+  // 指定したタグ名をすべて持つ書籍に絞り込む（空の場合はタグの条件なし）
+  tagNames: TagName[];
   bookListSort: BookListSort;
   page: BookListPagination;
 };

@@ -39,6 +39,13 @@ describe("TagName", () => {
     });
   });
 
+  describe("SEPARATOR", () => {
+    it("区切り文字がカンマであり、それを含む名称は TAG_NAME_INVALID_CHARACTER になること", () => {
+      expect(TagName.SEPARATOR).toBe(",");
+      expect(TagName.create(`叙述${TagName.SEPARATOR}トリック`)._unsafeUnwrapErr()).toEqual({ type: "TAG_NAME_INVALID_CHARACTER" });
+    });
+  });
+
   describe("of", () => {
     it("制約を満たす値で生成できること", () => {
       expect(TagName.of("叙述トリック").value).toBe("叙述トリック");
