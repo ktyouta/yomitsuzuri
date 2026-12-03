@@ -22,6 +22,7 @@ export * from "./get-list-deleted-book-tag";
 export * from "./get-list-event";
 export * from "./get-list-gender";
 export * from "./get-list-icon";
+export * from "./get-list-reading-status";
 export * from "./get-list-tag";
 export * from "./get-list-word";
 export * from "./get-work";

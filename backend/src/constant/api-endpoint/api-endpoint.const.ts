@@ -41,6 +41,7 @@ export const API_ENDPOINT = {
   TAGS: "/api/v1/tags",
   ICONS: "/api/v1/icons",
   GENDERS: "/api/v1/genders",
+  READING_STATUSES: "/api/v1/reading-statuses",
 } as const;
 
 export type ApiEndpointType = (typeof API_ENDPOINT)[keyof typeof API_ENDPOINT];
