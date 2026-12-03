@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, gte, like, lt, or, SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, like, lt, or, SQL, sql } from "drizzle-orm";
 import type { BookListSortType, DeletedBookListItem, DeletedBookListQueryType, IGetListDeletedBookRepository, UserId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, iconMaster, readingStatusMaster, workTransaction } from "../../../db";
+import { bookTagTransaction, bookTransaction, iconMaster, readingStatusMaster, tagMaster, workTransaction } from "../../../db";
 
 // 日時が同じ書籍の順序をページ間で固定するため、どの並び順でも id を第2キーにする
 const SORT_MAP: Record<BookListSortType, SQL[]> = {
@@ -76,6 +76,21 @@ export class GetListDeletedBookRepository implements IGetListDeletedBookReposito
       ...(query.createdAtTo ? [lt(bookTransaction.createdAt, query.createdAtTo.value)] : []),
       ...(query.updatedAtFrom ? [gte(bookTransaction.updatedAt, query.updatedAtFrom.value)] : []),
       ...(query.updatedAtTo ? [lt(bookTransaction.updatedAt, query.updatedAtTo.value)] : []),
+      // 指定したタグ名をすべて持つ書籍に絞り込むため、タグ名ごとに EXISTS を AND でつなぐ
+      // 書籍の削除で紐づけもすべて論理削除されるため、紐づけの delete_flg は条件にしない
+      ...query.tagNames.map((tagName) =>
+        exists(
+          this.db
+            .select({ id: bookTagTransaction.id })
+            .from(bookTagTransaction)
+            .innerJoin(tagMaster, eq(tagMaster.id, bookTagTransaction.tagId))
+            .where(and(
+              eq(bookTagTransaction.bookId, bookTransaction.id),
+              eq(tagMaster.userId, userId.value),
+              eq(tagMaster.name, tagName.value),
+            )),
+        )
+      ),
     );
   }
 }

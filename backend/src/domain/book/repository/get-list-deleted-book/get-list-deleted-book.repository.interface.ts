@@ -1,5 +1,5 @@
 import type { Timestamp, UserId } from "../../../shared";
-import type { BookListPagination, BookListSort } from "../../value-object";
+import type { BookListPagination, BookListSort, TagName } from "../../value-object";
 
 /**
  * 削除済みの書籍一覧（ゴミ箱）の検索条件（日時は From 以上・To 未満で絞り込む。指定がない項目は条件にしない）
@@ -11,6 +11,8 @@ export type DeletedBookListQueryType = {
   // 書籍の削除で現在日時に更新するため、削除日時での絞り込みになる
   updatedAtFrom?: Timestamp;
   updatedAtTo?: Timestamp;
+  // 指定したタグ名をすべて持つ書籍に絞り込む（空の場合はタグの条件なし）
+  tagNames: TagName[];
   // 更新日時での並び替えは、削除日時での並び替えになる
   bookListSort: BookListSort;
   page: BookListPagination;

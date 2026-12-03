@@ -13,7 +13,7 @@ export type TagNameError = { type: "TAG_NAME_EMPTY" }
 export class TagName {
 
     static readonly NAME_MAX_LENGTH = 30;
-    // 書籍一覧の絞り込みで複数のタグ名をつなぐ区切り文字（タグ名には使えない）
+    // 書籍一覧・削除済みの書籍一覧の絞り込みで複数のタグ名をつなぐ区切り文字（タグ名には使えない）
     static readonly SEPARATOR = ",";
     private readonly _value: string;
 

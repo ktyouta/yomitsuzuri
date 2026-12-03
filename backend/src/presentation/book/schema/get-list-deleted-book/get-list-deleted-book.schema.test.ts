@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TagName } from "../../../../domain";
 import { GetListDeletedBookQuerySchema } from "..";
 
 /**
@@ -55,6 +56,23 @@ describe("GetListDeletedBookQuerySchema", () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data).toEqual({ ...query, page: 1 });
+    }
+  });
+
+  it("tagsを省略した場合、undefined になること", () => {
+    const result = GetListDeletedBookQuerySchema.safeParse({});
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.tags).toBeUndefined();
+    }
+  });
+
+  it("tagsは区切り文字で分けず、空の要素・前後の空白・上限文字数超過も判定せずに文字列のまま通すこと", () => {
+    const tags = ` ミステリー ,,${"あ".repeat(TagName.NAME_MAX_LENGTH + 1)}`;
+    const result = GetListDeletedBookQuerySchema.safeParse({ tags });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.tags).toBe(tags);
     }
   });
 
