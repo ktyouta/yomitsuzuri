@@ -22,6 +22,7 @@ import { getListDeletedBookTag } from "../get-list-deleted-book-tag";
 import { getListCharacter } from "../get-list-character";
 import { getListCharacterRelation } from "../get-list-character-relation";
 import { getListEvent } from "../get-list-event";
+import { getListGender } from "../get-list-gender";
 import { getListIcon } from "../get-list-icon";
 import { getListTag } from "../get-list-tag";
 import { getListWord } from "../get-list-word";
@@ -71,6 +72,7 @@ const book = new Hono<AppEnv>()
     .route("/", getListEvent)
     .route("/", getListTag)
     .route("/", getListIcon)
+    .route("/", getListGender)
     .route("/", getEvent)
     .route("/", createEvent)
     .route("/", deleteEvent)
