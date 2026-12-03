@@ -4,7 +4,7 @@
 
 論理削除済みの書籍（ゴミ箱の書籍）の一覧を返す API を作る。ゴミ箱の画面から、書籍を見分けて復元・完全削除を選ぶために使う。削除・復元の方針は `docs/delete-restore/plan.md` を参照。
 
-今回の対象はバックエンドのみ。絞り込み（keyword・作成日時・更新日時）は U11 で後から追加した。フロントエンド（ゴミ箱一覧・詳細画面）は未着手。
+今回の対象はバックエンドのみ。絞り込み（keyword・作成日時・更新日時）は U11、タグでの絞り込みは U16 で後から追加した。フロントエンド（ゴミ箱一覧・詳細画面）は未着手。
 
 ## 決定事項
 
@@ -75,7 +75,7 @@
 | 13 | [x] Repository 実装変更 | `backend/src/infrastructure/book/repository/get-list-deleted-book/get-list-deleted-book.repository.ts` | #10 |
 | 14 | [x] クエリスキーマ変更 + テスト | `backend/src/presentation/book/schema/get-list-deleted-book/`（`.schema.ts`・`.schema.test.ts`） | ― |
 | 15 | [x] Controller 変更（422 の分岐を削除） | `backend/src/presentation/book/controller/get-list-deleted-book/get-list-deleted-book.controller.ts` | #12, #14 |
-| 16 | [ ] コミット | ― | #10〜#15 |
+| 16 | [x] コミット | ― | #10〜#15 |
 
 #### 削除済みの書籍のタグ一覧（U14・U15）
 
@@ -88,7 +88,7 @@
 | 21 | [x] Repository 実装 | `backend/src/infrastructure/book/repository/get-list-deleted-book-tag/`（`.repository.ts`・`index.ts`）、`repository/index.ts` | #18 |
 | 22 | [x] Controller 実装・ルーター登録 | `backend/src/presentation/book/controller/get-list-deleted-book-tag/`（`.controller.ts`・`index.ts`）、`controller/index.ts`、`controller/book/book.controller.ts` | #17, #20, #21 |
 | 23 | [ ] テスト実行 | ― | #19, #20 |
-| 24 | [ ] コミット | ― | #17〜#23 |
+| 24 | [x] コミット | ― | #17〜#23 |
 
 #### タグでの絞り込みの追加（U16）
 
@@ -99,12 +99,12 @@
 | 27 | [x?] Repository の `buildCondition` に EXISTS を追加 | `backend/src/infrastructure/book/repository/get-list-deleted-book/get-list-deleted-book.repository.ts` | #25 |
 | 28 | [x?] クエリスキーマに `tags` を追加 + テスト | `backend/src/presentation/book/schema/get-list-deleted-book/`（`.schema.ts`・`.schema.test.ts`） | ― |
 | 29 | [ ] テスト実行 | ― | #26, #28 |
-| 30 | [ ] コミット | ― | #25〜#29 |
+| 30 | [x] コミット | ― | #25〜#29 |
 
 ## 破綻ケース
 
 - タグの指定の仕様（区切り方・不正な名称の扱い・上限）を変える場合: 書籍一覧とゴミ箱一覧の Usecase に同じ処理があるため、両方を直す必要がある（片方だけ直してもテストでは検出できない）。同じ処理が3か所以上に増えたら共通化を再検討する（U16）
-- 削除済みの書籍の `updated_at` が、削除後に書き換わる操作ができた場合: 並びが削除日時の順でなくなり、画面の表示後に更新されたとみなされて復元が `CONFLICT_BOOK` になる。読書進捗の更新・タグの付け外し（API 定数 `BOOKS_ID_READING_PROGRESS`・`BOOKS_ID_TAGS_ID` のみ存在し未実装）を作るときは、削除済みの書籍を対象から外す必要がある
+- 削除済みの書籍の `updated_at` が、削除後に書き換わる操作ができた場合: 並びが削除日時の順でなくなり、画面の表示後に更新されたとみなされて復元が `CONFLICT_BOOK` になる。読書進捗の更新（API 定数 `BOOKS_ID_READING_PROGRESS` のみ存在し未実装）を作るときは、削除済みの書籍を対象から外す必要がある
 - ゴミ箱だけページ番号の上限・下限を変えたくなった場合: `BookListPagination` を分ける
 - ゴミ箱だけ並び順の種類を変えたくなった場合（例: 書籍一覧にだけタイトル順を足す）: `BookListSort` を分ける
 - 「アプリ内の一覧はすべて同じ件数」という要件が出た場合: 件数の定数を共有の場所に寄せる

@@ -14,7 +14,6 @@ export const API_ENDPOINT = {
   BOOKS_ID: "/api/v1/books/:bookId",
   BOOKS_ID_RESTORE: "/api/v1/books/:bookId/restore",
   BOOKS_ID_READING_PROGRESS: "/api/v1/books/:bookId/reading-progress",
-  BOOKS_ID_TAGS_ID: "/api/v1/books/:bookId/tags/:tagId",
   BOOKS_ID_WORKS: "/api/v1/books/:bookId/works",
   DELETED_BOOKS: "/api/v1/deleted-books",
   DELETED_BOOKS_ID: "/api/v1/deleted-books/:bookId",
@@ -26,7 +25,6 @@ export const API_ENDPOINT = {
   DELETED_WORDS_ID: "/api/v1/deleted-words/:wordId",
   WORKS_ID: "/api/v1/works/:workId",
   WORKS_ID_RESTORE: "/api/v1/works/:workId/restore",
-  WORKS_ID_POSITION: "/api/v1/works/:workId/position",
   WORKS_ID_CHARACTERS: "/api/v1/works/:workId/characters",
   WORKS_ID_CHARACTER_RELATIONS: "/api/v1/works/:workId/character-relations",
   WORKS_ID_EVENTS: "/api/v1/works/:workId/events",
@@ -41,7 +39,6 @@ export const API_ENDPOINT = {
   WORDS_ID: "/api/v1/words/:wordId",
   WORDS_ID_RESTORE: "/api/v1/words/:wordId/restore",
   TAGS: "/api/v1/tags",
-  TAGS_ID: "/api/v1/tags/:tagId",
 } as const;
 
 export type ApiEndpointType = (typeof API_ENDPOINT)[keyof typeof API_ENDPOINT];

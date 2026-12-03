@@ -10,7 +10,7 @@
 
 - 範囲は API 全体（Usecase・DTO・Repository 実装・アイコン有効性判定・Controller・zod スキーマ・ルート登録）
 - 登録項目はタイトル・出版日・現在のページ数・メモ・アイコンのみ。著者・タグは登録しない（別 API で追加する）
-  - 変更済み: 登録時に著者・タグも受け付ける（著者は 2026-11-21 に実装済み。タグは実装中。下記「著者・タグの登録（追加）」）
+  - 変更済み: 登録時に著者・タグも受け付ける（著者は 2026-11-21 に実装済み。タグは 2026-11-29 に実装済み。下記「著者・タグの登録（追加）」）
 - 同一ユーザー内で同名の書籍（未削除）が存在する場合はエラーにする
   - 2026-11-07 に変更済み: `docs/delete-restore/plan.md` の U11 により、削除済みの書籍も含めて判定する。削除済みの書籍だけと重複した場合は `DUPLICATE_DELETED_TITLE`（409）を返す
 - レスポンスは書籍と自動作成された作品の内容を返す
@@ -120,7 +120,7 @@
 - 著者名が重複する場合は `DUPLICATE_AUTHOR_NAME`（422）を返す（前後の空白を除去した値で比較する）
 - 著者は入力順に、1 始まりの表示順で作成する
 
-### タグ（実装中）
+### タグ（登録 2026-11-29・更新 2026-11-30 実装済み）
 
 #### ユーザー決定事項
 
@@ -142,10 +142,10 @@
 - [x] 値オブジェクト・`TagEntity`・`TagAggregate`
 - [x] 書籍集約のタグの保持・重複チェック（`DUPLICATE_TAG`）と Controller の 422
 - [x] Usecase の入力値の変換（`createTags`）・zod スキーマ
-- [ ] ユーザーのタグを読み込んで `TagAggregate` を作る Repository、`add` の結果を書籍集約に渡す処理（現在は書籍集約に空のタグを渡している）
-- [ ] `TagAggregate.add` の `INVALID_TAG_ID`・`DUPLICATE_TAG_NAME` を `CreateBookError` に加え、Controller でレスポンスに変換する
-- [ ] 新規のタグ（`tag_master`）と書籍タグ（`book_tag_transaction`）の保存
-- [ ] 書籍更新 API への同じ変更
+- [x?] ユーザーのタグを読み込んで `TagAggregate` を作る Repository、`add` の結果を書籍集約に渡す処理（テストの通過は未確認）
+- [x?] `TagAggregate.add` の `INVALID_TAG_ID`・`EXISTING_TAG_NAME`・`DUPLICATE_TAG_NAME` を `CreateBookError` に加え、Controller でレスポンスに変換する（テストの通過は未確認）
+- [x?] 新規のタグ（`tag_master`）と書籍タグ（`book_tag_transaction`）の保存（Repository のテストがないため、実際の DB では未確認）
+- [x?] 書籍更新 API への同じ変更（テストの通過は未確認）
 
 #### 破綻ケース
 

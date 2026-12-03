@@ -152,7 +152,7 @@ class WorkTitle {
 - [x] `GetListBookQuerySchema` は文字列→数値の変換と省略時の既定値のみにする（`z.string().default(...).transform(Number)`。判定しない）
 - [x] `toInputErrorMessage` に `BOOK_LIST_PAGE_INVALID` を追加し、`getListBook` Controller で `INVALID_INPUT` を返す（zod エラーフックの message も「入力エラー」に）
 - [x] テスト
-- [ ] コミット
+- [x] コミット
 
 ### Phase 4: user
 
@@ -165,7 +165,7 @@ class WorkTitle {
 - [x] `presentation/user/error-message/input/` に `toInputErrorMessage` を置き、Controller で `INVALID_INPUT` を返す（message は「入力エラー」）
 - [x] `LoginUsecase`・`user-login`/`user-password` Repository の `new UserName` を置き換える
 - [x] テスト
-- [ ] コミット
+- [x] コミット
 
 ### Phase 5: auth
 
@@ -177,14 +177,14 @@ class WorkTitle {
 - [x] `UserLoginSchema`・`UserPasswordSchema` を型・構造のみにする
 - [x] `presentation/auth/error-message/input/` に `toInputErrorMessage` を置き、Controller で `INVALID_INPUT` を返す（message は「入力エラー」）
 - [x] テスト（`user-login.schema.test.ts`・`user-password.controller.test.ts` を含む）
-- [ ] コミット
+- [x] コミット
 
 ### Phase 6: 仕上げ
 
 - [x] U2 に従い全 API の `message` を統一する（zod のエラーフックを含む）
 - [x] `docs/book-create/plan.md` の決定事項「zod スキーマは値オブジェクトと同じ制約をかけ…」が本移行で置き換わった旨を追記する
 - [x] U9 に従い CLAUDE.md を更新する
-- [ ] コミット
+- [x] コミット
 
 ### スコープ外
 

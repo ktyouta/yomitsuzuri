@@ -11,7 +11,7 @@
 - 削除方針（論理削除・復元）は `docs/delete-restore/plan.md` の U9 に従う
 - 論理削除は、`WordEntity` を読み込んで `delete()` を呼び、保存する形にする（2026-11-06。出来事・登場人物関係の削除も同じ形）
 - 今回は論理削除への切り替えのみ。一覧での薄い表示・復元・完全削除は対象外（2026-11-06）
-- 変更予定（2026-11-07。未実装）: `docs/delete-restore/plan.md` の U13 により、出来事を個別に削除したときは時系列順（`sort_order`）を NULL にする
+- 変更済み（2026-11-10 に実装）: `docs/delete-restore/plan.md` の U13 により、出来事を個別に削除したときは時系列順（`sort_order`）を NULL にする
 
 ### Claude の提案（ユーザーが差分設計を承認。2026-11-06）
 
@@ -46,7 +46,7 @@
 - [x] Repository interface を `find*`・`delete*(entity)` の2メソッドに変更する
 - [x] Usecase を変更する
 - [x] Repository 実装を、取得と UPDATE に変更する（Repository のテストがないため、実際の DB では未確認）
-- [ ] コミット
+- [x] コミット
 
 ### 物理削除での実装（完了済み。上記の作り直しで置き換える）
 

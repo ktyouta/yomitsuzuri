@@ -81,14 +81,14 @@
 - [x] `schema.ts` に `reading_status_master` を追加し、`book_transaction.reading_status` に FK を付与する
 - [x] 読書状況を値オブジェクト `ReadingStatusId`（`domain/book/value-object/reading-status-id/`）で表す（値の一覧はマスタのみで管理する）
 - [x] index.ts の再エクスポート（domain / application / infrastructure / presentation）
-- [ ] タグでの絞り込み: `TagName.SEPARATOR` を追加する
-- [ ] タグでの絞り込み: `BookListQueryType` に `tagNames` を追加し、Usecase でタグ名の分割・判定・重複除去・上限を行う
-- [ ] タグでの絞り込み: Repository の `buildCondition` に EXISTS を追加する
-- [ ] コミット
+- [x?] タグでの絞り込み: `TagName.SEPARATOR` を追加する（テストの通過は未確認）
+- [x?] タグでの絞り込み: `BookListQueryType` に `tagNames` を追加し、Usecase でタグ名の分割・判定・重複除去・上限を行う（テストの通過は未確認）
+- [x?] タグでの絞り込み: Repository の `buildCondition` に EXISTS を追加する（Repository のテストがないため、実際の DB では未確認）
+- [x] コミット
 
 ### スコープ外
 
-- マイグレーション生成（読書関連テーブル一式・icon_master・reading_status_master 初期データ）
+- マイグレーション生成（読書関連テーブル一式）。icon_master・reading_status_master の初期データは、2026-12-03 に `backend/seed/seed.sql` に追加済み
 - コントローラー結合テスト（マイグレーション未生成のため、テーブルがなく実行できない）
 - フロントエンド
 
