@@ -14,6 +14,7 @@ export * from "./get-list-character-result";
 export * from "./get-list-deleted-book-result";
 export * from "./get-list-deleted-book-tag-result";
 export * from "./get-list-event-result";
+export * from "./get-list-icon-result";
 export * from "./get-list-tag-result";
 export * from "./get-list-word-result";
 export * from "./get-work-result";

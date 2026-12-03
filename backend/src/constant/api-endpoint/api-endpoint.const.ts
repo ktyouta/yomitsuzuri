@@ -39,6 +39,7 @@ export const API_ENDPOINT = {
   WORDS_ID: "/api/v1/words/:wordId",
   WORDS_ID_RESTORE: "/api/v1/words/:wordId/restore",
   TAGS: "/api/v1/tags",
+  ICONS: "/api/v1/icons",
 } as const;
 
 export type ApiEndpointType = (typeof API_ENDPOINT)[keyof typeof API_ENDPOINT];
