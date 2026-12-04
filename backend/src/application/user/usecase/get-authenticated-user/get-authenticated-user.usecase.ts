@@ -1,5 +1,8 @@
+import { err, ok, type Result } from "neverthrow";
 import type { IGetUserProfileRepository, UserId } from "../../../../domain";
 import { GetAuthenticatedUserResultDto } from "../../dto";
+
+export type GetAuthenticatedUserError = { type: "NOT_FOUND" };
 
 type PropsType = {
   userId: UserId;
@@ -11,11 +14,16 @@ type PropsType = {
 export class GetAuthenticatedUserUsecase {
   constructor(private readonly repository: IGetUserProfileRepository) { }
 
-  async execute({ userId }: PropsType): Promise<GetAuthenticatedUserResultDto | undefined> {
+  /**
+   * 認証済みユーザーのプロフィールを取得する
+   * @param userId アクセストークンから取り出したユーザーID
+   * @returns 成功時はプロフィールの DTO。ユーザーが存在しない（削除済みを含む）場合は NOT_FOUND
+   */
+  async execute({ userId }: PropsType): Promise<Result<GetAuthenticatedUserResultDto, GetAuthenticatedUserError>> {
     const userInfo = await this.repository.findUserProfile(userId);
     if (!userInfo) {
-      return undefined;
+      return err({ type: "NOT_FOUND" });
     }
-    return new GetAuthenticatedUserResultDto(userInfo);
+    return ok(new GetAuthenticatedUserResultDto(userInfo));
   }
 }

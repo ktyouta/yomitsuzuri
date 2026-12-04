@@ -21,15 +21,16 @@ const deleteUser = new Hono<AppEnv>().delete(
         const repository = new DeleteUserRepository(db);
         const usecase = new DeleteUserUsecase(repository);
 
-        const deleted = await usecase.execute({ userId: user.userId });
+        const result = await usecase.execute({ userId: user.userId });
 
-        if (!deleted) {
-            return c.json({ message: "ユーザーが見つかりません。" }, HTTP_STATUS.NOT_FOUND);
-        }
+        return result.match(
+            () => {
+                setCookie(c, RefreshToken.COOKIE_KEY, "", RefreshToken.getCookieClearOption(config));
 
-        setCookie(c, RefreshToken.COOKIE_KEY, "", RefreshToken.getCookieClearOption(config));
-
-        return c.body(null, HTTP_STATUS.NO_CONTENT);
+                return c.body(null, HTTP_STATUS.NO_CONTENT);
+            },
+            () => c.json({ message: "ユーザーが見つかりません。" }, HTTP_STATUS.NOT_FOUND),
+        );
     }
 );
 
