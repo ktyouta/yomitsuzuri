@@ -5,6 +5,7 @@ export type GetAuthenticatedUserResultType = {
   name: string;
   birthday: string;
   darkMode: boolean;
+  themeColor: string;
 };
 
 /**
@@ -22,6 +23,7 @@ export class GetAuthenticatedUserResultDto {
       name: userInfo.name,
       birthday: userInfo.birthday,
       darkMode: userInfo.darkMode,
+      themeColor: userInfo.themeColor,
     };
   }
 

@@ -8,6 +8,7 @@ export type CreateUserResultType = {
     name: string;
     birthday: string;
     darkMode: boolean;
+    themeColor: string;
   };
 };
 
@@ -31,6 +32,7 @@ export class CreateUserResultDto {
         name: user.name.value,
         birthday: user.birthday.value,
         darkMode: user.darkMode,
+        themeColor: user.themeColor.value,
       },
     };
   }

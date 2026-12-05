@@ -21,7 +21,7 @@ describe("LoginResultDto", () => {
       name: UserName.of("testuser"),
       birthday: UserBirthday.of("19900101"),
       darkMode: true,
-      themeColor: UserThemeColor.initial(),
+      themeColor: UserThemeColor.of("green"),
       loginCredentialId: LoginCredentialId.of("01BX5ZZKBKACTAV9WEVGEMMVRZ"),
       loginId: LoginId.of("testuser"),
       password: UserPassword.of("hashed"),
@@ -40,6 +40,7 @@ describe("LoginResultDto", () => {
       name: "testuser",
       birthday: "19900101",
       darkMode: true,
+      themeColor: "green",
     });
   });
 });

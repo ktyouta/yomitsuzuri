@@ -33,5 +33,6 @@ describe("CreateUserResultDto", () => {
     expect(dto.value.user.name).toBe("testuser");
     expect(dto.value.user.birthday).toBe("19900101");
     expect(dto.value.user.darkMode).toBe(false);
+    expect(dto.value.user.themeColor).toBe("indigo");
   });
 });

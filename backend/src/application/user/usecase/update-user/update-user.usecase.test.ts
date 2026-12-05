@@ -22,7 +22,7 @@ function createUser(darkMode: boolean) {
     name: UserName.of("testuser"),
     birthday: UserBirthday.of("19900101"),
     darkMode,
-    themeColor: UserThemeColor.initial(),
+    themeColor: UserThemeColor.of("green"),
     loginCredentialId: LoginCredentialId.of("01BX5ZZKBKACTAV9WEVGEMMVRZ"),
     loginId: LoginId.of("testuser"),
     password: UserPassword.of("hashed"),
@@ -55,6 +55,7 @@ describe("UpdateUserUsecase", () => {
     expect(dto.value.user.name).toBe("renamed");
     expect(dto.value.user.birthday).toBe("20000101");
     expect(dto.value.user.darkMode).toBe(true);
+    expect(dto.value.user.themeColor).toBe("green");
     expect(dto.value.refreshToken).toBeTruthy();
   });
 

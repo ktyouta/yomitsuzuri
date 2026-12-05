@@ -19,6 +19,7 @@ describe("useUpdateUserForm", () => {
             name: `TestUser`,
             birthday: `19900515`,
             darkMode: false,
+            themeColor: `indigo`,
         }));
 
         expect(result.current.getValues()).toEqual({
@@ -33,6 +34,7 @@ describe("useUpdateUserForm", () => {
             name: `TestUser`,
             birthday: ``,
             darkMode: false,
+            themeColor: `indigo`,
         }));
 
         expect(result.current.getValues()).toEqual({
@@ -43,7 +45,7 @@ describe("useUpdateUserForm", () => {
 
     it("月の変更で選択中の日が存在しなくなった場合、日を未選択に戻すこと", () => {
         // values はレンダーのたびに作られる値でなく、同じユーザー情報を渡し続ける
-        const loginUser = { id: `test-id`, name: `TestUser`, birthday: `19900131`, darkMode: false };
+        const loginUser = { id: `test-id`, name: `TestUser`, birthday: `19900131`, darkMode: false, themeColor: `indigo` };
         const { result } = renderHook(() => useUpdateUserForm(loginUser));
 
         act(() => {

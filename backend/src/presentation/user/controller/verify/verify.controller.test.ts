@@ -20,15 +20,18 @@ function request(refreshToken: string | null, bindings: object = env) {
 
 describe("GET /api/v1/verify", () => {
 
-    it("トークンが正しくユーザーが存在する場合、200を返すこと", async () => {
+    it("トークンが正しくユーザーが存在する場合、200とユーザー情報を返すこと", async () => {
         const now = new Date().toISOString();
         const userId = ulid();
-        await drizzle(env.DB, { schema }).insert(userMaster).values({ id: userId, name: `u-${userId}`, birthday: "19900101", createdAt: now, updatedAt: now });
+        await drizzle(env.DB, { schema }).insert(userMaster).values({ id: userId, name: `u-${userId}`, birthday: "19900101", darkMode: true, themeColor: "green", createdAt: now, updatedAt: now });
         const refreshToken = await RefreshToken.create(UserId.of(userId), createEnvConfig(env));
 
         const res = await request(refreshToken.value);
 
         expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({
+            data: { userInfo: { id: userId, name: `u-${userId}`, birthday: "19900101", darkMode: true, themeColor: "green" } },
+        });
     });
 
     it("Cookieにトークンがない場合、401を返すこと", async () => {

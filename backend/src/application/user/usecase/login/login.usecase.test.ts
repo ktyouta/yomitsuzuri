@@ -21,6 +21,7 @@ const PROFILE = {
   name: "testuser",
   birthday: "19900101",
   darkMode: false,
+  themeColor: "green",
 };
 
 async function createUser() {
@@ -31,7 +32,7 @@ async function createUser() {
     name: UserName.of(PROFILE.name),
     birthday: UserBirthday.of(PROFILE.birthday),
     darkMode: PROFILE.darkMode,
-    themeColor: UserThemeColor.initial(),
+    themeColor: UserThemeColor.of(PROFILE.themeColor),
     loginCredentialId: LoginCredentialId.of(LOGIN_CREDENTIAL_ID),
     loginId: LoginId.of(PROFILE.name),
     password: passwordHash,

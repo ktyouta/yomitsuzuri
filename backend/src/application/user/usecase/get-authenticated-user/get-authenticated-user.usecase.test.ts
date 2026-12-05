@@ -7,6 +7,7 @@ const PROFILE: UserProfile = {
   name: "testuser",
   birthday: "19900101",
   darkMode: true,
+  themeColor: "green",
 };
 
 function createRepository(profile: UserProfile | undefined) {

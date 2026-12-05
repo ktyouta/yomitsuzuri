@@ -8,6 +8,7 @@ export type UserProfile = {
   name: string;
   birthday: string;
   darkMode: boolean;
+  themeColor: string;
 };
 
 /**

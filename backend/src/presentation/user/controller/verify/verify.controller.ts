@@ -42,6 +42,7 @@ const verify = new Hono<AppEnv>().get(
                             name: dto.value.user.name,
                             birthday: dto.value.user.birthday,
                             darkMode: dto.value.user.darkMode,
+                            themeColor: dto.value.user.themeColor,
                         },
                     },
                 }, HTTP_STATUS.OK);

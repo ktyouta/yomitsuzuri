@@ -26,7 +26,7 @@ const navItems = [
 
 export const Light: Story = {
     args: {
-        loginUser: { id: '1', name: 'テストユーザー', birthday: '19900101', darkMode: false },
+        loginUser: { id: '1', name: 'テストユーザー', birthday: '19900101', darkMode: false, themeColor: 'indigo' },
         navItems,
         theme: 'light',
         toggleTheme: () => {},
