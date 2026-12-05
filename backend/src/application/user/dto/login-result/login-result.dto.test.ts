@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { LoginResultDto } from "..";
-import { AccessToken, LoginCredentialId, LoginId, RefreshToken, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt } from "../../../../domain";
+import { AccessToken, LoginCredentialId, LoginId, RefreshToken, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, UserThemeColor } from "../../../../domain";
 import type { EnvConfig } from "../../../../config";
 
 const testConfig: EnvConfig = {
@@ -21,6 +21,7 @@ describe("LoginResultDto", () => {
       name: UserName.of("testuser"),
       birthday: UserBirthday.of("19900101"),
       darkMode: true,
+      themeColor: UserThemeColor.initial(),
       loginCredentialId: LoginCredentialId.of("01BX5ZZKBKACTAV9WEVGEMMVRZ"),
       loginId: LoginId.of("testuser"),
       password: UserPassword.of("hashed"),

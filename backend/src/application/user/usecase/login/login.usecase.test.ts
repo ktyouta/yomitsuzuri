@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { LoginUsecase } from "..";
-import { LoginCredentialId, LoginId, Pepper, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, type IUserLoginRepository } from "../../../../domain";
+import { LoginCredentialId, LoginId, Pepper, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, UserThemeColor, type IUserLoginRepository } from "../../../../domain";
 import type { EnvConfig } from "../../../../config";
 
 const testConfig: EnvConfig = {
@@ -31,6 +31,7 @@ async function createUser() {
     name: UserName.of(PROFILE.name),
     birthday: UserBirthday.of(PROFILE.birthday),
     darkMode: PROFILE.darkMode,
+    themeColor: UserThemeColor.initial(),
     loginCredentialId: LoginCredentialId.of(LOGIN_CREDENTIAL_ID),
     loginId: LoginId.of(PROFILE.name),
     password: passwordHash,

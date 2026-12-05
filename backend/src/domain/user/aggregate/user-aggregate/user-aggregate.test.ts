@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { UserAggregate } from "..";
-import { LoginCredentialId, LoginId, NewPassword, Pepper, RawPassword, UserBirthday, UserName, UserPassword, UserSalt } from "../../value-object";
+import { LoginCredentialId, LoginId, NewPassword, Pepper, RawPassword, UserBirthday, UserName, UserPassword, UserSalt, UserThemeColor } from "../../value-object";
 import { UserId } from "../../../shared";
 
 const USER_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
@@ -26,6 +26,7 @@ async function reconstructUser(deleteFlg = false): Promise<UserAggregate> {
     name: UserName.of("testuser"),
     birthday: UserBirthday.of("19900101"),
     darkMode: false,
+    themeColor: UserThemeColor.of("indigo"),
     loginCredentialId: LoginCredentialId.of(LOGIN_CREDENTIAL_ID),
     loginId: LoginId.of("testuser"),
     password: await UserPassword.hash("password123", salt, PEPPER),
@@ -36,7 +37,7 @@ async function reconstructUser(deleteFlg = false): Promise<UserAggregate> {
 
 describe("UserAggregate", () => {
   describe("create", () => {
-    it("渡した値と初期値（ダークモード無効・ログイン ID はユーザー名・未削除）を持ち、ID とソルトを採番すること", async () => {
+    it("渡した値と初期値（ダークモード無効・テーマカラーは藍・ログイン ID はユーザー名・未削除）を持ち、ID とソルトを採番すること", async () => {
       const user = await UserAggregate.create({
         name: UserName.of("testuser"),
         birthday: UserBirthday.of("19900101"),
@@ -49,6 +50,7 @@ describe("UserAggregate", () => {
         name: "testuser",
         birthday: "19900101",
         darkMode: false,
+        themeColor: "indigo",
         loginCredentialId: expect.stringMatching(ULID_PATTERN),
         loginId: "testuser",
         passwordHash: expect.any(String),
@@ -78,6 +80,7 @@ describe("UserAggregate", () => {
         name: UserName.of("testuser"),
         birthday: UserBirthday.of("19900101"),
         darkMode: true,
+        themeColor: UserThemeColor.of("green"),
         loginCredentialId: LoginCredentialId.of(LOGIN_CREDENTIAL_ID),
         loginId: LoginId.of("testuser"),
         password: UserPassword.of("hashed"),
@@ -90,6 +93,7 @@ describe("UserAggregate", () => {
         name: "testuser",
         birthday: "19900101",
         darkMode: true,
+        themeColor: "green",
         loginCredentialId: LOGIN_CREDENTIAL_ID,
         loginId: "testuser",
         passwordHash: "hashed",
@@ -130,6 +134,23 @@ describe("UserAggregate", () => {
       const user = await reconstructUser(true);
 
       expect(() => user.updateDarkMode(true)).toThrow();
+    });
+  });
+
+  describe("updateThemeColor", () => {
+    it("テーマカラーを置き換えること（他の値は変更しない）", async () => {
+      const user = await reconstructUser();
+      const before = user.toSnapshot();
+
+      user.updateThemeColor(UserThemeColor.of("green"));
+
+      expect(user.toSnapshot()).toEqual({ ...before, themeColor: "green" });
+    });
+
+    it("削除済みの場合、throw すること", async () => {
+      const user = await reconstructUser(true);
+
+      expect(() => user.updateThemeColor(UserThemeColor.of("green"))).toThrow("削除済みのユーザーのためテーマカラーを更新できません。");
     });
   });
 

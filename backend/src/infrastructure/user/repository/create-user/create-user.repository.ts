@@ -18,6 +18,7 @@ export class CreateUserRepository implements ICreateUserRepository {
         name: userSnapshot.name,
         birthday: userSnapshot.birthday,
         darkMode: userSnapshot.darkMode,
+        themeColor: userSnapshot.themeColor,
         deleteFlg: userSnapshot.deleteFlg,
         createdAt: now,
         updatedAt: now,

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { UpdateUserUsecase } from "..";
-import { LoginCredentialId, LoginId, UserAggregate, UserBirthday, UserId, UserName, UserNameUniquenessDomainService, UserPassword, UserSalt, type IUpdateUserRepository, type IUserNameUniquenessRepository } from "../../../../domain";
+import { LoginCredentialId, LoginId, UserAggregate, UserBirthday, UserId, UserName, UserNameUniquenessDomainService, UserPassword, UserSalt, UserThemeColor, type IUpdateUserRepository, type IUserNameUniquenessRepository } from "../../../../domain";
 import type { EnvConfig } from "../../../../config";
 
 const testConfig: EnvConfig = {
@@ -22,6 +22,7 @@ function createUser(darkMode: boolean) {
     name: UserName.of("testuser"),
     birthday: UserBirthday.of("19900101"),
     darkMode,
+    themeColor: UserThemeColor.initial(),
     loginCredentialId: LoginCredentialId.of("01BX5ZZKBKACTAV9WEVGEMMVRZ"),
     loginId: LoginId.of("testuser"),
     password: UserPassword.of("hashed"),

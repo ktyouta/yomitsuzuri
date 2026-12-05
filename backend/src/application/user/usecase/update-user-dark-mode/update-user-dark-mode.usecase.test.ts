@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { UpdateUserDarkModeUsecase } from "..";
-import { LoginCredentialId, LoginId, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, type IUpdateUserDarkModeRepository } from "../../../../domain";
+import { LoginCredentialId, LoginId, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, UserThemeColor, type IUpdateUserDarkModeRepository } from "../../../../domain";
 
 const USER_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
 
@@ -10,6 +10,7 @@ function createUser() {
     name: UserName.of("testuser"),
     birthday: UserBirthday.of("19900101"),
     darkMode: false,
+    themeColor: UserThemeColor.initial(),
     loginCredentialId: LoginCredentialId.of("01BX5ZZKBKACTAV9WEVGEMMVRZ"),
     loginId: LoginId.of("testuser"),
     password: UserPassword.of("hashed"),

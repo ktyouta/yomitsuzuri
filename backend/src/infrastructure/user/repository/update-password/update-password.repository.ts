@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { LoginCredentialId, LoginId, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, type IUpdatePasswordRepository } from "../../../../domain";
+import { LoginCredentialId, LoginId, UserAggregate, UserBirthday, UserId, UserName, UserPassword, UserSalt, UserThemeColor, type IUpdatePasswordRepository } from "../../../../domain";
 import type { Database } from "../../../db";
 import { userLoginMaster, userMaster } from "../../../db";
 
@@ -16,6 +16,7 @@ export class UpdatePasswordRepository implements IUpdatePasswordRepository {
         name: userMaster.name,
         birthday: userMaster.birthday,
         darkMode: userMaster.darkMode,
+        themeColor: userMaster.themeColor,
         loginCredentialId: userLoginMaster.id,
         loginId: userLoginMaster.loginId,
         passwordHash: userLoginMaster.passwordHash,
@@ -41,6 +42,7 @@ export class UpdatePasswordRepository implements IUpdatePasswordRepository {
       name: UserName.of(row.name),
       birthday: UserBirthday.of(row.birthday),
       darkMode: row.darkMode,
+      themeColor: UserThemeColor.of(row.themeColor),
       loginCredentialId: LoginCredentialId.of(row.loginCredentialId),
       loginId: LoginId.of(row.loginId),
       password: UserPassword.of(row.passwordHash),

@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "neverthrow";
 import { UserId } from "../../../shared";
-import { LoginCredentialId, LoginId, UserPassword, UserSalt, type NewPassword, type Pepper, type RawPassword, type UserBirthday, type UserName } from "../../value-object";
+import { LoginCredentialId, LoginId, UserPassword, UserSalt, UserThemeColor, type NewPassword, type Pepper, type RawPassword, type UserBirthday, type UserName } from "../../value-object";
 
 type CreateUserParamType = {
     name: UserName;
@@ -19,6 +19,7 @@ type UserAggregateReconstructParamType = {
     name: UserName;
     birthday: UserBirthday;
     darkMode: boolean;
+    themeColor: UserThemeColor;
     loginCredentialId: LoginCredentialId;
     loginId: LoginId;
     password: UserPassword;
@@ -31,6 +32,7 @@ type UserSnapshotType = {
     name: string;
     birthday: string;
     darkMode: boolean;
+    themeColor: string;
     loginCredentialId: string;
     loginId: string;
     passwordHash: string;
@@ -45,7 +47,7 @@ type UserSnapshotType = {
 export type ChangePasswordError = { type: "CURRENT_PASSWORD_MISMATCH" };
 
 /**
- * ユーザー集約（プロフィール・ダークモード設定・ログイン情報）
+ * ユーザー集約（プロフィール・ダークモード設定・テーマカラー・ログイン情報）
  *
  * ログイン ID は create・updateUser でユーザー名にそろえる
  */
@@ -55,6 +57,7 @@ export class UserAggregate {
         private _name: UserName,
         private _birthday: UserBirthday,
         private _darkMode: boolean,
+        private _themeColor: UserThemeColor,
         private readonly _loginCredentialId: LoginCredentialId,
         private _loginId: LoginId,
         private _password: UserPassword,
@@ -78,11 +81,15 @@ export class UserAggregate {
         return this._darkMode;
     }
 
+    get themeColor() {
+        return this._themeColor;
+    }
+
     /**
      * 新規登録するユーザー集約を作成する
      * ユーザー ID・ログイン情報 ID・ソルトを採番し、パスワードをハッシュ化して保持する
      * @param params ユーザーの登録内容とペッパー
-     * @returns ダークモードが無効・ログイン ID がユーザー名・未削除のユーザー集約
+     * @returns ダークモードが無効・テーマカラーが初期値・ログイン ID がユーザー名・未削除のユーザー集約
      */
     static async create(params: CreateUserParamType): Promise<UserAggregate> {
         const salt = UserSalt.create();
@@ -93,6 +100,7 @@ export class UserAggregate {
             params.name,
             params.birthday,
             false,
+            UserThemeColor.initial(),
             LoginCredentialId.create(),
             LoginId.of(params.name.value),
             password,
@@ -112,6 +120,7 @@ export class UserAggregate {
             params.name,
             params.birthday,
             params.darkMode,
+            params.themeColor,
             params.loginCredentialId,
             params.loginId,
             params.password,
@@ -158,6 +167,25 @@ export class UserAggregate {
         }
 
         this._darkMode = darkMode;
+    }
+
+    /**
+     * テーマカラー更新
+     *
+     * 事前条件（満たさない場合は throw）:
+     * - ユーザーが削除されていないこと
+     *
+     * 事後条件:
+     * - 自身のテーマカラーを引数の内容に置き換える
+     * @param themeColor 更新後のテーマカラー
+     * @throws 事前条件を満たさない場合
+     */
+    updateThemeColor(themeColor: UserThemeColor): void {
+        if (this._deleteFlg) {
+            throw new Error(`削除済みのユーザーのためテーマカラーを更新できません。ID:${this._id.value}`);
+        }
+
+        this._themeColor = themeColor;
     }
 
     /**
@@ -234,6 +262,7 @@ export class UserAggregate {
             name: this._name.value,
             birthday: this._birthday.value,
             darkMode: this._darkMode,
+            themeColor: this._themeColor.value,
             loginCredentialId: this._loginCredentialId.value,
             loginId: this._loginId.value,
             passwordHash: this._password.value,
