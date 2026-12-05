@@ -3,6 +3,7 @@ import type { AppEnv } from "../../../../types";
 import { createUser } from "../create-user";
 import { updateUser } from "../update-user";
 import { updateUserDarkMode } from "../update-user-dark-mode";
+import { updateUserThemeColor } from "../update-user-theme-color";
 import { deleteUser } from "../delete-user";
 import { userLogin } from "../user-login";
 import { refresh } from "../refresh";
@@ -14,6 +15,7 @@ const user = new Hono<AppEnv>()
     .route("/", createUser)
     .route("/", updateUser)
     .route("/", updateUserDarkMode)
+    .route("/", updateUserThemeColor)
     .route("/", deleteUser)
     .route("/", userLogin)
     .route("/", refresh)

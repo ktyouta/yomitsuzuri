@@ -2,6 +2,7 @@ export * from "./user";
 export * from "./create-user";
 export * from "./update-user";
 export * from "./update-user-dark-mode";
+export * from "./update-user-theme-color";
 export * from "./delete-user";
 export * from "./user-login";
 export * from "./user-logout";

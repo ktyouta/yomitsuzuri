@@ -1,4 +1,4 @@
-import type { LoginIdError, NewPasswordError, RawPasswordError, UserBirthdayError, UserNameError } from "../../../domain";
+import type { LoginIdError, NewPasswordError, RawPasswordError, UserBirthdayError, UserNameError, UserThemeColorError } from "../../../domain";
 
 /**
  * ユーザーコンテキストの入力値の違反（値オブジェクトの制約違反、確認用パスワードの不一致）
@@ -9,6 +9,7 @@ type UserInputError =
   | LoginIdError
   | RawPasswordError
   | NewPasswordError
+  | UserThemeColorError
   | { type: "PASSWORD_CONFIRMATION_MISMATCH" };
 
 /**
@@ -34,6 +35,8 @@ export function toInputErrorMessage(error: UserInputError): string {
       return `パスワードは${error.min}文字以上で入力してください`;
     case "NEW_PASSWORD_INVALID_CHARACTER":
       return "パスワードは半角英数記号で入力してください";
+    case "USER_THEME_COLOR_INVALID":
+      return "テーマカラーは選択肢から選んでください";
     case "PASSWORD_CONFIRMATION_MISMATCH":
       return "確認用パスワードが一致しません。";
     default: {
