@@ -10,6 +10,7 @@ export const API_ENDPOINT = {
   USER_LOGOUT: "/api/v1/user-logout",
   USER_PASSWORD: "/api/v1/user-password",
   USER_DARK_MODE: "/api/v1/user/dark-mode",
+  USER_THEME_COLOR: "/api/v1/user/theme-color",
   BOOKS: "/api/v1/books",
   BOOKS_ID: "/api/v1/books/:bookId",
   BOOKS_ID_RESTORE: "/api/v1/books/:bookId/restore",

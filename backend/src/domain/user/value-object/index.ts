@@ -1,5 +1,6 @@
 export * from "./user-birthday";
 export * from "./user-name";
+export * from "./user-theme-color";
 export * from "./login-id";
 export * from "./login-credential-id";
 export * from "./user-password";

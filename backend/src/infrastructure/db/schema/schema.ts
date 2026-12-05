@@ -22,6 +22,7 @@ export const userMaster = sqliteTable(
     birthday: text("birthday").notNull(),
     lastLoginDate: text("last_login_date"),
     darkMode: integer("dark_mode", { mode: "boolean" }).notNull().default(false),
+    themeColor: text("theme_color").notNull().default("indigo"),
     deleteFlg: integer("delete_flg", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),

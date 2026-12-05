@@ -26,7 +26,6 @@ const refresh = new Hono<AppEnv>().post(API_ENDPOINT.REFRESH, async (c) => {
     const db = c.get('db');
     const repository = new GetUserProfileRepository(db);
     const usecase = new RefreshUsecase(repository, config);
-
     const result = await usecase.execute({ refreshToken });
 
     return result.match(
