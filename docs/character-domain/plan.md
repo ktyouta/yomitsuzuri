@@ -19,7 +19,7 @@
 
 ## 未決定事項
 
-- 性別マスタ追加のマイグレーションの生成・適用時期（適用するまでは、ローカル DB に gender_id 列・gender_master がなく、登場人物の登録は DB エラーになる）
+- 性別マスタ追加のマイグレーションの生成・適用時期 → 2026-12-05 に生成し、ローカルに適用済み
 
 ## タスク
 
@@ -29,7 +29,7 @@
 - [x?] CharacterOccupation（テストの通過は未確認）
 - [x?] CharacterCharacteristic（テストの通過は未確認）
 - [x?] CharacterMemo（テストの通過は未確認）
-- [x?] GenderId（gender_master の主キー。schema.ts に定義済み・マイグレーション未適用）（テストの通過は未確認）
+- [x?] GenderId（gender_master の主キー。schema.ts に定義済み・マイグレーション生成済み）（テストの通過は未確認）
 - [x?] 登場人物更新 API（`PUT /api/v1/characters/:characterId`）。テスト未実行（Smart App Control が workerd をブロックしているため）。通過を確認したら [x] にする
 
 ## クラス仕様（契約）
