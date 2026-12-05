@@ -3,8 +3,7 @@ import { type ThemeType } from '@/app/components/theme-provider';
 import { Footer } from '@/components';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { HiBars3, HiOutlineArrowLeftOnRectangle, HiOutlineMoon, HiOutlineSun, HiOutlineUserCircle } from 'react-icons/hi2';
-import { IoTriangle } from 'react-icons/io5';
+import { HiBars3, HiOutlineArrowLeftOnRectangle, HiOutlineChevronDown, HiOutlineMoon, HiOutlineSun, HiOutlineUserCircle } from 'react-icons/hi2';
 import { NavLink } from 'react-router-dom';
 
 type PropsType = {
@@ -47,17 +46,17 @@ export function Dashboard(props: PropsType) {
 
             {/* サイドバー */}
             <nav
-                className={`flex flex-col overflow-hidden bg-sidebar shadow-md transition-all duration-300 fixed inset-y-0 left-0 z-40 lg:relative lg:inset-auto lg:z-auto ${isSidebarOpen ? 'w-64' : 'w-0 lg:w-20'}`}
+                className={`flex flex-col overflow-hidden bg-sidebar transition-all duration-300 fixed inset-y-0 left-0 z-40 lg:relative lg:inset-auto lg:z-auto ${isSidebarOpen ? 'w-64' : 'w-0 lg:w-20'}`}
                 style={{ paddingTop: 'max(env(safe-area-inset-top), 1.5rem)' }}
             >
                 {/* 開閉ボタン */}
                 <div
-                    className={`flex h-16 shrink-0 items-center text-white/80 ${isSidebarOpen ? 'justify-end px-4' : 'justify-center'} mb-[45px]`}
+                    className={`mb-8 flex shrink-0 items-center py-2 text-white ${isSidebarOpen ? 'justify-end px-4' : 'justify-center'}`}
                 >
                     <button
                         type="button"
                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="p-2 transition-colors hover:text-white"
+                        className="flex size-11 items-center justify-center"
                         aria-label={isSidebarOpen ? 'サイドバーを閉じる' : 'サイドバーを開く'}
                     >
                         <HiBars3 className="h-6 w-6" />
@@ -75,8 +74,8 @@ export function Dashboard(props: PropsType) {
                                 className={({ isActive }) =>
                                     `flex items-center px-6 py-4 text-base font-medium transition-colors whitespace-nowrap ${isSidebarOpen ? '' : 'justify-center'
                                     } ${isActive
-                                        ? 'bg-white/20 text-white shadow-[inset_3px_0px_0px_#FFFFFF] hover:text-white'
-                                        : 'text-white/80 hover:bg-white/10 hover:text-white'
+                                        ? 'bg-white/[0.12] text-white shadow-[inset_2px_0_0_rgba(255,255,255,0.85)]'
+                                        : 'text-white/[0.82] hover:text-white'
                                     }`
                                 }
                             >
@@ -92,7 +91,7 @@ export function Dashboard(props: PropsType) {
             <div className="flex min-w-0 flex-1 flex-col">
 
                 {/* ヘッダー */}
-                <header className="sticky top-0 z-20 md:relative flex h-14 sm:h-[70px] w-full items-center border-b border-line bg-surface px-3 text-ink sm:shadow-sm pl-4 sm:pl-6 pr-4 sm:pr-[50px]">
+                <header className="sticky top-0 z-20 md:relative flex h-14 sm:h-[70px] w-full items-center border-b border-line bg-surface px-4 sm:px-6 text-ink">
                     <button
                         type="button"
                         onClick={() => setIsSidebarOpen(true)}
@@ -103,21 +102,21 @@ export function Dashboard(props: PropsType) {
                     </button>
                     <div className="flex-1 min-w-0">
                         <span
-                            className="block truncate text-sm sm:text-xl font-bold text-accent cursor-pointer"
+                            className="block truncate text-[18px] sm:text-[26px] font-semibold text-accent cursor-pointer"
                             onClick={props.moveHome}
                         >
                             yomitsuzuri
                         </span>
                     </div>
                     {/* ユーザーアイコン */}
-                    <div className="flex items-center relative cursor-pointer shrink-0"
+                    <div className="relative flex h-11 shrink-0 cursor-pointer items-center gap-[5px] sm:gap-2.5 text-base text-ink"
                         onClick={() => { setIsUserMenuOpen(true) }}
                     >
-                        <span className="mr-[5px] text-base sm:text-[18px] cursor-pointer sm:mr-[10px]">
+                        <span className="truncate">
                             {props.loginUser.name}
                         </span>
-                        <HiOutlineUserCircle className="size-7 sm:size-8 cursor-pointer mr-[5px] sm:mr-[12px]" />
-                        <IoTriangle className={`size-3 sm:size-4 cursor-pointer ${isUserMenuOpen ? 'rotate-0' : 'rotate-180'}`} />
+                        <HiOutlineUserCircle className="size-7 shrink-0" />
+                        <HiOutlineChevronDown className={`size-3.5 shrink-0 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                         {/* ユーザーメニュー */}
                         {
                             isUserMenuOpen &&
@@ -164,7 +163,7 @@ export function Dashboard(props: PropsType) {
                 </header>
 
                 {/* メインコンテンツ */}
-                <main className="flex w-full flex-1 flex-col">
+                <main className="flex w-full flex-1 flex-col px-[clamp(12px,5.5%,80px)] py-5 sm:py-12">
                     {props.children}
                 </main>
 
