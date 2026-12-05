@@ -3,7 +3,8 @@ import { type ThemeType } from '@/app/components/theme-provider';
 import { Footer } from '@/components';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { HiBars3, HiOutlineArrowLeftOnRectangle, HiOutlineChevronDown, HiOutlineMoon, HiOutlineSun, HiOutlineUserCircle } from 'react-icons/hi2';
+import { HiBars3, HiOutlineArrowLeftOnRectangle, HiOutlineMoon, HiOutlineSun, HiOutlineUserCircle } from 'react-icons/hi2';
+import { IoTriangle } from 'react-icons/io5';
 import { NavLink } from 'react-router-dom';
 
 type PropsType = {
@@ -91,7 +92,7 @@ export function Dashboard(props: PropsType) {
             <div className="flex min-w-0 flex-1 flex-col">
 
                 {/* ヘッダー */}
-                <header className="sticky top-0 z-20 md:relative flex h-14 sm:h-[70px] w-full items-center border-b border-line bg-surface px-4 sm:px-6 text-ink">
+                <header className="sticky top-0 z-20 md:relative flex h-14 sm:h-[70px] w-full items-center border-b border-line bg-surface pl-4 pr-4 text-ink sm:pl-6 sm:pr-[50px]">
                     <button
                         type="button"
                         onClick={() => setIsSidebarOpen(true)}
@@ -102,21 +103,21 @@ export function Dashboard(props: PropsType) {
                     </button>
                     <div className="flex-1 min-w-0">
                         <span
-                            className="block truncate text-[18px] sm:text-[26px] font-semibold text-accent cursor-pointer"
+                            className="block truncate text-[18px] sm:text-[28px] font-bold text-brand cursor-pointer"
                             onClick={props.moveHome}
                         >
                             yomitsuzuri
                         </span>
                     </div>
                     {/* ユーザーアイコン */}
-                    <div className="relative flex h-11 shrink-0 cursor-pointer items-center gap-[5px] sm:gap-2.5 text-base text-ink"
+                    <div className="relative flex shrink-0 cursor-pointer items-center text-ink"
                         onClick={() => { setIsUserMenuOpen(true) }}
                     >
-                        <span className="truncate">
+                        <span className="mr-[5px] text-base sm:mr-[10px] sm:text-[18px]">
                             {props.loginUser.name}
                         </span>
-                        <HiOutlineUserCircle className="size-7 shrink-0" />
-                        <HiOutlineChevronDown className={`size-3.5 shrink-0 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                        <HiOutlineUserCircle className="mr-[5px] size-7 shrink-0 sm:mr-[12px] sm:size-8" />
+                        <IoTriangle className={`size-3 shrink-0 sm:size-4 ${isUserMenuOpen ? 'rotate-0' : 'rotate-180'}`} />
                         {/* ユーザーメニュー */}
                         {
                             isUserMenuOpen &&

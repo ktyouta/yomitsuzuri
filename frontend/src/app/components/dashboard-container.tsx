@@ -12,7 +12,7 @@ import { LoginUserContext, SetLoginUserContext } from './login-user-provider';
 import { SetThemeContext, ThemeContext } from './theme-provider';
 
 const navItems = [
-    { to: paths.home.path, label: 'ホーム', icon: <HiOutlineHome className="h-5 w-5 shrink-0" /> },
+    { to: paths.book.path, label: 'ホーム', icon: <HiOutlineHome className="h-5 w-5 shrink-0" /> },
 ];
 
 export function DashboardContainer() {
@@ -82,7 +82,7 @@ export function DashboardContainer() {
      * ダッシュボードのホーム画面遷移
      */
     function moveHome() {
-        appNavigate(paths.home.path);
+        appNavigate(paths.book.path);
     }
 
     /**

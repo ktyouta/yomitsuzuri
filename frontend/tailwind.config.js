@@ -21,6 +21,8 @@ export default {
           surface: "rgb(var(--accent-surface-rgb) / <alpha-value>)",
         },
         sidebar: "rgb(var(--sidebar-rgb) / <alpha-value>)",
+        // ロゴ用（文字用の accent より明るい。値は index.css）
+        brand: "rgb(var(--brand-rgb) / <alpha-value>)",
         tint: "rgb(var(--tint-rgb) / <alpha-value>)",
         ink: {
           DEFAULT: "rgb(var(--ink-rgb) / <alpha-value>)",
@@ -39,6 +41,12 @@ export default {
         // 色指定のない `border` / `border-b` 等（Tailwindの既定では固定のgray-200相当）を
         // line トークンに揃える
         DEFAULT: "rgb(var(--line-rgb) / <alpha-value>)",
+      },
+      gridTemplateColumns: {
+        // 書籍のカードの並び（PC）。1枚の最小幅 27rem、最大3列（4rem は横の間 32px の2つ分）
+        books: "repeat(auto-fill, minmax(max(min(100%, 27rem), calc((100% - 4rem) / 3)), 1fr))",
+        // 書籍のカードの並び（1280px 未満）。タブレットの縦置き・横置きでも2列になるよう、1枚の最小幅を 20rem にする
+        "books-compact": "repeat(auto-fill, minmax(min(100%, 20rem), 1fr))",
       },
       ringColor: {
         DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",

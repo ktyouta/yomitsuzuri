@@ -55,7 +55,9 @@
 
 - 戻る・進むで URL の検索条件が変わったら、入力欄もそれに合わせる（踏襲元では入力欄だけ前の値が残る）。並び順・ページだけが変わったときは、入力中の値を残す
 - 日本語変換の確定の Enter では検索しない
-- 0件のとき、「書籍が未登録」「条件に合う書籍がない」「ページが範囲外」を分けて表示する
+- 0件のとき、「書籍が未登録」「条件に合う書籍がない」「ページが範囲外」を分けて表示する（範囲外は、書籍が消えたように読めないようにするため）。文言は「書籍が存在しません」「条件に合う書籍がありません」「このページには書籍がありません」。範囲外のときは、一覧の外に出る手段がないため「1ページ目へ」ボタンを置く（2026-12-05 ユーザー承認）
+- タグで絞り込むダイアログの「クリア」は、タグを1つも選んでいないときは押せなくする（Claudeの提案・未承認）
+- 絞り込みの候補のタグは、書籍一覧の取得と同時に取得を始める（書籍一覧の取得中は描画が中断されるため、そのままでは一覧の取得が終わるまで始まらない。踏襲元も同じ順番待ちになっている）
 - クエリキーは入れ子にせず平らな配列にする（前方一致でまとめて無効化できるようにするため）
 - 更新日は「◯日前」ではなく `2026/12/03` の形で表示する（モックに合わせる）
 
@@ -65,32 +67,32 @@
 
 | # | タスク | ファイル（`frontend/` 配下） | 前提 |
 |---|--------|----------|------|
-| 1 | [ ] 色の値の差し替え、トークンの追加、`lang="ja"` への変更 | `src/index.css`・`tailwind.config.js`・`index.html` | ― |
-| 2 | [ ] ボタンを主・副・削除の3種類にする | `src/components/ui/button/button.tsx`・`button.stories.tsx` | #1 |
-| 3 | [ ] ダイアログのヘッダー・見出し・余白 | `src/components/ui/dialog/dialog.tsx` | #1 |
-| 4 | [ ] 塗りを accent-surface に変える | `src/components/ui/pagination/pagination.tsx`・`src/components/ui/scroll-to-top-button/scroll-to-top-button.tsx` | #1 |
-| 5 | [ ] 選択できるタグの部品 | `src/components/ui/tag-chip/tag-chip.tsx`・`tag-chip.stories.tsx`・`src/components/index.ts` | #1 |
-| 6 | [ ] 既存の認証・ユーザー画面の塗り・エラーの色・角丸・影 | `src/features/{login,signup,updateuser,updatepassword}/components/` の各画面 | #1 |
+| 1 | [x] 色の値の差し替え、トークンの追加、`lang="ja"` への変更 | `src/index.css`・`tailwind.config.js`・`index.html` | ― |
+| 2 | [x] ボタンを主・副・削除の3種類にする | `src/components/ui/button/button.tsx`・`button.stories.tsx` | #1 |
+| 3 | [x] ダイアログのヘッダー・見出し・余白 | `src/components/ui/dialog/dialog.tsx` | #1 |
+| 4 | [x] 塗りを accent-surface に変える | `src/components/ui/pagination/pagination.tsx`・`src/components/ui/scroll-to-top-button/scroll-to-top-button.tsx` | #1 |
+| 5 | [x] 選択できるタグの部品 | `src/components/ui/tag-chip/tag-chip.tsx`・`tag-chip.stories.tsx`・`src/components/index.ts` | #1 |
+| 6 | [x] 既存の認証・ユーザー画面の塗り・エラーの色・角丸・影 | `src/features/{login,signup,updateuser,updatepassword}/components/` の各画面 | #1 |
 
 ### 画面の骨組み
 
 | # | タスク | ファイル（`frontend/src/` 配下） | 前提 |
 |---|--------|----------|------|
-| 7 | [ ] サイドバー・ヘッダーの見た目 | `components/layouts/dashboard/dashboard.tsx`・`dashboard.stories.tsx` | #1 |
+| 7 | [x] サイドバー・ヘッダーの見た目 | `components/layouts/dashboard/dashboard.tsx`・`dashboard.stories.tsx` | #1 |
 
 ### 書籍一覧
 
 | # | タスク | ファイル（`frontend/src/` 配下） | 前提 |
 |---|--------|----------|------|
-| 8 | [ ] パスの追加（`books`・`bookDetail`） | `config/paths.ts` | ― |
-| 9 | [ ] 日付から UTC の日時への変換 + テスト | `utils/date-util.ts`・`date-util.test.ts` | ― |
-| 10 | [ ] 一覧・タグの取得、クエリキー | `features/book/api/`（`get-books.ts`・`get-tags.ts`・`query-key.ts`） | ― |
-| 11 | [ ] クエリパラメータ名・並び順・読書状況 ID・検索条件の型 | `features/book/constants/`（`book-query-params.ts`・`book-sort-options.ts`・`reading-status.ts`）・`features/book/types/book-search-filter.ts` | ― |
-| 12 | [ ] 一覧の状態を組み立てるフック + テスト | `features/book/hooks/use-book-list.ts`・`use-book-list.test.tsx` | #8〜#11 |
-| 13 | [ ] カード・検索の行・タグの絞り込みダイアログ・一覧（表示だけ）と stories | `features/book/components/`（`book-card.tsx`・`book-search-bar.tsx`・`tag-filter-dialog.tsx`・`book-list.tsx`・`book-list.stories.tsx`） | #2〜#5, #11 |
-| 14 | [ ] Container（Suspense） | `features/book/components/book-list-container.tsx` | #12, #13 |
-| 15 | [ ] ルートの登録、テンプレート由来の画面の削除 | `app/components/router.tsx`・`app/components/dashboard-container.tsx`・`config/paths.ts`・`features/home/`・`features/mypage/`・`assets/react.svg` | #7, #14 |
-| 16 | [ ] 型チェック・ESLint・テスト | ― | #1〜#15 |
+| 8 | [x] パスの追加（`book`・`bookDetail`。一覧の名前はユーザーが `book` にした） | `config/paths.ts` | ― |
+| 9 | [x] 日付から UTC の日時への変換 + テスト | `utils/date-util.ts`・`date-util.test.ts` | ― |
+| 10 | [x] 一覧・タグの取得、クエリキー | `features/book/api/`（`get-books.ts`・`get-tags.ts`・`query-key.ts`） | ― |
+| 11 | [x] クエリパラメータ名・並び順・読書状況 ID・検索条件の型 | `features/book/constants/`（`book-query-params.ts`・`book-sort-options.ts`・`reading-status.ts`）・`features/book/types/book-search-filter.ts` | ― |
+| 12 | [x] 一覧の状態を組み立てるフック + テスト | `features/book/hooks/use-book-list.ts`・`use-book-list.test.tsx` | #8〜#11 |
+| 13 | [x] カード・検索の行・タグの絞り込みダイアログ・一覧（表示だけ）と stories | `features/book/components/`（`book-card.tsx`・`book-search-bar.tsx`・`tag-filter-dialog.tsx`・`book-list.tsx`・`book-list.stories.tsx`） | #2〜#5, #11 |
+| 14 | [x] Container（Suspense） | `features/book/components/book-list-container.tsx` | #12, #13 |
+| 15 | [x] ルートの登録、テンプレート由来の画面の削除 | `app/components/router.tsx`・`app/components/dashboard-container.tsx`・`config/paths.ts`・`features/home/`・`features/mypage/`・`assets/react.svg` | #7, #14 |
+| 16 | [x] 型チェック・ESLint・テスト（テストはレビュー後の修正の前に実行。修正後は未実行） | ― | #1〜#15 |
 
 推奨着手順: #1〜#6 → #7 → #8〜#16。この3つの区切りごとに確認を受ける。
 

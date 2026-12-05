@@ -1,12 +1,12 @@
 import { NotFound } from '@/components';
 import { paths } from '@/config/paths';
-import { HomeContainer } from '@/features/home/components/home-container';
+import { BookListContainer } from '@/features/book/components/book-list-container';
 import { LoginContainer } from '@/features/login/components/login-container';
 import { SignupContainer } from '@/features/signup/components/signup-container';
 import { UpdatePasswordContainer } from '@/features/updatepassword/components/update-password-container';
 import { UpdateUserContainer } from '@/features/updateuser/components/update-user-container';
 import { useEffect, useEffectEvent } from 'react';
-import { useLocation, useNavigationType, useRoutes } from 'react-router-dom';
+import { Navigate, useLocation, useNavigationType, useRoutes } from 'react-router-dom';
 import { DashboardContainer } from './dashboard-container';
 import { GuestRoute } from './guest-route';
 import { ProtectedRoute } from './protected-route';
@@ -16,7 +16,7 @@ const routerList = [
     {
         path: paths.home.path,
         element: (
-            <HomeContainer />
+            <Navigate to={paths.book.path} replace />
         )
     },
     {
@@ -41,7 +41,14 @@ const routerList = [
         children: [
             {
                 element: <DashboardContainer />,
-                children: []
+                children: [
+                    {
+                        path: paths.book.path,
+                        element: (
+                            <BookListContainer />
+                        )
+                    },
+                ]
             },
             {
                 path: paths.updateUser.path,

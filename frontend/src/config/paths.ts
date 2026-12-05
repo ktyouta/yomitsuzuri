@@ -21,6 +21,14 @@ export const paths = {
         path: '/',
         getHref: () => paths.home.path,
     },
+    book: {
+        path: '/books',
+        getHref: () => paths.book.path,
+    },
+    bookDetail: {
+        path: '/books/:bookId',
+        getHref: (bookId: string) => `/books/${encodeURIComponent(bookId)}`,
+    },
     login: {
         path: '/login',
         getHref: (redirectTo?: string) => `${paths.login.path}${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ``}`,
