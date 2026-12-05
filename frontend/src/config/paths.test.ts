@@ -4,8 +4,8 @@ import { paths } from "./paths";
 describe("paths.login.getRedirectTo", () => {
 
     test.each([
-        ["/mypage", "/mypage"],
-        ["/mypage?tab=1#top", "/mypage?tab=1#top"],
+        ["/books", "/books"],
+        ["/books?page=2#top", "/books?page=2#top"],
     ])("アプリ内のパス %s はそのまま返すこと", (redirectTo, expected) => {
         expect(paths.login.getRedirectTo(new URLSearchParams({ redirectTo }))).toBe(expected);
     });
@@ -17,7 +17,7 @@ describe("paths.login.getRedirectTo", () => {
         "/\t/evil.example",
         "/.//evil.example",
         "javascript:alert(1)",
-        "mypage",
+        "books",
         "",
     ])("アプリ内のパスでない %j はホームを返すこと", (redirectTo) => {
         expect(paths.login.getRedirectTo(new URLSearchParams({ redirectTo }))).toBe("/");

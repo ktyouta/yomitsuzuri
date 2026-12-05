@@ -6,14 +6,11 @@ const meta: Meta<PropsType> = {
     component: Button,
     tags: ["autodocs"],
     argTypes: {
-        colorType: {
+        variant: {
             control: "select",
-            options: ["red", "blue", "green"],
+            options: ["primary", "secondary", "danger"],
         },
-        sizeType: {
-            control: "select",
-            options: ["small", "medium", "large"],
-        },
+        disabled: { control: "boolean" },
         onClick: { action: "clicked" },
     },
 };
@@ -21,51 +18,31 @@ const meta: Meta<PropsType> = {
 export default meta;
 type Story = StoryObj<PropsType>;
 
-export const Red: Story = {
+export const Primary: Story = {
     args: {
-        colorType: "red",
-        sizeType: "medium",
-        children: "赤ボタン",
+        variant: "primary",
+        children: "検索",
     },
 };
 
-export const Blue: Story = {
+export const Secondary: Story = {
     args: {
-        colorType: "blue",
-        sizeType: "medium",
-        children: "青ボタン",
+        variant: "secondary",
+        children: "キャンセル",
     },
 };
 
-export const Green: Story = {
+export const Danger: Story = {
     args: {
-        colorType: "green",
-        sizeType: "medium",
-        children: "緑ボタン",
+        variant: "danger",
+        children: "削除",
     },
 };
 
-export const Large: Story = {
+export const Disabled: Story = {
     args: {
-        colorType: "blue",
-        sizeType: "large",
-        children: "大きいボタン",
-    },
-};
-
-export const Small: Story = {
-    args: {
-        colorType: "red",
-        sizeType: "small",
-        children: "小さいボタン",
-    },
-};
-
-export const Custom: Story = {
-    args: {
-        colorType: "green",
-        sizeType: "small",
-        children: "ボタン(カスタム)",
-        className: "py-[15px] px-[30px]"
+        variant: "primary",
+        children: "検索",
+        disabled: true,
     },
 };

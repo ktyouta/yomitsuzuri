@@ -248,6 +248,7 @@ npx wrangler pages deploy dist
 | `npm run test` | 全テスト実行（frontend + backend） |
 | `npm run test:frontend` | フロントエンドテスト実行 |
 | `npm run test:backend` | バックエンドテスト実行 |
+| `npm run storybook` | Storybook 起動（フロントエンドの `npm run storybook` を実行する） |
 
 ### バックエンド (`backend/`)
 

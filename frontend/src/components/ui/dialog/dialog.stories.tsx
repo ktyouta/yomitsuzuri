@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
+import { Button } from "../button/button";
 import { Dialog } from "./dialog";
 
 const meta: Meta<typeof Dialog> = {
@@ -78,35 +79,25 @@ export const ConfirmDialog: Story = {
 
         return (
             <>
-                <button
-                    type="button"
-                    onClick={() => setIsOpen(true)}
-                    className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-                >
+                <Button variant="danger" onClick={() => setIsOpen(true)}>
                     削除する
-                </button>
+                </Button>
                 <Dialog
                     isOpen={isOpen}
                     onClose={() => setIsOpen(false)}
                     title="確認"
                     size="small"
                 >
-                    <p className="text-gray-600">本当に削除しますか？</p>
-                    <div className="flex justify-end gap-2 mt-4">
-                        <button
-                            type="button"
-                            onClick={() => setIsOpen(false)}
-                            className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50"
-                        >
-                            キャンセル
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setIsOpen(false)}
-                            className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-                        >
-                            削除
-                        </button>
+                    <div className="flex flex-col gap-7">
+                        <p>本当に削除しますか？</p>
+                        <div className="flex justify-end gap-3">
+                            <Button variant="secondary" onClick={() => setIsOpen(false)}>
+                                キャンセル
+                            </Button>
+                            <Button variant="danger" onClick={() => setIsOpen(false)}>
+                                削除
+                            </Button>
+                        </div>
                     </div>
                 </Dialog>
             </>

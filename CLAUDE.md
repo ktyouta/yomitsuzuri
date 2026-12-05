@@ -42,6 +42,7 @@ yomitsuzuri（よみつづり）は、小説を読みながら得た情報（登
 
 * `npm run typecheck`: バックエンド・フロントエンドの型チェック
 * `npm run lint`: フロントエンドの ESLint
+* `npm run storybook`: フロントエンドの Storybook 起動
 * 実装・修正の完了時は `npm run typecheck` と `npm run lint` を実行し、エラー 0 件を確認すること
 
 ---

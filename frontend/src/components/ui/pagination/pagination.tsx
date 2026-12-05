@@ -64,7 +64,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: PropsType)
                         className={cn(
                             "w-9 h-9 rounded text-sm",
                             currentPage === page
-                                ? "bg-accent text-white font-medium"
+                                ? "bg-accent-surface text-white font-medium"
                                 : "text-ink-sub hover:bg-canvas"
                         )}
                     >

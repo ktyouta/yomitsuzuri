@@ -1,4 +1,4 @@
-import { ErrorAlert, LoadingOverlay, Textbox } from '@/components';
+import { Button, ErrorAlert, LoadingOverlay, Textbox } from '@/components';
 import { type FieldErrors, type UseFormRegister } from 'react-hook-form';
 
 type PropsType = {
@@ -32,7 +32,7 @@ export function Login(props: PropsType) {
     return (
         <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-8">
             {isLoading && <LoadingOverlay />}
-            <div className="w-full max-w-lg bg-surface rounded-xl shadow-lg p-8 sm:p-10">
+            <div className="w-full max-w-lg bg-surface rounded-lg border border-line shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-8 sm:p-10">
                 <h1 className="text-lg sm:text-2xl font-bold text-accent text-center mb-8 leading-snug">
                     yomitsuzuri
                 </h1>
@@ -48,13 +48,13 @@ export function Login(props: PropsType) {
                             ユーザー名
                         </label>
                         <Textbox
-                            className={`w-full h-12 px-4 rounded-lg ${errors.name ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            className={`w-full h-12 px-4 rounded-md ${errors.name ? 'border-danger focus:ring-danger' : ''}`}
                             autoComplete="off"
                             registration={register("name")}
                             onKeyDown={handleKeyPress}
                         />
                         {errors.name?.message && (
-                            <p className="text-red-500 text-xs sm:text-sm mt-2">{errors.name.message}</p>
+                            <p className="text-danger text-xs sm:text-sm mt-2">{errors.name.message}</p>
                         )}
                     </div>
                     {/* パスワード */}
@@ -63,14 +63,14 @@ export function Login(props: PropsType) {
                             パスワード
                         </label>
                         <Textbox
-                            className={`w-full h-12 px-4 rounded-lg ${errors.password ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            className={`w-full h-12 px-4 rounded-md ${errors.password ? 'border-danger focus:ring-danger' : ''}`}
                             type="password"
                             autoComplete="off"
                             registration={register("password")}
                             onKeyDown={handleKeyPress}
                         />
                         {errors.password?.message && (
-                            <p className="text-red-500 text-xs sm:text-sm mt-2">{errors.password.message}</p>
+                            <p className="text-danger text-xs sm:text-sm mt-2">{errors.password.message}</p>
                         )}
                     </div>
                     <div>
@@ -82,13 +82,13 @@ export function Login(props: PropsType) {
                         </span>
                     </div>
                     <div className="flex flex-row gap-3 mt-4">
-                        <button
-                            type="button"
-                            className="flex-1 bg-accent hover:bg-accent-hover text-white font-medium py-3 px-4 rounded-lg transition-colors"
+                        <Button
+                            variant="primary"
+                            className="flex-1"
                             onClick={clickLogin}
                         >
                             ログイン
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>

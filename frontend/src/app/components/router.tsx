@@ -2,7 +2,6 @@ import { NotFound } from '@/components';
 import { paths } from '@/config/paths';
 import { HomeContainer } from '@/features/home/components/home-container';
 import { LoginContainer } from '@/features/login/components/login-container';
-import { MyPage } from '@/features/mypage/components/mypage/mypage';
 import { SignupContainer } from '@/features/signup/components/signup-container';
 import { UpdatePasswordContainer } from '@/features/updatepassword/components/update-password-container';
 import { UpdateUserContainer } from '@/features/updateuser/components/update-user-container';
@@ -42,14 +41,7 @@ const routerList = [
         children: [
             {
                 element: <DashboardContainer />,
-                children: [
-                    {
-                        path: paths.mypage.path,
-                        element: (
-                            <MyPage />
-                        )
-                    }
-                ]
+                children: []
             },
             {
                 path: paths.updateUser.path,

@@ -1,4 +1,4 @@
-import { ErrorAlert, LoadingOverlay, Textbox } from "@/components";
+import { Button, ErrorAlert, LoadingOverlay, Textbox } from "@/components";
 import { type BaseSyntheticEvent } from "react";
 import { type FieldErrors, type UseFormRegister } from "react-hook-form";
 
@@ -33,7 +33,7 @@ export function UpdatePassword(props: PropsType) {
     return (
         <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-8">
             {isLoading && <LoadingOverlay />}
-            <div className="w-full max-w-lg bg-surface rounded-xl shadow-lg p-8 sm:p-10">
+            <div className="w-full max-w-lg bg-surface rounded-lg border border-line shadow-[0_1px_2px_rgba(0,0,0,0.04)] p-8 sm:p-10">
                 <h1 className="text-2xl font-bold text-accent text-center mb-8">
                     パスワード変更
                 </h1>
@@ -48,13 +48,13 @@ export function UpdatePassword(props: PropsType) {
                             現在のパスワード
                         </label>
                         <Textbox
-                            className={`w-full h-12 px-4 rounded-lg ${errors.nowPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            className={`w-full h-12 px-4 rounded-md ${errors.nowPassword ? 'border-danger focus:ring-danger' : ''}`}
                             type="password"
                             autoComplete="off"
                             registration={register("nowPassword")}
                         />
                         {errors.nowPassword?.message && (
-                            <p className="text-red-500 text-xs sm:text-sm mt-2">{errors.nowPassword.message}</p>
+                            <p className="text-danger text-xs sm:text-sm mt-2">{errors.nowPassword.message}</p>
                         )}
                     </div>
                     <div>
@@ -62,13 +62,13 @@ export function UpdatePassword(props: PropsType) {
                             新しいパスワード
                         </label>
                         <Textbox
-                            className={`w-full h-12 px-4 rounded-lg ${errors.newPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            className={`w-full h-12 px-4 rounded-md ${errors.newPassword ? 'border-danger focus:ring-danger' : ''}`}
                             type="password"
                             autoComplete="off"
                             registration={register("newPassword")}
                         />
                         {errors.newPassword?.message && (
-                            <p className="text-red-500 text-xs sm:text-sm mt-2">{errors.newPassword.message}</p>
+                            <p className="text-danger text-xs sm:text-sm mt-2">{errors.newPassword.message}</p>
                         )}
                     </div>
                     <div>
@@ -76,30 +76,30 @@ export function UpdatePassword(props: PropsType) {
                             確認用パスワード
                         </label>
                         <Textbox
-                            className={`w-full h-12 px-4 rounded-lg ${errors.confirmPassword ? 'border-red-500 focus:ring-red-500' : ''}`}
+                            className={`w-full h-12 px-4 rounded-md ${errors.confirmPassword ? 'border-danger focus:ring-danger' : ''}`}
                             type="password"
                             autoComplete="off"
                             registration={register("confirmPassword")}
                         />
                         {errors.confirmPassword?.message && (
-                            <p className="text-red-500 text-xs sm:text-sm mt-2">{errors.confirmPassword.message}</p>
+                            <p className="text-danger text-xs sm:text-sm mt-2">{errors.confirmPassword.message}</p>
                         )}
                     </div>
                     <div className="flex flex-row gap-3 mt-4">
-                        <button
-                            type="button"
-                            className="flex-1 border-2 border-accent/30 bg-surface hover:bg-canvas text-ink-sub font-medium py-3 px-4 rounded-lg transition-colors"
+                        <Button
+                            variant="secondary"
+                            className="flex-1"
                             onClick={back}
                         >
                             戻る
-                        </button>
-                        <button
-                            type="button"
-                            className="flex-1 bg-accent hover:bg-accent-hover text-white font-medium py-3 px-4 rounded-lg transition-colors"
+                        </Button>
+                        <Button
+                            variant="primary"
+                            className="flex-1"
                             onClick={handleConfirm}
                         >
                             変更
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>

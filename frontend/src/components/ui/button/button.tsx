@@ -1,41 +1,42 @@
 import { type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
-type Color = "red" | "blue" | "green";
-type Size = "small" | "medium" | "large";
+/**
+ * ボタンの種類
+ * - primary: 主ボタン（画面・ダイアログで中心となる操作）
+ * - secondary: 副ボタン（キャンセル・戻る・補助的な操作）
+ * - danger: 削除ボタン
+ */
+type Variant = "primary" | "secondary" | "danger";
 
-export type PropsType = Omit<ComponentPropsWithoutRef<"button">, "color"> & {
-    colorType: Color,
-    sizeType: Size,
+export type PropsType = ComponentPropsWithoutRef<"button"> & {
+    variant: Variant,
     children: ReactNode,
 };
 
-const colorClasses: Record<Color, string> = {
-    red: "bg-red-500 hover:bg-red-600",
-    blue: "bg-blue-500 hover:bg-blue-600",
-    green: "bg-green-500 hover:bg-green-600",
+const variantClasses: Record<Variant, string> = {
+    primary: "border-accent-surface bg-accent-surface text-white enabled:hover:brightness-90",
+    secondary: "border-line bg-surface text-ink enabled:hover:bg-canvas",
+    danger: "border-danger-fill bg-danger-fill text-white enabled:hover:brightness-90",
 };
 
-const sizeClasses: Record<Size, string> = {
-    small: "py-1 px-3 text-xs",
-    medium: "py-1.5 px-4 text-sm",
-    large: "py-2.5 px-5 text-base",
-};
-
-export const Button = ({ colorType, sizeType, children, className, ...props }: PropsType) => {
+/**
+ * ボタン（高さ・余白は className で上書きできる）
+ */
+export function Button({ variant, children, className, ...props }: PropsType) {
 
     return (
         <button
             type="button"
             {...props}
             className={cn(
-                colorClasses[colorType],
-                sizeClasses[sizeType],
-                "text-white rounded normal-case",
+                "inline-flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-[22px] text-[15px] font-medium transition",
+                "disabled:cursor-not-allowed disabled:opacity-50",
+                variantClasses[variant],
                 className
             )}
         >
             {children}
         </button>
     );
-};
+}

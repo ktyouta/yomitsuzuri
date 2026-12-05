@@ -1,6 +1,7 @@
 import { cn } from "@/utils/cn";
 import { type ReactNode, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { HiOutlineXMark } from "react-icons/hi2";
 
 type Size = "small" | "medium" | "large";
 
@@ -70,7 +71,7 @@ export function Dialog({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? "dialog-title" : undefined}
@@ -85,7 +86,7 @@ export function Dialog({
             {/* Dialog Content */}
             <div
                 className={cn(
-                    "relative z-10 w-full mx-4 bg-surface rounded-lg shadow-xl",
+                    "relative z-10 w-full overflow-hidden rounded-lg bg-surface shadow-[0_16px_40px_rgba(0,0,0,0.25)]",
                     sizeClasses[size],
                     contentClassName
                 )}
@@ -93,38 +94,26 @@ export function Dialog({
             >
                 {/* Header */}
                 {title && (
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+                    <div className="flex items-center justify-between gap-2 border-b border-line bg-tint py-2 pl-6 pr-3">
                         <h2
                             id="dialog-title"
-                            className="text-lg font-semibold text-ink"
+                            className="text-[19px] font-semibold text-ink"
                         >
                             {title}
                         </h2>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="p-1 text-ink-sub hover:text-ink rounded-full hover:bg-canvas"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink-sub hover:text-ink"
                             aria-label="閉じる"
                         >
-                            <svg
-                                className="w-5 h-5"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <HiOutlineXMark className="size-5" />
                         </button>
                     </div>
                 )}
 
                 {/* Body */}
-                <div className="p-4">{children}</div>
+                <div className="p-6">{children}</div>
             </div>
         </div>,
         document.body

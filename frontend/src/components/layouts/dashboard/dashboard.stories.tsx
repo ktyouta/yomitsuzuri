@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj<typeof Dashboard>;
 
 const navItems = [
-    { to: '/mypage', label: 'マイページ', icon: <HiOutlineHome className="h-5 w-5 shrink-0" /> },
+    { to: '/', label: 'ホーム', icon: <HiOutlineHome className="h-5 w-5 shrink-0" /> },
 ];
 
 export const Light: Story = {

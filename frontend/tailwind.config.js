@@ -14,10 +14,14 @@ export default {
         // （rgb(var(--x) / <alpha-value>) にすることで bg-accent/50 のような透過度指定にも対応する）。
         canvas: "rgb(var(--canvas-rgb) / <alpha-value>)",
         surface: "rgb(var(--surface-rgb) / <alpha-value>)",
+        // テーマカラーで変わる色（値は index.css の :root[data-accent="..."] で切り替える）
+        // accent: 文字・細い線用 / accent-surface: ボタン等の塗り用 / sidebar: サイドバーの塗り / tint: ダイアログのヘッダー等の淡色
         accent: {
           DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
-          hover: "rgb(var(--accent-hover-rgb) / <alpha-value>)",
+          surface: "rgb(var(--accent-surface-rgb) / <alpha-value>)",
         },
+        sidebar: "rgb(var(--sidebar-rgb) / <alpha-value>)",
+        tint: "rgb(var(--tint-rgb) / <alpha-value>)",
         ink: {
           DEFAULT: "rgb(var(--ink-rgb) / <alpha-value>)",
           sub: "rgb(var(--ink-sub-rgb) / <alpha-value>)",
@@ -27,6 +31,8 @@ export default {
           DEFAULT: "rgb(var(--danger-rgb) / <alpha-value>)",
           bg: "rgb(var(--danger-bg-rgb) / <alpha-value>)",
           border: "rgb(var(--danger-border-rgb) / <alpha-value>)",
+          // 削除ボタンの塗り用（ダークの danger は文字用の明るい赤のため分ける）
+          fill: "rgb(var(--danger-fill-rgb) / <alpha-value>)",
         },
       },
       borderColor: {
