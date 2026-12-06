@@ -7,9 +7,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { type BaseSyntheticEvent, type KeyboardEvent } from 'react';
 import { type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { HiOutlinePlus } from 'react-icons/hi2';
-import { cn } from '@/utils/cn';
 import { type ViolationType } from '../api/create-book';
-import { BOXED_INPUT_CLASS } from '../constants/form-style';
 import { type CreateBookFormType } from '../types/create-book-request-type';
 import { type AuthorFieldType, AuthorRow } from './author-row';
 import { PublishedDateField } from './published-date-field';
@@ -131,6 +129,7 @@ export function CreateBook(props: PropsType) {
                     <div className="flex items-center justify-between gap-3">
                         <label htmlFor="create-book-title" className="block text-lg font-semibold text-ink">
                             タイトル
+                            <span className="ml-1 text-danger" aria-hidden="true">*</span>
                         </label>
                         <TagSettingButton
                             selectedTagCount={props.selectedTags.length}
@@ -140,9 +139,10 @@ export function CreateBook(props: PropsType) {
                     </div>
                     <Textbox
                         id="create-book-title"
-                        className="h-auto w-full rounded-none border-0 border-b-2 border-accent/50 bg-transparent px-1 py-2 text-xl font-bold text-ink focus:border-accent focus:ring-0 sm:text-2xl"
+                        className="h-auto w-full rounded-none border-0 border-b-2 border-accent/40 bg-transparent px-1 py-2 text-xl font-bold text-ink focus:border-accent focus:ring-0 sm:text-2xl"
                         placeholder="例: 十角館の殺人"
                         registration={register('title')}
+                        aria-required="true"
                     />
                     {errors.title?.message && (
                         <p className={FIELD_ERROR_CLASS}>{errors.title.message}</p>
@@ -157,7 +157,7 @@ export function CreateBook(props: PropsType) {
                     )}
                     <DndContext sensors={props.sensors} collisionDetection={closestCenter} onDragEnd={props.handleDragEnd}>
                         <SortableContext items={props.authors.map((author) => author.id)} strategy={verticalListSortingStrategy}>
-                            <div className="flex flex-col gap-2">
+                            <div className="flex flex-col gap-4">
                                 {props.authors.map((author, index) => (
                                     <AuthorRow
                                         key={author.id}
@@ -187,7 +187,7 @@ export function CreateBook(props: PropsType) {
                 </div>
 
                 {/* 出版日・現在のページ（640px 以上は横に並べる） */}
-                <div className="flex flex-col gap-8 sm:flex-row sm:gap-10">
+                <div className="flex flex-col gap-8 sm:flex-row sm:gap-14">
                     <div>
                         <span className={LABEL_CLASS}>出版日</span>
                         <PublishedDateField register={register} dayOptions={props.dayOptions} />
@@ -201,7 +201,7 @@ export function CreateBook(props: PropsType) {
                         </label>
                         <Textbox
                             id="create-book-current-page"
-                            className={cn(BOXED_INPUT_CLASS, "h-11 w-28 px-3")}
+                            className="h-11 w-28 rounded-lg border-2 border-accent/30 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 sm:h-[52px] sm:w-40"
                             inputMode="numeric"
                             placeholder="例: 120"
                             registration={register('currentPage')}
@@ -215,11 +215,11 @@ export function CreateBook(props: PropsType) {
                 {/* メモ */}
                 <div>
                     <label htmlFor="create-book-memo" className={LABEL_CLASS}>
-                        メモ（任意）
+                        メモ
                     </label>
                     <Textarea
                         id="create-book-memo"
-                        className={cn(BOXED_INPUT_CLASS, "w-full px-3 py-2")}
+                        className="w-full rounded-lg border-2 border-accent/30 bg-surface min-h-[120px] text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 py-2"
                         placeholder="この本についてのメモ"
                         registration={register('memo')}
                     />

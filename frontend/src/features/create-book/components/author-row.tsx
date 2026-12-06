@@ -3,8 +3,6 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { type FieldArrayWithId, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { HiOutlineBars3, HiOutlineChevronDown, HiOutlineChevronUp, HiOutlineTrash } from 'react-icons/hi2';
-import { cn } from '@/utils/cn';
-import { BOXED_INPUT_CLASS } from '../constants/form-style';
 import { type CreateBookFormType } from '../types/create-book-request-type';
 
 export type AuthorFieldType = FieldArrayWithId<CreateBookFormType, 'authorNames', 'id'>;
@@ -22,8 +20,8 @@ type PropsType = {
     moveAuthorDown: (index: number) => void;
 };
 
-// 上下・削除のボタンの見た目
-const ROW_BUTTON_CLASS = "flex size-9 shrink-0 items-center justify-center rounded-md text-ink-sub hover:bg-canvas hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent";
+// 上下・削除のボタンの見た目（普段は薄くし、行にホバー・入力中のときに濃くする。踏襲元と同じ）
+const ROW_BUTTON_CLASS = "flex size-9 shrink-0 items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:bg-canvas hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100 disabled:!opacity-20 disabled:hover:bg-transparent";
 
 /**
  * 著者の入力の1行（つまみのドラッグ・上下ボタンで並び替え、削除ボタンで削除する）
@@ -55,11 +53,12 @@ export function AuthorRow(props: PropsType) {
     const nameErrorMessage = errors.authorNames?.[index]?.name?.message;
 
     return (
-        <div ref={setNodeRef} style={style} className="bg-surface">
-            <div className="flex items-center gap-1">
+        <div ref={setNodeRef} style={style} className="group">
+            {/* 1行分（つまみ・入力欄・操作）を1つのまとまりにする（枠はほかの入力欄と同じ）。入力中は枠を濃くする */}
+            <div className="flex items-center gap-0.5 rounded-lg border-2 border-accent/30 bg-surface px-1 py-1.5 shadow-sm transition-colors focus-within:border-accent">
                 <button
                     type="button"
-                    className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-sub hover:text-ink"
+                    className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100"
                     aria-label="ドラッグして並び替え"
                     {...attributes}
                     {...listeners}
@@ -67,7 +66,7 @@ export function AuthorRow(props: PropsType) {
                     <HiOutlineBars3 className="size-5" />
                 </button>
                 <Textbox
-                    className={cn(BOXED_INPUT_CLASS, "h-11 min-w-0 flex-1 px-3")}
+                    className="h-10 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-ink focus:ring-0"
                     placeholder="著者名"
                     aria-label={`著者${index + 1}`}
                     registration={register(`authorNames.${index}.name`)}
