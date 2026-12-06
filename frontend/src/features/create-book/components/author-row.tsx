@@ -1,0 +1,108 @@
+import { Textbox } from '@/components';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { type FieldArrayWithId, type FieldErrors, type UseFormRegister } from 'react-hook-form';
+import { HiOutlineBars3, HiOutlineChevronDown, HiOutlineChevronUp, HiOutlineTrash } from 'react-icons/hi2';
+import { cn } from '@/utils/cn';
+import { BOXED_INPUT_CLASS } from '../constants/form-style';
+import { type CreateBookFormType } from '../types/create-book-request-type';
+
+export type AuthorFieldType = FieldArrayWithId<CreateBookFormType, 'authorNames', 'id'>;
+
+type PropsType = {
+    author: AuthorFieldType;
+    index: number;
+    register: UseFormRegister<CreateBookFormType>;
+    errors: FieldErrors<CreateBookFormType>;
+    canRemove: boolean;
+    isFirst: boolean;
+    isLast: boolean;
+    removeAuthor: (index: number) => void;
+    moveAuthorUp: (index: number) => void;
+    moveAuthorDown: (index: number) => void;
+};
+
+// 上下・削除のボタンの見た目
+const ROW_BUTTON_CLASS = "flex size-9 shrink-0 items-center justify-center rounded-md text-ink-sub hover:bg-canvas hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent";
+
+/**
+ * 著者の入力の1行（つまみのドラッグ・上下ボタンで並び替え、削除ボタンで削除する）
+ */
+export function AuthorRow(props: PropsType) {
+
+    const {
+        author,
+        index,
+        register,
+        errors,
+        canRemove,
+        isFirst,
+        isLast,
+        removeAuthor,
+        moveAuthorUp,
+        moveAuthorDown,
+    } = props;
+
+    // ドラッグ中の見た目（位置・変形）だけを担当する。並び替え自体は呼び出し元の処理が行う
+    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: author.id });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+    };
+
+    // この行の著者名のエラー
+    const nameErrorMessage = errors.authorNames?.[index]?.name?.message;
+
+    return (
+        <div ref={setNodeRef} style={style} className="bg-surface">
+            <div className="flex items-center gap-1">
+                <button
+                    type="button"
+                    className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-sub hover:text-ink"
+                    aria-label="ドラッグして並び替え"
+                    {...attributes}
+                    {...listeners}
+                >
+                    <HiOutlineBars3 className="size-5" />
+                </button>
+                <Textbox
+                    className={cn(BOXED_INPUT_CLASS, "h-11 min-w-0 flex-1 px-3")}
+                    placeholder="著者名"
+                    aria-label={`著者${index + 1}`}
+                    registration={register(`authorNames.${index}.name`)}
+                />
+                <button
+                    type="button"
+                    className={ROW_BUTTON_CLASS}
+                    aria-label="1つ上に移動"
+                    disabled={isFirst}
+                    onClick={() => moveAuthorUp(index)}
+                >
+                    <HiOutlineChevronUp className="size-5" />
+                </button>
+                <button
+                    type="button"
+                    className={ROW_BUTTON_CLASS}
+                    aria-label="1つ下に移動"
+                    disabled={isLast}
+                    onClick={() => moveAuthorDown(index)}
+                >
+                    <HiOutlineChevronDown className="size-5" />
+                </button>
+                <button
+                    type="button"
+                    className={ROW_BUTTON_CLASS}
+                    aria-label="この著者を削除"
+                    disabled={!canRemove}
+                    onClick={() => removeAuthor(index)}
+                >
+                    <HiOutlineTrash className="size-5" />
+                </button>
+            </div>
+            {nameErrorMessage && (
+                <p className="mt-1 pl-10 text-base text-danger">{nameErrorMessage}</p>
+            )}
+        </div>
+    );
+}

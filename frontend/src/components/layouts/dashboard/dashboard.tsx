@@ -75,7 +75,7 @@ export function Dashboard(props: PropsType) {
                                 className={({ isActive }) =>
                                     `flex items-center px-6 py-4 text-base font-medium transition-colors whitespace-nowrap ${isSidebarOpen ? '' : 'justify-center'
                                     } ${isActive
-                                        ? 'bg-white/[0.12] text-white shadow-[inset_2px_0_0_rgba(255,255,255,0.85)]'
+                                        ? 'bg-white/[0.12] text-white shadow-[inset_2px_0_0_rgba(255,255,255,0.85)] hover:text-white'
                                         : 'text-white/[0.82] hover:text-white'
                                     }`
                                 }
@@ -103,7 +103,7 @@ export function Dashboard(props: PropsType) {
                     </button>
                     <div className="flex-1 min-w-0">
                         <span
-                            className="block truncate text-[18px] sm:text-[28px] font-bold text-brand cursor-pointer"
+                            className="truncate text-[18px] sm:text-[28px] font-bold text-brand cursor-pointer"
                             onClick={props.moveHome}
                         >
                             yomitsuzuri
@@ -164,7 +164,7 @@ export function Dashboard(props: PropsType) {
                 </header>
 
                 {/* メインコンテンツ */}
-                <main className="flex w-full flex-1 flex-col px-[clamp(12px,5.5%,80px)] py-5 sm:py-12">
+                <main className="flex w-full flex-1 flex-col">
                     {props.children}
                 </main>
 

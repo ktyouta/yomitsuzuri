@@ -9,6 +9,3 @@ export const BOOK_QUERY_KEY = {
     SORT: 'sort',
     PAGE: 'page',
 } as const;
-
-// タグ名の区切り文字（API と同じ。タグ名にはカンマを使えない）
-export const TAG_NAME_SEPARATOR = ',';

@@ -1,4 +1,5 @@
 import { paths } from "@/config/paths";
+import { TAG_NAME_SEPARATOR } from "@/constants/tag-name";
 import { useAppNavigation } from "@/hooks/use-app-navigation";
 import { useDelayedFlag } from "@/hooks/use-delayed-flag";
 import { useSwitch } from "@/hooks/use-switch";
@@ -8,7 +9,7 @@ import { usePrefetchQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { type BookListQueryType, useBooks } from "../api/get-books";
 import { bookTagsQueryOptions, useBookTags } from "../api/get-book-tags";
-import { BOOK_QUERY_KEY, TAG_NAME_SEPARATOR } from "../constants/book-query-params";
+import { BOOK_QUERY_KEY } from "../constants/book-query-params";
 import { BOOK_SORT_OPTIONS, type BookSortType, DEFAULT_BOOK_SORT } from "../constants/book-sort-options";
 import { READING_STATUS_ID } from "../constants/reading-status";
 import { type BookSearchDateField, type BookSearchFilter, MAX_FILTER_TAG_COUNT } from "../types/book-search-filter";

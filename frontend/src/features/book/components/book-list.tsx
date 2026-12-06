@@ -51,7 +51,7 @@ const EMPTY_MESSAGES: Record<BookListEmptyStateType, string> = {
 export function BookList(props: PropsType) {
 
     return (
-        <div className="relative w-full flex-1">
+        <div className="relative w-full flex-1 px-3 py-5 sm:px-6 sm:py-12 lg:px-20">
             {props.isShowOverlay && <LoadingOverlay />}
 
             <BookSearchBar

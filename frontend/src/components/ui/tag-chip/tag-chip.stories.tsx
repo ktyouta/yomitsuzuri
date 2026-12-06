@@ -36,6 +36,25 @@ export const LongLabel: Story = {
     },
 };
 
+// × で外せるタグ
+export const Removable: Story = {
+    render: function Render() {
+        const [tags, setTags] = useState<string[]>(["ミステリー", "短編集", "とても長いタグの名前が入った場合の表示"]);
+
+        return (
+            <div className="flex w-72 flex-wrap gap-2.5">
+                {tags.map((tag) => (
+                    <TagChip
+                        key={tag}
+                        label={tag}
+                        onRemove={() => setTags((prev) => prev.filter((e) => e !== tag))}
+                    />
+                ))}
+            </div>
+        );
+    },
+};
+
 // 押すと選択が切り替わる例
 export const Toggle: Story = {
     render: function Render() {

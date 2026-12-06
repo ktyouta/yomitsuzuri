@@ -28,7 +28,6 @@ const verify = new Hono<AppEnv>().get(
         const db = c.get('db');
         const repository = new GetUserProfileRepository(db);
         const usecase = new VerifyUsecase(repository, config);
-
         const result = await usecase.execute({ refreshToken });
 
         return result.match(
@@ -57,3 +56,4 @@ const verify = new Hono<AppEnv>().get(
 );
 
 export { verify };
+

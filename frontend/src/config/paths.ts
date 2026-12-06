@@ -25,6 +25,10 @@ export const paths = {
         path: '/books',
         getHref: () => paths.book.path,
     },
+    bookCreate: {
+        path: '/book-create',
+        getHref: () => paths.bookCreate.path,
+    },
     bookDetail: {
         path: '/books/:bookId',
         getHref: (bookId: string) => `/books/${encodeURIComponent(bookId)}`,
