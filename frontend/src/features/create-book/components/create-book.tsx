@@ -84,7 +84,7 @@ export function CreateBook(props: PropsType) {
             {props.isLoading && <LoadingOverlay />}
 
             {/* アイコン・見出し */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
                 <button
                     type="button"
                     onClick={props.openIconDialog}
@@ -101,11 +101,13 @@ export function CreateBook(props: PropsType) {
                         読んでいる本を登録しよう
                     </p>
                 </div>
-                <TagSettingButton
-                    selectedTagCount={props.selectedTags.length}
-                    openTagDialog={props.openTagDialog}
-                    className="md:hidden"
-                />
+                {/* 768px 未満は、見出しの下の行に右寄せで置く（踏襲元の折り返した位置と同じ） */}
+                <div className="flex w-full justify-end md:hidden">
+                    <TagSettingButton
+                        selectedTagCount={props.selectedTags.length}
+                        openTagDialog={props.openTagDialog}
+                    />
+                </div>
             </div>
 
             {(props.errMessage || props.violations.length > 0) && (
@@ -139,7 +141,7 @@ export function CreateBook(props: PropsType) {
                     </div>
                     <Textbox
                         id="create-book-title"
-                        className="h-auto w-full rounded-none border-0 border-b-2 border-accent/40 bg-transparent px-1 py-2 text-xl font-bold text-ink focus:border-accent focus:ring-0 sm:text-2xl"
+                        className="h-auto w-full rounded-none border-0 border-b border-accent/40 bg-transparent px-1 py-2 text-xl sm:border-b-2 font-bold text-ink focus:border-accent focus:ring-0 sm:text-2xl"
                         placeholder="例: 十角館の殺人"
                         registration={register('title')}
                         aria-required="true"
@@ -178,7 +180,7 @@ export function CreateBook(props: PropsType) {
                     </DndContext>
                     <button
                         type="button"
-                        className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-accent/50 px-4 py-3 text-base font-semibold text-accent hover:bg-canvas"
+                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-accent/50 px-4 py-2 text-base font-semibold text-accent hover:bg-canvas sm:mt-4 sm:border-2 sm:py-3"
                         onClick={props.addAuthor}
                     >
                         <HiOutlinePlus className="size-4" />
@@ -201,7 +203,7 @@ export function CreateBook(props: PropsType) {
                         </label>
                         <Textbox
                             id="create-book-current-page"
-                            className="h-11 w-28 rounded-lg border-2 border-accent/30 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 sm:h-[52px] sm:w-40"
+                            className="h-11 w-28 rounded-lg border sm:border-2 border-accent/30 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 sm:h-[52px] sm:w-40"
                             inputMode="numeric"
                             placeholder="例: 120"
                             registration={register('currentPage')}
@@ -219,7 +221,7 @@ export function CreateBook(props: PropsType) {
                     </label>
                     <Textarea
                         id="create-book-memo"
-                        className="w-full rounded-lg border-2 border-accent/30 bg-surface min-h-[120px] text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 py-2"
+                        className="w-full rounded-lg border sm:border-2 border-accent/30 bg-surface min-h-[120px] text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 py-2"
                         placeholder="この本についてのメモ"
                         registration={register('memo')}
                     />

@@ -17,7 +17,7 @@ type PropsType = {
 // 未選択に戻すための空の選択肢（月・日は空でもよいため）
 const EMPTY_OPTION: SelectOptionType = { label: '―', value: '' };
 // 月・日の選択欄の見た目
-const SELECT_CLASS = "h-11 w-[4.5rem] rounded-lg border-2 border-accent/40 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-2 sm:h-[52px] sm:w-24 sm:px-3";
+const SELECT_CLASS = "h-11 w-[4.5rem] rounded-lg border sm:border-2 border-accent/40 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-2 sm:h-[52px] sm:w-24 sm:px-3";
 
 /**
  * 出版日の入力欄（年は入力、月・日は選択。年だけ・年月だけでもよい）
@@ -29,7 +29,7 @@ export function PublishedDateField(props: PropsType) {
     return (
         <div className="flex items-center gap-1.5 sm:gap-2">
             <Textbox
-                className="h-11 w-[5.5rem] rounded-lg border-2 border-accent/40 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 sm:h-[52px] sm:w-32"
+                className="h-11 w-[5.5rem] rounded-lg border sm:border-2 border-accent/40 bg-surface text-base text-ink shadow-sm focus:border-accent focus:ring-0 px-3 sm:h-[52px] sm:w-32"
                 inputMode="numeric"
                 placeholder="例: 1987"
                 aria-label="出版年"

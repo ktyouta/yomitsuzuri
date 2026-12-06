@@ -55,7 +55,7 @@ export function AuthorRow(props: PropsType) {
     return (
         <div ref={setNodeRef} style={style} className="group">
             {/* 1行分（つまみ・入力欄・操作）を1つのまとまりにする（枠はほかの入力欄と同じ）。入力中は枠を濃くする */}
-            <div className="flex items-center gap-0.5 rounded-lg border-2 border-accent/30 bg-surface px-1 py-1.5 shadow-sm transition-colors focus-within:border-accent">
+            <div className="flex items-center gap-0.5 rounded-lg border border-accent/30 bg-surface px-1 py-1 shadow-sm sm:border-2 sm:py-1.5 transition-colors focus-within:border-accent">
                 <button
                     type="button"
                     className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100"
@@ -66,7 +66,7 @@ export function AuthorRow(props: PropsType) {
                     <HiOutlineBars3 className="size-5" />
                 </button>
                 <Textbox
-                    className="h-10 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-ink focus:ring-0"
+                    className="h-9 min-w-0 flex-1 border-0 sm:h-10 bg-transparent px-2 text-base text-ink focus:ring-0"
                     placeholder="著者名"
                     aria-label={`著者${index + 1}`}
                     registration={register(`authorNames.${index}.name`)}
