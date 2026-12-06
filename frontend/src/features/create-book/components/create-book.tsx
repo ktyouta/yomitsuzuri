@@ -142,7 +142,7 @@ export function CreateBook(props: PropsType) {
                     <Textbox
                         id="create-book-title"
                         className="h-auto w-full rounded-none border-0 border-b border-accent/40 bg-transparent px-1 py-2 text-xl sm:border-b-2 font-bold text-ink focus:border-accent focus:ring-0 sm:text-2xl"
-                        placeholder="例: 十角館の殺人"
+                        placeholder="例: 吾輩は猫である"
                         registration={register('title')}
                         aria-required="true"
                     />
@@ -188,8 +188,8 @@ export function CreateBook(props: PropsType) {
                     </button>
                 </div>
 
-                {/* 出版日・現在のページ（640px 以上は横に並べる） */}
-                <div className="flex flex-col gap-8 sm:flex-row sm:gap-14">
+                {/* 出版日・現在のページ（768px 以上は横に並べる。それ未満は幅が足りないため縦に並べる） */}
+                <div className="flex flex-col gap-8 md:flex-row md:gap-14">
                     <div>
                         <span className={LABEL_CLASS}>出版日</span>
                         <PublishedDateField register={register} dayOptions={props.dayOptions} />

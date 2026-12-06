@@ -20,8 +20,8 @@ type PropsType = {
     moveAuthorDown: (index: number) => void;
 };
 
-// 上下・削除のボタンの見た目（普段は薄くし、行にホバー・入力中のときに濃くする。踏襲元と同じ）
-const ROW_BUTTON_CLASS = "flex size-9 shrink-0 items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:bg-canvas hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100 disabled:!opacity-20 disabled:hover:bg-transparent";
+// 上下・削除のボタンの見た目（普段は薄くし、行にホバー・入力中のときに濃くする。踏襲元と同じ。ホバーできない端末では常に濃くする）
+const ROW_BUTTON_CLASS = "flex size-9 shrink-0 items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:bg-canvas hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 disabled:!opacity-20 disabled:hover:bg-transparent";
 
 /**
  * 著者の入力の1行（つまみのドラッグ・上下ボタンで並び替え、削除ボタンで削除する）
@@ -58,7 +58,7 @@ export function AuthorRow(props: PropsType) {
             <div className="flex items-center gap-0.5 rounded-lg border border-accent/30 bg-surface px-1 py-1 shadow-sm sm:border-2 sm:py-1.5 transition-colors focus-within:border-accent">
                 <button
                     type="button"
-                    className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100"
+                    className="flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
                     aria-label="ドラッグして並び替え"
                     {...attributes}
                     {...listeners}
