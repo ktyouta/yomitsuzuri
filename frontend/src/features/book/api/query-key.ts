@@ -6,7 +6,7 @@ export const bookKeys = {
     list: (query: BookListQueryType) => ['book', 'list', query] as const,
 };
 
-// タグの一覧取得用のキー
-export const tagKeys = {
-    lists: () => ['tag', 'list'] as const,
+// 削除されていない書籍のタグの一覧取得用のキー
+export const bookTagKeys = {
+    lists: () => ['book-tag', 'list'] as const,
 };

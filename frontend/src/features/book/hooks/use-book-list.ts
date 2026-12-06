@@ -7,7 +7,7 @@ import { getFormatDatetime, isDateString, toUtcStartOfDay, toUtcStartOfNextDay }
 import { usePrefetchQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { type BookListQueryType, useBooks } from "../api/get-books";
-import { tagsQueryOptions, useTags } from "../api/get-tags";
+import { bookTagsQueryOptions, useBookTags } from "../api/get-book-tags";
 import { BOOK_QUERY_KEY, TAG_NAME_SEPARATOR } from "../constants/book-query-params";
 import { BOOK_SORT_OPTIONS, type BookSortType, DEFAULT_BOOK_SORT } from "../constants/book-sort-options";
 import { READING_STATUS_ID } from "../constants/reading-status";
@@ -140,13 +140,13 @@ export function useBookList() {
         sort: sort !== DEFAULT_BOOK_SORT ? sort : undefined,
         page: currentPage > 1 ? String(currentPage) : undefined,
     };
-    // 絞り込みの候補のタグの取得を、書籍一覧の取得と同時に始める（書籍一覧の取得中は中断されて、後の useTags が取得を始められないため）
-    usePrefetchQuery(tagsQueryOptions);
+    // 絞り込みの候補のタグの取得を、書籍一覧の取得と同時に始める（書籍一覧の取得中は中断されて、後の useBookTags が取得を始められないため）
+    usePrefetchQuery(bookTagsQueryOptions);
     // 書籍一覧（取得中は呼び出し元の Suspense で中断される）
     const booksQuery = useBooks(query);
     const { list, total, totalPages } = booksQuery.data.data;
     // 絞り込みの候補のタグ
-    const tagsQuery = useTags();
+    const tagsQuery = useBookTags();
     // タグの絞り込みダイアログの開閉
     const tagFilterDialog = useSwitch();
     // 並び替えのパネルの開閉

@@ -14,7 +14,7 @@ export class GetListTagResultDto {
   private readonly _value: GetListTagResultType;
 
   /**
-   * @param list タグ一覧（削除されていない書籍に紐づくタグのみ）
+   * @param list ユーザーのすべてのタグ一覧（削除済みの書籍だけに紐づくタグも含む）
    */
   constructor(list: TagListItem[]) {
     this._value = {

@@ -12,6 +12,7 @@ export * from "./get-list-book-result";
 export * from "./get-list-character-relation-result";
 export * from "./get-list-character-result";
 export * from "./get-list-deleted-book-result";
+export * from "./get-list-book-tag-result";
 export * from "./get-list-deleted-book-tag-result";
 export * from "./get-list-event-result";
 export * from "./get-list-gender-result";

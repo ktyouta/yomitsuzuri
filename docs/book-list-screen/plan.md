@@ -6,7 +6,7 @@
 
 - 対象はフロントエンドのみ。新しい API・DB の変更はない
 - 色・形・書体の値は `docs/design-tone/plan.md`、API の仕様は `docs/book-list/plan.md` を正とし、本書には書き写さない
-- 使う API: `GET /api/v1/books`（一覧）、`GET /api/v1/tags`（絞り込みの候補）
+- 使う API: `GET /api/v1/books`（一覧）、`GET /api/v1/book-tags`（絞り込みの候補。2026-12-06 に `/tags` から移した。`docs/book-create/plan.md` の「タグの候補の一覧（追加）」）
 
 ## 決定事項
 

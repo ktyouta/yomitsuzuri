@@ -13,7 +13,7 @@ export class GetListTagUsecase {
 
   /**
    * @param userId タグを所有するユーザーID
-   * @returns タグ一覧の DTO（削除されていない書籍に紐づくタグのみ。0件の場合は空の一覧）
+   * @returns ユーザーのすべてのタグ一覧の DTO（削除済みの書籍だけに紐づくタグも含む。0件の場合は空の一覧）
    */
   async execute({ userId }: PropsType): Promise<GetListTagResultDto> {
     const tags = await this.repository.findTagList(userId);

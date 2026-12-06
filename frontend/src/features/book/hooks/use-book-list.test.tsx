@@ -21,10 +21,10 @@ vi.mock("../api/get-books", () => ({
     },
 }));
 
-vi.mock("../api/get-tags", () => ({
+vi.mock("../api/get-book-tags", () => ({
     // 先行して始める取得は、終わらない取得にして、始まったことだけを確かめる
-    tagsQueryOptions: { queryKey: ["tag", "list"], queryFn: () => new Promise(() => undefined) },
-    useTags: () => ({
+    bookTagsQueryOptions: { queryKey: ["book-tag", "list"], queryFn: () => new Promise(() => undefined) },
+    useBookTags: () => ({
         data: { data: { list: mockTagNames.map((name, i) => ({ id: String(i + 1), name })) } },
         isPending: false,
         isError: false,
@@ -455,7 +455,7 @@ describe("useBookList", () => {
     test("絞り込みの候補のタグの取得を、書籍一覧と同時に始めること", () => {
         renderBookList();
 
-        expect(queryClient.getQueryState(["tag", "list"])?.fetchStatus).toBe("fetching");
+        expect(queryClient.getQueryState(["book-tag", "list"])?.fetchStatus).toBe("fetching");
     });
 
     test("書籍を選ぶと、書籍詳細へ移動すること", () => {

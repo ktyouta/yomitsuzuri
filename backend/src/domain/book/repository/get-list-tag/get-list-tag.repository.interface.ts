@@ -13,7 +13,7 @@ export type TagListItem = {
  */
 export interface IGetListTagRepository {
   /**
-   * ユーザーのタグ一覧を取得（削除されていない書籍に紐づくタグのみ。更新日時の降順・同じ更新日時内は ID の降順）
+   * ユーザーのすべてのタグ一覧を取得（削除済みの書籍だけに紐づくタグも含む。更新日時の降順・同じ更新日時内は ID の降順）
    * @param userId タグを所有するユーザーID
    * @returns タグ一覧（該当するタグがない場合は空配列）
    */
