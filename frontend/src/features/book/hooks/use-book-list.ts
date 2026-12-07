@@ -12,7 +12,7 @@ import { bookTagsQueryOptions, useBookTags } from "../api/get-book-tags";
 import { BOOK_QUERY_KEY } from "../constants/book-query-params";
 import { BOOK_SORT_OPTIONS, type BookSortType, DEFAULT_BOOK_SORT } from "../constants/book-sort-options";
 import { READING_STATUS_ID } from "../constants/reading-status";
-import { type BookSearchDateField, type BookSearchFilter, MAX_FILTER_TAG_COUNT } from "../types/book-search-filter";
+import { type BookSearchDateField, type BookSearchFilter, initialBookSearchFilter, MAX_FILTER_TAG_COUNT } from "../types/book-search-filter";
 
 // 検索中のオーバーレイを出すまでの待ち時間（ミリ秒。すぐに終わる検索では出さない）
 const OVERLAY_DELAY_MS = 250;
@@ -234,6 +234,15 @@ export function useBookList() {
     }
 
     /**
+     * 検索条件をクリアする（入力中の値・検索条件・並び順・ページをすべて初期状態に戻し、すぐに反映する）
+     */
+    function clearSearchCondition() {
+        setSearchCondition(initialBookSearchFilter);
+        setTagFilterErrMessage('');
+        setSearchParams({});
+    }
+
+    /**
      * キーワードの入力欄で Enter を押したら検索する（日本語変換の確定の Enter では検索しない）
      * @param event キーボードのイベント（押したキーと、日本語変換中かどうかだけを使う）
      */
@@ -326,6 +335,7 @@ export function useBookList() {
         onChangeKeyword: changeKeyword,
         onChangeDate: changeDate,
         onSearch: search,
+        onClearSearchCondition: clearSearchCondition,
         onKeywordKeyDown: handleKeywordKeyDown,
         sort,
         onChangeSort: changeSort,

@@ -101,7 +101,7 @@ export function CreateBook(props: PropsType) {
                         読んでいる本を登録しよう
                     </p>
                 </div>
-                {/* 768px 未満は、見出しの下の行に右寄せで置く（踏襲元の折り返した位置と同じ） */}
+                {/* 768px 未満は、見出しの下の行に右寄せで置く */}
                 <div className="flex w-full justify-end md:hidden">
                     <TagSettingButton
                         selectedTagCount={props.selectedTags.length}

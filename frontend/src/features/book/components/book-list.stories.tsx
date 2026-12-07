@@ -45,6 +45,7 @@ function BookListWithState(props: StoryPropsType) {
             onChangeKeyword={(keyword) => setSearchCondition((prev) => ({ ...prev, keyword }))}
             onChangeDate={(field, date) => setSearchCondition((prev) => ({ ...prev, [field]: date }))}
             onSearch={() => undefined}
+            onClearSearchCondition={() => undefined}
             onKeywordKeyDown={() => undefined}
             sort={sort}
             onChangeSort={setSort}

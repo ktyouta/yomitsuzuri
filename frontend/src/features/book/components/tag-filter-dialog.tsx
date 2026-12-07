@@ -14,7 +14,7 @@ type PropsType = {
 };
 
 // ダイアログの中のボタンの大きさ（画面のボタンより小さくする）
-const DIALOG_BUTTON_CLASS = "h-10 px-5";
+const DIALOG_BUTTON_CLASS = "h-10 px-5 sm:px-6";
 
 /**
  * タグで絞り込むダイアログ（選んだタグは、検索したときに反映する）
@@ -29,9 +29,9 @@ export function TagFilterDialog(props: PropsType) {
             size="large"
             contentClassName="sm:max-w-2xl"
         >
-            <div className="flex min-h-80 flex-col gap-7 sm:min-h-96">
+            <div className="flex min-h-80 flex-col gap-8 sm:min-h-96">
                 <div>
-                    <p className="mb-3 text-[15px] font-medium text-ink-sub">
+                    <p className="mb-3 text-base font-semibold text-ink-sub sm:mb-4">
                         選択中（{props.selectedTags.length}/{props.maxTagCount}）
                     </p>
                     {props.isLoading ? (
@@ -41,7 +41,7 @@ export function TagFilterDialog(props: PropsType) {
                     ) : props.isError ? (
                         <p className="text-danger">タグの取得に失敗しました</p>
                     ) : props.candidateTags.length > 0 ? (
-                        <div className="flex max-h-72 flex-wrap gap-2.5 overflow-y-auto">
+                        <div className="flex max-h-72 flex-wrap gap-2 overflow-y-auto">
                             {props.candidateTags.map((tagName) => (
                                 <TagChip
                                     key={tagName}
@@ -58,7 +58,7 @@ export function TagFilterDialog(props: PropsType) {
                         <p className="mt-2 text-danger">{props.errMessage}</p>
                     )}
                 </div>
-                <div className="mt-auto flex justify-end gap-3">
+                <div className="mt-auto flex justify-end gap-3 pt-2">
                     <Button
                         variant="secondary"
                         onClick={props.onClear}

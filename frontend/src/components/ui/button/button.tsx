@@ -1,5 +1,5 @@
-import { type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
+import { type ComponentPropsWithoutRef, type ReactNode } from "react";
 
 /**
  * ボタンの種類
@@ -31,7 +31,7 @@ export function Button({ variant, children, className, ...props }: PropsType) {
             {...props}
             className={cn(
                 "inline-flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-[22px] text-[15px] font-medium transition",
-                "disabled:cursor-not-allowed disabled:opacity-50",
+                "disabled:opacity-50",
                 variantClasses[variant],
                 className
             )}

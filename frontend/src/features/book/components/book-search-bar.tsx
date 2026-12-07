@@ -4,6 +4,7 @@ import {
     HiOutlineAdjustmentsHorizontal,
     HiOutlineArrowsUpDown,
     HiOutlineChevronDown,
+    HiOutlineChevronUp,
     HiOutlineMagnifyingGlass,
     HiOutlineTag,
 } from "react-icons/hi2";
@@ -15,6 +16,7 @@ type PropsType = {
     onChangeKeyword: (keyword: string) => void;
     onChangeDate: (field: BookSearchDateField, date: string | null) => void;
     onSearch: () => void;
+    onClearSearchCondition: () => void;
     onKeywordKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
     sort: BookSortType;
     onChangeSort: (sort: BookSortType) => void;
@@ -25,12 +27,16 @@ type PropsType = {
     onOpenTagFilterDialog: () => void;
 };
 
-// 並び替えのボタンの大きさと文字（選択できるタグより大きくする。踏襲元に合わせた値）
-const SORT_BUTTON_CLASS = "h-[38px] justify-center px-2 text-sm sm:h-[42px] sm:px-4 sm:text-base sm:font-semibold";
+// 検索の行の文字のボタンの大きさと文字
+const SEARCH_ROW_BUTTON_CLASS = "h-10 px-5 text-sm sm:h-12 sm:text-base";
+// 並び替えのボタンの大きさと文字（選択できるタグより大きくする）
+const SORT_BUTTON_CLASS = "h-[38px] justify-center px-2 text-sm sm:h-[42px] sm:px-4 sm:text-base";
 // 絞り込みの日付欄の見た目（検索の入力欄に合わせる）
 const DATE_PICKER_CLASS = "h-12 rounded-md px-3.5";
+// 絞り込みの項目（640px 未満は項目名の下に入力欄を置く。640px 以上は親のグリッドに項目名・入力欄を直接並べる）
+const FILTER_ITEM_CLASS = "flex flex-col gap-2 sm:contents";
 // 絞り込みの項目名
-const FILTER_LABEL_CLASS = "text-xs font-semibold text-accent sm:text-[15px]";
+const FILTER_LABEL_CLASS = "shrink-0 text-[12px] font-semibold text-accent sm:text-base";
 
 /**
  * 書籍一覧の検索の行（キーワード・並び替え・絞り込み）
@@ -48,10 +54,12 @@ export function BookSearchBar(props: PropsType) {
         searchCondition.updatedAtFrom !== null || searchCondition.updatedAtTo !== null,
         searchCondition.tags.length > 0,
     ].filter(Boolean).length;
+    // クリアする条件がないか（キーワード・絞り込み・並び順がすべて初期状態）
+    const isConditionEmpty = searchCondition.keyword === '' && activeFilterCount === 0 && !isSortChanged;
 
     return (
-        <div className="mb-8">
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+        <div className="mb-7 sm:mb-10">
+            <div className="flex flex-col gap-[1.1rem] sm:flex-row sm:flex-wrap">
                 {/* キーワード */}
                 <div className="relative sm:flex-[1_1_260px]">
                     <HiOutlineMagnifyingGlass
@@ -64,11 +72,11 @@ export function BookSearchBar(props: PropsType) {
                         onKeyDown={props.onKeywordKeyDown}
                         placeholder="キーワードで検索"
                         aria-label="キーワード"
-                        className="h-12 w-full rounded-md pl-[42px] pr-3.5"
+                        className="h-10 w-full rounded-md pl-[42px] pr-3.5 sm:h-12"
                     />
                 </div>
 
-                <div className="flex gap-2.5">
+                <div className="flex gap-2 sm:justify-end">
                     {/* 並び替え（640px 未満はアイコンだけ） */}
                     <Button
                         variant="secondary"
@@ -84,10 +92,11 @@ export function BookSearchBar(props: PropsType) {
                         variant="secondary"
                         onClick={props.onToggleSortPanel}
                         aria-expanded={isSortPanelOpen}
-                        className="relative hidden sm:inline-flex"
+                        className={cn("relative hidden sm:inline-flex", SEARCH_ROW_BUTTON_CLASS)}
                     >
+                        <HiOutlineArrowsUpDown className="size-4" />
                         並び替え
-                        <HiOutlineChevronDown className={cn("size-3.5 transition-transform", isSortPanelOpen && "rotate-180")} />
+                        <OpenStateChevron isOpen={isSortPanelOpen} />
                         {isSortChanged && <ChangedDot />}
                     </Button>
 
@@ -106,17 +115,26 @@ export function BookSearchBar(props: PropsType) {
                         variant="secondary"
                         onClick={props.onToggleFilterPanel}
                         aria-expanded={isFilterPanelOpen}
-                        className="relative hidden sm:inline-flex"
+                        className={cn("relative hidden sm:inline-flex", SEARCH_ROW_BUTTON_CLASS)}
                     >
+                        <HiOutlineAdjustmentsHorizontal className="size-4" />
                         絞り込み
-                        <HiOutlineChevronDown className={cn("size-3.5 transition-transform", isFilterPanelOpen && "rotate-180")} />
+                        <OpenStateChevron isOpen={isFilterPanelOpen} />
                         {activeFilterCount > 0 && <CountBadge count={activeFilterCount} />}
                     </Button>
 
                     <Button
+                        variant="secondary"
+                        onClick={props.onClearSearchCondition}
+                        disabled={isConditionEmpty}
+                        className={cn(SEARCH_ROW_BUTTON_CLASS, "sm:px-9")}
+                    >
+                        クリア
+                    </Button>
+                    <Button
                         variant="primary"
                         onClick={props.onSearch}
-                        className="h-10 sm:h-12"
+                        className={cn(SEARCH_ROW_BUTTON_CLASS, "sm:px-9")}
                     >
                         検索
                     </Button>
@@ -125,7 +143,7 @@ export function BookSearchBar(props: PropsType) {
 
             {/* 並び替えのパネル（選んだ時点で反映する） */}
             {isSortPanelOpen && (
-                <div className="mt-6 grid grid-cols-3 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap">
+                <div className="mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:flex sm:flex-wrap">
                     {BOOK_SORT_OPTIONS.map((option) => (
                         <TagChip
                             key={option.value}
@@ -138,52 +156,59 @@ export function BookSearchBar(props: PropsType) {
                 </div>
             )}
 
-            {/* 絞り込みのパネル（検索したときに反映する。640px 未満は項目名の下に入力欄を置く） */}
+            {/* 絞り込みのパネル（検索したときに反映する） */}
             {isFilterPanelOpen && (
                 <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:grid sm:grid-cols-[max-content_1fr] sm:items-center sm:gap-x-5">
-                    <span className={FILTER_LABEL_CLASS}>登録日</span>
-                    <div className="flex items-center gap-2">
-                        <DatePicker
-                            value={searchCondition.createdAtFrom}
-                            onChange={(date) => props.onChangeDate('createdAtFrom', date)}
-                            placeholder="開始日"
-                            className={DATE_PICKER_CLASS}
-                        />
-                        <span className="shrink-0 text-ink-sub">〜</span>
-                        <DatePicker
-                            value={searchCondition.createdAtTo}
-                            onChange={(date) => props.onChangeDate('createdAtTo', date)}
-                            placeholder="終了日"
-                            className={DATE_PICKER_CLASS}
-                        />
+                    <div className={FILTER_ITEM_CLASS}>
+                        <span className={FILTER_LABEL_CLASS}>登録日</span>
+                        <div className="flex items-center gap-2">
+                            <DatePicker
+                                value={searchCondition.createdAtFrom}
+                                onChange={(date) => props.onChangeDate('createdAtFrom', date)}
+                                placeholder="開始日"
+                                className={DATE_PICKER_CLASS}
+                            />
+                            <span className="shrink-0 text-ink-sub">〜</span>
+                            <DatePicker
+                                value={searchCondition.createdAtTo}
+                                onChange={(date) => props.onChangeDate('createdAtTo', date)}
+                                placeholder="終了日"
+                                className={DATE_PICKER_CLASS}
+                            />
+                        </div>
                     </div>
 
-                    <span className={FILTER_LABEL_CLASS}>更新日</span>
-                    <div className="flex items-center gap-2">
-                        <DatePicker
-                            value={searchCondition.updatedAtFrom}
-                            onChange={(date) => props.onChangeDate('updatedAtFrom', date)}
-                            placeholder="開始日"
-                            className={DATE_PICKER_CLASS}
-                        />
-                        <span className="shrink-0 text-ink-sub">〜</span>
-                        <DatePicker
-                            value={searchCondition.updatedAtTo}
-                            onChange={(date) => props.onChangeDate('updatedAtTo', date)}
-                            placeholder="終了日"
-                            className={DATE_PICKER_CLASS}
-                        />
+                    <div className={FILTER_ITEM_CLASS}>
+                        <span className={FILTER_LABEL_CLASS}>更新日</span>
+                        <div className="flex items-center gap-2">
+                            <DatePicker
+                                value={searchCondition.updatedAtFrom}
+                                onChange={(date) => props.onChangeDate('updatedAtFrom', date)}
+                                placeholder="開始日"
+                                className={DATE_PICKER_CLASS}
+                            />
+                            <span className="shrink-0 text-ink-sub">〜</span>
+                            <DatePicker
+                                value={searchCondition.updatedAtTo}
+                                onChange={(date) => props.onChangeDate('updatedAtTo', date)}
+                                placeholder="終了日"
+                                className={DATE_PICKER_CLASS}
+                            />
+                        </div>
                     </div>
 
-                    <span className={FILTER_LABEL_CLASS}>タグ</span>
-                    <div>
-                        <Button
-                            variant={searchCondition.tags.length > 0 ? "primary" : "secondary"}
-                            onClick={props.onOpenTagFilterDialog}
-                        >
-                            <HiOutlineTag className="size-4" />
-                            タグを選ぶ
-                        </Button>
+                    <div className={FILTER_ITEM_CLASS}>
+                        <span className={FILTER_LABEL_CLASS}>タグ</span>
+                        <div>
+                            <Button
+                                variant={searchCondition.tags.length > 0 ? "primary" : "secondary"}
+                                onClick={props.onOpenTagFilterDialog}
+                                className="h-auto px-4 py-2"
+                            >
+                                <HiOutlineTag className="size-4" />
+                                タグを選ぶ
+                            </Button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -191,12 +216,25 @@ export function BookSearchBar(props: PropsType) {
     );
 }
 
+type OpenStateChevronPropsType = {
+    isOpen: boolean;
+};
+
+/**
+ * パネルの開閉を示す矢印（開いているときは上向き）
+ */
+function OpenStateChevron(props: OpenStateChevronPropsType) {
+    return props.isOpen
+        ? <HiOutlineChevronUp className="size-4" />
+        : <HiOutlineChevronDown className="size-4" />;
+}
+
 /**
  * 既定以外の並び順を選んでいることを示す点
  */
 function ChangedDot() {
     return (
-        <span className="absolute -right-1.5 -top-1.5 size-3.5 rounded-full bg-accent-surface" aria-hidden="true" />
+        <span className="absolute -right-1 -top-1 size-3 rounded-full bg-accent-surface sm:-right-1.5 sm:-top-1.5 sm:size-3.5" aria-hidden="true" />
     );
 }
 
@@ -209,7 +247,7 @@ type CountBadgePropsType = {
  */
 function CountBadge(props: CountBadgePropsType) {
     return (
-        <span className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-accent-surface text-[11px] font-bold text-white">
+        <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-accent-surface text-[11px] font-bold text-white sm:-right-1.5 sm:-top-1.5">
             {props.count}
         </span>
     );

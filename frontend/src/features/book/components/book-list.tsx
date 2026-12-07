@@ -17,6 +17,7 @@ type PropsType = {
     onChangeKeyword: (keyword: string) => void;
     onChangeDate: (field: BookSearchDateField, date: string | null) => void;
     onSearch: () => void;
+    onClearSearchCondition: () => void;
     onKeywordKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
     sort: BookSortType;
     onChangeSort: (sort: BookSortType) => void;
@@ -59,6 +60,7 @@ export function BookList(props: PropsType) {
                 onChangeKeyword={props.onChangeKeyword}
                 onChangeDate={props.onChangeDate}
                 onSearch={props.onSearch}
+                onClearSearchCondition={props.onClearSearchCondition}
                 onKeywordKeyDown={props.onKeywordKeyDown}
                 sort={props.sort}
                 onChangeSort={props.onChangeSort}
@@ -87,10 +89,11 @@ export function BookList(props: PropsType) {
                 </div>
             ) : (
                 <>
-                    <p className="mb-2.5 text-right text-xs text-ink-sub xl:text-[15px]">
+                    <p className="mb-2 text-right text-[12px] font-medium text-ink-sub sm:text-base">
                         全 {props.total} 件
                     </p>
-                    <div className="grid grid-cols-books-compact gap-x-8 gap-y-7 xl:grid-cols-books">
+                    {/* 横の間（gap-x-8）は列の定義（grid-cols-books の 4rem）と連動するため変えない */}
+                    <div className="grid grid-cols-books-compact gap-x-8 gap-y-6 sm:gap-y-10 xl:grid-cols-books">
                         {props.bookList.map((book) => (
                             <BookCard
                                 key={book.id}
@@ -106,13 +109,11 @@ export function BookList(props: PropsType) {
                         ))}
                     </div>
                     {props.totalPages > 1 && (
-                        <div className="mt-8">
-                            <Pagination
-                                currentPage={props.currentPage}
-                                totalPages={props.totalPages}
-                                onPageChange={props.onChangePage}
-                            />
-                        </div>
+                        <Pagination
+                            currentPage={props.currentPage}
+                            totalPages={props.totalPages}
+                            onPageChange={props.onChangePage}
+                        />
                     )}
                 </>
             )}

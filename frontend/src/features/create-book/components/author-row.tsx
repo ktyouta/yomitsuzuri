@@ -20,7 +20,7 @@ type PropsType = {
     moveAuthorDown: (index: number) => void;
 };
 
-// 上下・削除のボタンの見た目（普段は薄くし、行にホバー・入力中のときに濃くする。踏襲元と同じ。ホバーできない端末では常に濃くする）
+// 上下・削除のボタンの見た目（普段は薄くし、行にホバー・入力中のときに濃くする。ホバーできない端末では常に濃くする）
 const ROW_BUTTON_CLASS = "flex size-9 shrink-0 items-center justify-center rounded-md text-ink-sub opacity-40 transition-opacity hover:bg-canvas hover:text-ink group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 disabled:!opacity-20 disabled:hover:bg-transparent";
 
 /**

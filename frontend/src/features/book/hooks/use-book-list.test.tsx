@@ -356,6 +356,49 @@ describe("useBookList", () => {
 
             expect(result.current.bookList.searchCondition.keyword).toBe("入力中");
         });
+
+        test("検索条件をクリアすると、入力中の値・URL の検索条件・並び順・ページをすべて初期状態に戻すこと", () => {
+            const { result } = renderBookList("/books?keyword=館&tags=短編集&sort=createdAtAsc&page=2");
+
+            act(() => {
+                result.current.bookList.onChangeDate("createdAtFrom", "2026-12-01");
+            });
+            act(() => {
+                result.current.bookList.onClearSearchCondition();
+            });
+
+            expect(result.current.location.search).toBe("");
+            expect(result.current.bookList.searchCondition).toEqual({
+                keyword: "",
+                createdAtFrom: null,
+                createdAtTo: null,
+                updatedAtFrom: null,
+                updatedAtTo: null,
+                tags: [],
+            });
+            expect(result.current.bookList.sort).toBe("updatedAtDesc");
+        });
+
+        test("URL に条件がなくても、検索条件をクリアすると入力中の値とタグの上限のエラーメッセージを消すこと", () => {
+            mockTagNames = Array.from({ length: 21 }, (_, i) => `タグ${i + 1}`);
+            const { result } = renderBookList();
+
+            act(() => {
+                result.current.bookList.onChangeKeyword("入力中");
+            });
+            for (const tagName of mockTagNames) {
+                act(() => {
+                    result.current.bookList.onToggleFilterTag(tagName);
+                });
+            }
+            act(() => {
+                result.current.bookList.onClearSearchCondition();
+            });
+
+            expect(result.current.bookList.searchCondition.keyword).toBe("");
+            expect(result.current.bookList.searchCondition.tags).toEqual([]);
+            expect(result.current.bookList.tagFilterErrMessage).toBe("");
+        });
     });
 
     describe("入力・パネル", () => {
