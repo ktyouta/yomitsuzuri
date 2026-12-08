@@ -33,6 +33,10 @@ export const paths = {
         path: '/books/:bookId',
         getHref: (bookId: string) => `/books/${encodeURIComponent(bookId)}`,
     },
+    workDetail: {
+        path: '/works/:workId',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}`,
+    },
     login: {
         path: '/login',
         getHref: (redirectTo?: string) => `${paths.login.path}${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ``}`,

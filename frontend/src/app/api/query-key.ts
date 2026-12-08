@@ -12,3 +12,8 @@ export const iconKeys = {
 export const tagKeys = {
     all: ['tags'] as const,
 };
+
+// 読書状況一覧取得用のキー
+export const readingStatusKeys = {
+    all: ['reading-statuses'] as const,
+};
