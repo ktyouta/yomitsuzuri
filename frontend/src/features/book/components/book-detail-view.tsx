@@ -4,7 +4,7 @@ import { TagViewDialog } from '@/components/layouts/tag-view-dialog/tag-view-dia
 import { cn } from '@/utils/cn';
 import { type ReactNode } from 'react';
 import { type IconType } from 'react-icons';
-import { HiArrowLeft, HiOutlineBookOpen, HiOutlineBookmark, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlineTag, HiOutlineTrash, HiOutlineUser } from 'react-icons/hi2';
+import { HiArrowLeft, HiOutlineBookOpen, HiOutlineBookmark, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlinePlus, HiOutlineTag, HiOutlineTrash, HiOutlineUser } from 'react-icons/hi2';
 import { IoCalendarOutline } from 'react-icons/io5';
 import { EMPTY_VALUE } from '../constants/empty-value';
 import { type WorkViewType } from '../hooks/use-book-detail-view';
@@ -27,6 +27,7 @@ type PropsType = {
     onStartEdit: () => void;
     onBack: () => void;
     onSelectWork: (workId: string) => void;
+    onAddWork: () => void;
     isDeleteDialogOpen: boolean;
     onClickDelete: () => void;
     onCancelDelete: () => void;
@@ -132,7 +133,7 @@ export function BookDetailView(props: PropsType) {
                     </div>
                 </div>
 
-                <div className="mt-10 flex flex-1 flex-col gap-[1.8rem] sm:mt-14 md:gap-[2.8rem]">
+                <div className="mt-10 flex flex-1 flex-col gap-[2.3rem] sm:mt-14 md:gap-[2.8rem]">
                     {/* 書籍の情報（上の段は本の情報の著者、下の段は出版日と自分の読書の記録） */}
                     <div className="rounded-lg border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
                         {/* 著者（人数に上限がないため、1人ずつ札にして折り返す） */}
@@ -189,7 +190,18 @@ export function BookDetailView(props: PropsType) {
 
                     {/* 収録作品（削除済みの作品は末尾に薄く表示する） */}
                     <div>
-                        <h2 className="mb-3 text-lg font-semibold text-ink">収録作品</h2>
+                        {/* 見出しと作品の追加（作品が多くてもスクロールせずに押せるよう、見出しの右に置く） */}
+                        <div className="mb-4 flex items-center justify-between gap-3">
+                            <h2 className="text-lg font-semibold text-ink">収録作品</h2>
+                            <Button
+                                variant="secondary"
+                                onClick={props.onAddWork}
+                                className="h-auto shrink-0 gap-1 rounded-full border-tint bg-tint px-2.5 py-1 text-[13px] text-accent enabled:hover:bg-tint enabled:hover:brightness-95 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-[15px]"
+                            >
+                                <HiOutlinePlus strokeWidth={2.5} className="size-3.5 sm:size-4" aria-hidden="true" />
+                                作品を追加
+                            </Button>
+                        </div>
                         <div className="flex flex-col gap-4 sm:gap-6">
                             {props.works.map((work) => (
                                 <WorkCard

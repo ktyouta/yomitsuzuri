@@ -30,6 +30,7 @@ const meta: Meta<typeof BookDetailView> = {
         onStartEdit: () => undefined,
         onBack: () => undefined,
         onSelectWork: () => undefined,
+        onAddWork: () => undefined,
         isDeleteDialogOpen: false,
         onClickDelete: () => undefined,
         onCancelDelete: () => undefined,

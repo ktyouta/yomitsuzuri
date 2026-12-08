@@ -109,6 +109,13 @@ export function useBookDetailView(props: PropsType) {
     }
 
     /**
+     * 作品追加画面へ移動する（作品追加画面は未実装のため、今は何もしない）
+     */
+    function addWork() {
+        // 作品追加画面を作るときに、ここで移動する
+    }
+
+    /**
      * 削除確認ダイアログを開く（前回の削除のエラーは消す）
      */
     function clickDelete() {
@@ -143,6 +150,7 @@ export function useBookDetailView(props: PropsType) {
         onStartEdit: props.onStartEdit,
         onBack: goBack,
         onSelectWork: selectWork,
+        onAddWork: addWork,
         isDeleteDialogOpen: deleteDialog.flag,
         onClickDelete: clickDelete,
         onCancelDelete: deleteDialog.off,
