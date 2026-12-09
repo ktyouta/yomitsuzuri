@@ -13,7 +13,7 @@ import { useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useBook } from '../api/get-book';
 import { bookKeys, bookTagKeys } from '../api/query-key';
-import { useUpdateBookMutation } from '../api/update-book';
+import { useUpdateBookMutation, type UpdateBookViolationType } from '../api/update-book';
 import { TAG_NAME_MAX_LENGTH, toUpdateBookFormValues, toUpdateBookRequestBody, type UpdateBookFormType } from '../types/update-book-request-type';
 import { useBookDetailEditForm } from './use-book-detail-edit.form';
 
@@ -76,6 +76,12 @@ function createRowMover<T extends 'authorNames' | 'works'>(fieldArray: UseFieldA
     return { moveUp, moveDown, dragEnd };
 }
 
+// 画面上部に出すエラー（メッセージと、API が返した入力エラーの明細）
+export type UpdateBookErrorType = {
+    message: string;
+    violations: UpdateBookViolationType[];
+};
+
 /**
  * 書籍詳細の編集モードの状態と操作をまとめる
  * @param props キャンセル時・保存の成功時に閲覧モードへ戻す処理
@@ -89,8 +95,8 @@ export function useBookDetailEdit(props: PropsType) {
     }
 
     const queryClient = useQueryClient();
-    // エラーメッセージ
-    const [errMessage, setErrMessage] = useState(``);
+    // 画面上部に出すエラー（メッセージと入力エラーの明細は必ず一緒に変えるため、1つの状態にする）
+    const [error, setError] = useState<UpdateBookErrorType | null>(null);
     // 書籍詳細（閲覧モードで取得済み）
     const book = useBook(bookId).data.data;
     // フォーム
@@ -135,8 +141,8 @@ export function useBookDetailEdit(props: PropsType) {
             toast.success(data.message);
             props.onSaveSuccess();
         },
-        onError: (message) => {
-            setErrMessage(message);
+        onError: (message, errViolations) => {
+            setError({ message, violations: errViolations ?? [] });
             window.scrollTo({ top: 0, behavior: "smooth" });
         },
     });
@@ -158,10 +164,10 @@ export function useBookDetailEdit(props: PropsType) {
      * 書籍を保存する（前回の保存のエラーは消す。画面の検証で止まった場合は先頭へスクロールする）
      */
     const save = handleSubmit((data) => {
-        setErrMessage(``);
+        setError(null);
         updateMutation.mutate(toUpdateBookRequestBody(data, book.updatedAt));
     }, () => {
-        setErrMessage(``);
+        setError(null);
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
@@ -268,7 +274,7 @@ export function useBookDetailEdit(props: PropsType) {
 
     return {
         title: book.title,
-        errMessage,
+        error,
         register,
         errors,
         authors: authorFieldArray.fields,

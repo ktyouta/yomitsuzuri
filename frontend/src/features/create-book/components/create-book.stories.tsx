@@ -4,6 +4,7 @@ import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/c
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useFieldArray, useForm } from 'react-hook-form';
+import { type CreateBookErrorType } from '../hooks/use-create-book';
 import { type CreateBookFormType } from '../types/create-book-request-type';
 import { CreateBook } from './create-book';
 
@@ -27,8 +28,7 @@ const ICONS = [
 ];
 
 type StoryArgsType = {
-    errMessage?: string;
-    violations?: { field: string; message: string }[];
+    error?: CreateBookErrorType;
     selectedTags?: string[];
 };
 
@@ -55,8 +55,7 @@ function CreateBookStory(props: StoryArgsType) {
 
     return (
         <CreateBook
-            errMessage={props.errMessage ?? ''}
-            violations={props.violations ?? []}
+            error={props.error ?? null}
             register={register}
             errors={errors}
             authors={authorFieldArray.fields}
@@ -109,11 +108,13 @@ export const WithTags: Story = {
 export const WithErrors: Story = {
     render: () => (
         <CreateBookStory
-            errMessage="入力エラー"
-            violations={[
-                { field: 'title', message: 'タイトルは100文字以内で入力してください' },
-                { field: 'authorNames', message: '著者名が重複しています' },
-            ]}
+            error={{
+                message: '入力エラー',
+                violations: [
+                    { field: 'title', message: 'タイトルは100文字以内で入力してください' },
+                    { field: 'authorNames', message: '著者名が重複しています' },
+                ],
+            }}
         />
     ),
 };

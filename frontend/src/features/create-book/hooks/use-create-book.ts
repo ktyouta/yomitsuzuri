@@ -19,6 +19,12 @@ import { getCreateBookDefaultValues, useCreateBookForm } from './use-create-book
 // 著者の行の最少数（最後の1行は削除できない）
 const MIN_AUTHOR_COUNT = 1;
 
+// 画面上部に出すエラー（メッセージと、API が返した入力エラーの明細）
+export type CreateBookErrorType = {
+    message: string;
+    violations: ViolationType[];
+};
+
 /**
  * 書籍登録画面の状態と操作をまとめる
  * @returns 書籍登録画面に表示する値と、操作のイベントハンドラ
@@ -28,10 +34,8 @@ export function useCreateBook() {
     // 画面遷移
     const { appNavigate } = useAppNavigation();
     const queryClient = useQueryClient();
-    // エラーメッセージ
-    const [errMessage, setErrMessage] = useState(``);
-    // 登録 API が返した入力エラーの一覧
-    const [violations, setViolations] = useState<ViolationType[]>([]);
+    // 画面上部に出すエラー（メッセージと入力エラーの明細は必ず一緒に変えるため、1つの状態にする）
+    const [error, setError] = useState<CreateBookErrorType | null>(null);
     // フォーム
     const { register, handleSubmit, control, setValue, reset, formState: { errors }, authorFieldArray, dayOptions } = useCreateBookForm();
     // タグの候補の取得を、アイコンの取得と同時に始める（アイコンの取得中は中断されて、後の useTags が取得を始められないため）
@@ -67,8 +71,7 @@ export function useCreateBook() {
             appNavigate(paths.book.path);
         },
         onError: (message, errViolations) => {
-            setErrMessage(message);
-            setViolations(errViolations ?? []);
+            setError({ message, violations: errViolations ?? [] });
             window.scrollTo({ top: 0, behavior: "smooth" });
         },
     });
@@ -84,12 +87,10 @@ export function useCreateBook() {
      * 書籍を登録する（前回の登録のエラーは消す。画面の検証で止まった場合は先頭へスクロールする）
      */
     const handleConfirm = handleSubmit((data) => {
-        setErrMessage(``);
-        setViolations([]);
+        setError(null);
         postMutation.mutate(toCreateBookRequestBody(data));
     }, () => {
-        setErrMessage(``);
-        setViolations([]);
+        setError(null);
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
@@ -238,14 +239,12 @@ export function useCreateBook() {
      */
     function confirmClear() {
         reset(getCreateBookDefaultValues());
-        setErrMessage(``);
-        setViolations([]);
+        setError(null);
         clearDialog.off();
     }
 
     return {
-        errMessage,
-        violations,
+        error,
         register,
         errors,
         authors: authorFieldArray.fields,

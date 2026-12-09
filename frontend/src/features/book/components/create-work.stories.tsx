@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useForm } from 'react-hook-form';
+import { type CreateWorkErrorType } from '../hooks/use-create-work';
 import { type CreateWorkFormType } from '../types/create-work-request-type';
 import { CreateWork } from './create-work';
 
@@ -23,8 +24,7 @@ const ICONS = [
 ];
 
 type StoryArgsType = {
-    errMessage?: string;
-    violations?: { field: string; message: string }[];
+    error?: CreateWorkErrorType;
 };
 
 /**
@@ -42,8 +42,7 @@ function CreateWorkStory(props: StoryArgsType) {
     return (
         <CreateWork
             bookTitle="夢十夜"
-            errMessage={props.errMessage ?? ''}
-            violations={props.violations ?? []}
+            error={props.error ?? null}
             register={register}
             errors={errors}
             isLoading={false}
@@ -72,10 +71,12 @@ export const Default: Story = {
 export const WithErrors: Story = {
     render: () => (
         <CreateWorkStory
-            errMessage="入力エラー"
-            violations={[
-                { field: 'title', message: '作品名は100文字以内で入力してください' },
-            ]}
+            error={{
+                message: '入力エラー',
+                violations: [
+                    { field: 'title', message: '作品名は100文字以内で入力してください' },
+                ],
+            }}
         />
     ),
 };
@@ -83,6 +84,6 @@ export const WithErrors: Story = {
 // 削除済みの作品と名前が重複した
 export const WithDuplicateDeletedTitle: Story = {
     render: () => (
-        <CreateWorkStory errMessage="同名の作品が既に登録されています（削除済み）。復元するか、別のタイトルにしてください。" />
+        <CreateWorkStory error={{ message: '同名の作品が既に登録されています（削除済み）。復元するか、別のタイトルにしてください。', violations: [] }} />
     ),
 };

@@ -3,9 +3,10 @@ import { MONTH_LIST } from "@/constants/date-options";
 import { getDayList } from "@/utils/date-select-options";
 import { type BaseSyntheticEvent } from "react";
 import { type FieldErrors, type UseFormRegister, type UseFormWatch } from "react-hook-form";
+import { type SignupErrorType } from "../hooks/use-signup";
 
 type PropsType = {
-    errMessage: string,
+    error: SignupErrorType | null,
     yearCoomboList: {
         label: string;
         value: string;
@@ -48,7 +49,7 @@ type PropsType = {
 export function Signup(props: PropsType) {
 
     const {
-        errMessage,
+        error,
         yearCoomboList,
         back,
         isLoading,
@@ -65,9 +66,18 @@ export function Signup(props: PropsType) {
                 <h1 className="text-2xl font-bold text-accent text-center mb-8">
                     アカウント作成
                 </h1>
-                {errMessage && (
+                {error && (
                     <ErrorAlert className="mb-6 text-sm sm:text-base">
-                        <p>{errMessage}</p>
+                        <p>{error.message}</p>
+                        {error.violations.length > 0 && (
+                            <ul className="mt-2 list-disc pl-5">
+                                {error.violations.map((violation) => (
+                                    <li key={`${violation.field}-${violation.message}`}>
+                                        {violation.message}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </ErrorAlert>
                 )}
                 <div className="flex flex-col gap-6">

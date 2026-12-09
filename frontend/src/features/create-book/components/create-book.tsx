@@ -7,7 +7,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { type BaseSyntheticEvent, type KeyboardEvent } from 'react';
 import { type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { HiOutlinePlus } from 'react-icons/hi2';
-import { type ViolationType } from '../api/create-book';
+import { type CreateBookErrorType } from '../hooks/use-create-book';
 import { type CreateBookFormType } from '../types/create-book-request-type';
 import { type AuthorFieldType, AuthorRow } from './author-row';
 import { PublishedDateField } from './published-date-field';
@@ -19,8 +19,7 @@ type SelectOptionType = {
 };
 
 type PropsType = {
-    errMessage: string;
-    violations: ViolationType[];
+    error: CreateBookErrorType | null;
     register: UseFormRegister<CreateBookFormType>;
     errors: FieldErrors<CreateBookFormType>;
     authors: AuthorFieldType[];
@@ -110,12 +109,12 @@ export function CreateBook(props: PropsType) {
                 </div>
             </div>
 
-            {(props.errMessage || props.violations.length > 0) && (
+            {props.error && (
                 <ErrorAlert className="mt-4 mb-4 sm:mb-0">
-                    {props.errMessage && <p>{props.errMessage}</p>}
-                    {props.violations.length > 0 && (
+                    <p>{props.error.message}</p>
+                    {props.error.violations.length > 0 && (
                         <ul className="mt-2 list-disc pl-5">
-                            {props.violations.map((violation) => (
+                            {props.error.violations.map((violation) => (
                                 <li key={`${violation.field}-${violation.message}`}>
                                     {violation.message}
                                 </li>

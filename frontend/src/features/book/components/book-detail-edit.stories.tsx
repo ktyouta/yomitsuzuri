@@ -4,6 +4,7 @@ import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/c
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useFieldArray, useForm } from 'react-hook-form';
+import { type UpdateBookErrorType } from '../hooks/use-book-detail-edit';
 import { type UpdateBookFormType } from '../types/update-book-request-type';
 import { BookDetailEdit } from './book-detail-edit';
 
@@ -27,7 +28,7 @@ const ICONS = [
 ];
 
 type StoryArgsType = {
-    errMessage?: string;
+    error?: UpdateBookErrorType;
 };
 
 /**
@@ -60,7 +61,7 @@ function BookDetailEditStory(props: StoryArgsType) {
     return (
         <BookDetailEdit
             title="どんどん橋、落ちた"
-            errMessage={props.errMessage ?? ''}
+            error={props.error ?? null}
             register={register}
             errors={errors}
             authors={authorFieldArray.fields}
@@ -113,5 +114,20 @@ export const Default: Story = {
 
 // 更新 API がエラーを返した
 export const WithError: Story = {
-    render: () => <BookDetailEditStory errMessage="書籍が他の画面で更新されています。最新の情報を読み込み直してください。" />,
+    render: () => <BookDetailEditStory error={{ message: '書籍が他の画面で更新されています。最新の情報を読み込み直してください。', violations: [] }} />,
+};
+
+// 更新 API が入力エラーを返した
+export const WithViolations: Story = {
+    render: () => (
+        <BookDetailEditStory
+            error={{
+                message: '入力エラー',
+                violations: [
+                    { field: 'title', message: 'タイトルは100文字以内で入力してください' },
+                    { field: 'memo', message: 'メモは2000文字以内で入力してください' },
+                ],
+            }}
+        />
+    ),
 };

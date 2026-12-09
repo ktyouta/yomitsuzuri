@@ -13,6 +13,12 @@ import { bookKeys } from '../api/query-key';
 import { toCreateWorkRequestBody } from '../types/create-work-request-type';
 import { getCreateWorkDefaultValues, useCreateWorkForm } from './use-create-work.form';
 
+// 画面上部に出すエラー（メッセージと、API が返した入力エラーの明細）
+export type CreateWorkErrorType = {
+    message: string;
+    violations: ViolationType[];
+};
+
 /**
  * 作品追加画面の状態と操作をまとめる
  * @returns 作品追加画面に表示する値と、操作のイベントハンドラ
@@ -29,10 +35,8 @@ export function useCreateWork() {
     // 戻る先がないときに移動する書籍詳細のパス（function 宣言の中では、上の bookId の undefined の除外が型に効かないため、ここで組み立てる）
     const bookDetailHref = paths.bookDetail.getHref(bookId);
     const queryClient = useQueryClient();
-    // エラーメッセージ
-    const [errMessage, setErrMessage] = useState(``);
-    // 追加 API が返した入力エラーの一覧
-    const [violations, setViolations] = useState<ViolationType[]>([]);
+    // 画面上部に出すエラー（メッセージと入力エラーの明細は必ず一緒に変えるため、1つの状態にする）
+    const [error, setError] = useState<CreateWorkErrorType | null>(null);
     // フォーム
     const { register, handleSubmit, control, setValue, reset, formState: { errors } } = useCreateWorkForm();
     // アイコンの取得を、書籍の取得と同時に始める（書籍の取得中は中断されて、後の useIcons が取得を始められないため）
@@ -58,8 +62,7 @@ export function useCreateWork() {
             appGoBack(bookDetailHref);
         },
         onError: (message, errViolations) => {
-            setErrMessage(message);
-            setViolations(errViolations ?? []);
+            setError({ message, violations: errViolations ?? [] });
             window.scrollTo({ top: 0, behavior: "smooth" });
         },
     });
@@ -71,12 +74,10 @@ export function useCreateWork() {
      * 作品を追加する（前回の追加のエラーは消す。画面の検証で止まった場合は先頭へスクロールする）
      */
     const handleConfirm = handleSubmit((data) => {
-        setErrMessage(``);
-        setViolations([]);
+        setError(null);
         postMutation.mutate(toCreateWorkRequestBody(data));
     }, () => {
-        setErrMessage(``);
-        setViolations([]);
+        setError(null);
         window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
@@ -101,15 +102,13 @@ export function useCreateWork() {
      */
     function confirmClear() {
         reset(getCreateWorkDefaultValues());
-        setErrMessage(``);
-        setViolations([]);
+        setError(null);
         clearDialog.off();
     }
 
     return {
         bookTitle: book.title,
-        errMessage,
-        violations,
+        error,
         register,
         errors,
         isLoading: postMutation.isPending,

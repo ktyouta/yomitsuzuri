@@ -7,6 +7,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { type BaseSyntheticEvent, type KeyboardEvent } from 'react';
 import { type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { HiArrowLeft, HiOutlineChevronLeft, HiOutlinePlus, HiOutlineTag } from 'react-icons/hi2';
+import { type UpdateBookErrorType } from '../hooks/use-book-detail-edit';
 import { type UpdateBookFormType } from '../types/update-book-request-type';
 import { type AuthorFieldType, AuthorRow } from './author-row';
 import { PublishedDateField } from './published-date-field';
@@ -25,7 +26,7 @@ type DeletedWorkType = {
 
 type PropsType = {
     title: string;
-    errMessage: string;
+    error: UpdateBookErrorType | null;
     register: UseFormRegister<UpdateBookFormType>;
     errors: FieldErrors<UpdateBookFormType>;
     authors: AuthorFieldType[];
@@ -122,9 +123,18 @@ export function BookDetailEdit(props: PropsType) {
                     </h1>
                 </div>
 
-                {props.errMessage && (
+                {props.error && (
                     <ErrorAlert className="mt-4">
-                        <p>{props.errMessage}</p>
+                        <p>{props.error.message}</p>
+                        {props.error.violations.length > 0 && (
+                            <ul className="mt-2 list-disc pl-5">
+                                {props.error.violations.map((violation) => (
+                                    <li key={`${violation.field}-${violation.message}`}>
+                                        {violation.message}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </ErrorAlert>
                 )}
 

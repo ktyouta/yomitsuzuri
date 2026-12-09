@@ -94,17 +94,17 @@ export function Dialog({
             >
                 {/* Header */}
                 {title && (
-                    <div className="flex items-center justify-between gap-2 border-b border-line bg-tint py-2 pl-6 pr-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-line bg-tint px-4 py-3">
                         <h2
                             id="dialog-title"
-                            className="text-[19px] font-semibold text-ink"
+                            className="text-lg font-semibold text-ink"
                         >
                             {title}
                         </h2>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink-sub hover:text-ink"
+                            className="shrink-0 rounded-full p-1 text-ink-sub hover:bg-canvas hover:text-ink"
                             aria-label="閉じる"
                         >
                             <HiOutlineXMark className="size-5" />
@@ -113,7 +113,7 @@ export function Dialog({
                 )}
 
                 {/* Body */}
-                <div className="p-6">{children}</div>
+                <div className="p-4">{children}</div>
             </div>
         </div>,
         document.body
