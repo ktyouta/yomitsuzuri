@@ -69,6 +69,8 @@ export function useBookDetailView(props: PropsType) {
     const tagDialog = useSwitch();
     // 書籍詳細（取得中は呼び出し元で中断される）
     const book = useBook(bookId).data.data;
+    // 作品追加画面のパス（function 宣言の中では、上の bookId の undefined の除外が型に効かないため、ここで組み立てる）
+    const workCreateHref = paths.workCreate.getHref(bookId);
 
     // 削除リクエスト
     const deleteMutation = useDeleteBookMutation({
@@ -109,10 +111,10 @@ export function useBookDetailView(props: PropsType) {
     }
 
     /**
-     * 作品追加画面へ移動する（作品追加画面は未実装のため、今は何もしない）
+     * 作品追加画面へ移動する
      */
     function addWork() {
-        // 作品追加画面を作るときに、ここで移動する
+        appNavigate(workCreateHref);
     }
 
     /**

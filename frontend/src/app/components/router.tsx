@@ -2,6 +2,7 @@ import { NotFound } from '@/components';
 import { paths } from '@/config/paths';
 import { BookDetailContainer } from '@/features/book/components/book-detail-container';
 import { BookListContainer } from '@/features/book/components/book-list-container';
+import { CreateWorkContainer } from '@/features/book/components/create-work-container';
 import { CreateBookContainer } from '@/features/create-book/components/create-book-container';
 import { LoginContainer } from '@/features/login/components/login-container';
 import { SignupContainer } from '@/features/signup/components/signup-container';
@@ -60,6 +61,12 @@ const routerList = [
                         path: paths.bookCreate.path,
                         element: (
                             <CreateBookContainer />
+                        )
+                    },
+                    {
+                        path: paths.workCreate.path,
+                        element: (
+                            <CreateWorkContainer />
                         )
                     },
                 ]

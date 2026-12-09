@@ -33,6 +33,10 @@ export const paths = {
         path: '/books/:bookId',
         getHref: (bookId: string) => `/books/${encodeURIComponent(bookId)}`,
     },
+    workCreate: {
+        path: '/books/:bookId/work-create',
+        getHref: (bookId: string) => `/books/${encodeURIComponent(bookId)}/work-create`,
+    },
     workDetail: {
         path: '/works/:workId',
         getHref: (workId: string) => `/works/${encodeURIComponent(workId)}`,
