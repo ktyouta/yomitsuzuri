@@ -6,6 +6,8 @@ import type { WorkId } from "../../value-object";
  */
 export type WorkType = {
   id: string;
+  bookId: string;
+  bookTitle: string;
   title: string;
   memo: string | null;
   iconId: number;

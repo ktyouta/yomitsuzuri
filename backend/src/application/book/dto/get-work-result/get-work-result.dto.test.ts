@@ -6,6 +6,8 @@ describe("GetWorkResultDto", () => {
   it("作品情報からDTOを生成できること", () => {
     const work: WorkType = {
       id: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+      bookId: "01BX5ZZKBKACTAV9WEVGEMMVS1",
+      bookTitle: "書籍1",
       title: "作品1",
       memo: "作品メモ",
       iconId: 4,
@@ -18,6 +20,8 @@ describe("GetWorkResultDto", () => {
 
     expect(dto.value).toEqual({
       id: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+      bookId: "01BX5ZZKBKACTAV9WEVGEMMVS1",
+      bookTitle: "書籍1",
       title: "作品1",
       memo: "作品メモ",
       iconId: 4,

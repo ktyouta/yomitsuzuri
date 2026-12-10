@@ -7,6 +7,8 @@ const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
 
 const WORK: WorkType = {
   id: WORK_ID,
+  bookId: "01BX5ZZKBKACTAV9WEVGEMMVS1",
+  bookTitle: "テスト書籍",
   title: "テスト作品",
   memo: null,
   iconId: 1,

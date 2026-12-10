@@ -2,6 +2,8 @@ import type { WorkType } from "../../../../domain";
 
 export type GetWorkResultType = {
   id: string;
+  bookId: string;
+  bookTitle: string;
   title: string;
   memo: string | null;
   iconId: number;
@@ -22,6 +24,8 @@ export class GetWorkResultDto {
   constructor(work: WorkType) {
     this._value = {
       id: work.id,
+      bookId: work.bookId,
+      bookTitle: work.bookTitle,
       title: work.title,
       memo: work.memo,
       iconId: work.iconId,

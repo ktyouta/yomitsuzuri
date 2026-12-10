@@ -20,6 +20,11 @@
 - P4: 論理削除されたアイコンは icon を null にする（書籍詳細と同じ扱い）。iconId は作品に保存されている値をそのまま返す
 - P5: 作品が存在しない・他ユーザーの書籍の作品・書籍が論理削除済みのいずれも 404 で同じメッセージを返す（他ユーザーの書籍の存在を推測させないため）。論理削除済みの作品は `deleteFlg: true` で返す（`docs/delete-restore/plan.md` P8）
 
+### 返却項目の追加（2026-12-10）
+
+- ユーザー決定: 作品詳細画面の「書籍へ戻る」リンクのため、返却項目に書籍の ID・書籍タイトルを追加する
+- Claudeの提案（ユーザーは差分設計での実装を承認。項目名は個別の明示的な承認なし）: 項目名は `bookId`・`bookTitle` とし、入れ子にせず同じ階層に置く（登場人物詳細の `workId` と同じ形）
+
 ## 設計
 
 - Repository: `findWork(userId, workId)` が作品1件（なければ null）を返す。書籍を INNER JOIN し、`work_transaction.id`・`book_transaction.user_id`・`book_transaction.delete_flg = false` を条件に含める（作品の `delete_flg` では絞り込まない）
@@ -30,7 +35,7 @@
 ### 破綻ケース
 
 - 作品 ID を書籍ごとの採番（作品番号 1, 2… 等）に変える場合: 書籍なしでは作品を識別できないため、`/books/:bookId/works/:workId` へのネストが必要になる
-- 作品詳細に書籍の情報（書籍タイトル等）も必要になった場合: 返却項目の追加が必要
+- 作品詳細に書籍の情報（書籍の ID・タイトル以外）も必要になった場合: 返却項目の追加が必要
 
 ## タスク
 
@@ -43,6 +48,7 @@
 - [x] zod スキーマ `WorkIdParamSchema`（`presentation/book/schema/work-id-param/`）
 - [x] Controller `getWork` を作成し、集約ルーター `book` に登録する
 - [x] index.ts の再エクスポート（application / presentation）
+- [ ] 返却項目に `bookId`・`bookTitle` を追加（Repository interface・実装・DTO・テスト）（2026-12-10）
 
 ### スコープ外
 
@@ -61,5 +67,5 @@
 
 ### その他
 
-- DTO: 各項目がそのまま写像されること
+- DTO: 各項目（`bookId`・`bookTitle` を含む）がそのまま写像されること
 - zod スキーマ `WorkIdParamSchema`: workId が文字列なら通る / workId がない場合はエラー
