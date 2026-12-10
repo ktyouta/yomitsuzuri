@@ -23,7 +23,7 @@ export class GetWorkRepository implements IGetWorkRepository {
         deleteFlg: workTransaction.deleteFlg,
       })
       .from(workTransaction)
-      // 他ユーザー・論理削除済みの書籍の作品を返さないため、書籍側の条件で絞り込む（書籍タイトルも書籍から取る）
+      // 他ユーザー・論理削除済みの書籍の作品を返さないため、書籍側の条件で絞り込む
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
       // 論理削除されたアイコンは null として返し、表示側でデフォルトアイコンに差し替える
       .leftJoin(

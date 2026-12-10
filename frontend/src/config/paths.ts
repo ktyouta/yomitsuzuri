@@ -41,6 +41,22 @@ export const paths = {
         path: '/works/:workId',
         getHref: (workId: string) => `/works/${encodeURIComponent(workId)}`,
     },
+    workCharacters: {
+        path: '/works/:workId/characters',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/characters`,
+    },
+    workRelations: {
+        path: '/works/:workId/relations',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/relations`,
+    },
+    workEvents: {
+        path: '/works/:workId/events',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/events`,
+    },
+    workWords: {
+        path: '/works/:workId/words',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/words`,
+    },
     login: {
         path: '/login',
         getHref: (redirectTo?: string) => `${paths.login.path}${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ``}`,

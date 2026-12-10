@@ -48,7 +48,7 @@
 - [x] zod スキーマ `WorkIdParamSchema`（`presentation/book/schema/work-id-param/`）
 - [x] Controller `getWork` を作成し、集約ルーター `book` に登録する
 - [x] index.ts の再エクスポート（application / presentation）
-- [ ] 返却項目に `bookId`・`bookTitle` を追加（Repository interface・実装・DTO・テスト）（2026-12-10）
+- [x?] 返却項目に `bookId`・`bookTitle` を追加（Repository interface・実装・DTO・テスト）（2026-12-10。テストは未実行）
 
 ### スコープ外
 

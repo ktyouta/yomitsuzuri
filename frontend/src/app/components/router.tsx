@@ -3,6 +3,8 @@ import { paths } from '@/config/paths';
 import { BookDetailContainer } from '@/features/book/components/book-detail-container';
 import { BookListContainer } from '@/features/book/components/book-list-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
+import { WorkDetailLayoutContainer } from '@/features/book/components/work-detail-layout-container';
+import { WorkOverviewContainer } from '@/features/book/components/work-overview-container';
 import { CreateBookContainer } from '@/features/create-book/components/create-book-container';
 import { LoginContainer } from '@/features/login/components/login-container';
 import { SignupContainer } from '@/features/signup/components/signup-container';
@@ -68,6 +70,21 @@ const routerList = [
                         element: (
                             <CreateWorkContainer />
                         )
+                    },
+                    {
+                        // 作品詳細（共通レイアウトの中に、選択中のタブの内容を表示する）
+                        path: paths.workDetail.path,
+                        element: (
+                            <WorkDetailLayoutContainer />
+                        ),
+                        children: [
+                            {
+                                index: true,
+                                element: (
+                                    <WorkOverviewContainer />
+                                )
+                            },
+                        ]
                     },
                 ]
             },

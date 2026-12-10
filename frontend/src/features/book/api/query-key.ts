@@ -7,6 +7,11 @@ export const bookKeys = {
     detail: (bookId: string) => ['book', 'detail', bookId] as const,
 };
 
+// 作品詳細の取得用のキー
+export const workKeys = {
+    detail: (workId: string) => ['work', 'detail', workId] as const,
+};
+
 // 削除されていない書籍のタグの一覧取得用のキー
 export const bookTagKeys = {
     lists: () => ['book-tag', 'list'] as const,
