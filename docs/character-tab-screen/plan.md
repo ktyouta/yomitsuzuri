@@ -24,6 +24,10 @@
 - U5: 削除済みの作品で追加画面の URL を開いた場合は NotFound を表示する（2026-12-11。Claude の推奨案をユーザーが承認）
 - U6: 人物一覧の API が 404 を返した場合（作品詳細の表示後に作品が削除された等）は、作品詳細の取得と同じく `NotFoundError` を投げ、画面全体を NotFound にする（2026-12-11。Claude の推奨案をユーザーが承認）
   - 見送った案: 404 のときに値を返して人物タブの中にメッセージを出す・人物タブ専用の ErrorBoundary を置く（見出しが削除前の古い表示のまま残り、［編集］も押せてしまう）
+- U7: 削除されていない人物のカードには、作品カードと同じく、押せることを示す右矢印を出す（2026-12-11。統一感の確認で Claude が提案し、ユーザーが承認）
+- U8: 0件のときの表示は、書籍一覧の空の表示（アイコン + 太字の文言）に合わせる（2026-12-11。ユーザー決定）
+- U9: 人物カードの名前の文字の大きさは、作品カードの作品名と同じくスマホで `text-sm`（640px 以上は 17px）にする（2026-12-11。ユーザー決定。読ませる文字は `text-base` にするというフロントエンドのレビュー基準からは外れる）
+  - 2行目の「職業 / 年齢」は、名前と同じ大きさにならないよう、スマホで `text-xs`（640px 以上は `text-base`）にする（2026-12-11。ユーザー決定）
 
 ### Claudeの提案（ユーザーは「それでやってみて」と承認。以下の項目は個別の明示的な承認なし）
 
@@ -40,15 +44,15 @@
 
 | # | タスク | ファイル | 依存 |
 |---|---|---|---|
-| 1 | [ ] 一覧の並びの先頭に `deleteFlg` の昇順を足す（interface のコメントも直す） | `backend/src/infrastructure/book/repository/get-list-character/get-list-character.repository.ts`・`backend/src/domain/book/repository/get-list-character/get-list-character.repository.interface.ts` | ― |
-| 2 | [ ] パスの追加（人物の追加・人物詳細） | `frontend/src/config/paths.ts` | ― |
-| 3 | [ ] 一覧・追加・性別の取得の API とクエリキー | `features/book/api/`（`get-characters.ts`・`create-character.ts`・`get-genders.ts`・`query-key.ts`） | #1 |
-| 4 | [ ] 値の上限・追加フォームの値の型・zod・送信値への変換 + テスト（テストは実行しない） | `features/book/constants/character-field-limit.ts`・`features/book/types/create-character-request-type.ts`・`.test.ts` | #3 |
-| 5 | [ ] 人物タブ・追加画面の hook | `features/book/hooks/`（`use-work-characters.ts`・`use-create-character.ts`・`use-create-character.form.ts`） | #2, #3, #4 |
-| 6 | [ ] 人物タブ（一覧・カード）・追加画面・Container + stories | `features/book/components/`（`work-characters*`・`work-character-card.tsx`・`create-character*`） | #5 |
-| 7 | [ ] 削除済みの作品はタブを出さず概要だけを表示する | `features/book/components/work-detail-layout.tsx`・`work-detail-layout-container.tsx`・`work-detail-layout.stories.tsx` | ― |
-| 8 | [ ] ルートの登録（人物タブは作品詳細の子、追加画面はトップレベル） | `frontend/src/app/components/router.tsx` | #6 |
-| 9 | [ ] 型チェック・ESLint | ― | #1〜#8 |
+| 1 | [x?] 一覧の並びの先頭に `deleteFlg` の昇順を足す（interface のコメントも直す） | `backend/src/infrastructure/book/repository/get-list-character/get-list-character.repository.ts`・`backend/src/domain/book/repository/get-list-character/get-list-character.repository.interface.ts` | ― |
+| 2 | [x?] パスの追加（人物の追加・人物詳細） | `frontend/src/config/paths.ts` | ― |
+| 3 | [x?] 一覧・追加・性別の取得の API とクエリキー | `features/book/api/`（`get-characters.ts`・`create-character.ts`・`get-genders.ts`・`query-key.ts`） | #1 |
+| 4 | [x?] 値の上限・追加フォームの値の型・zod・送信値への変換 + テスト（テストは実行しない） | `features/book/constants/character-field-limit.ts`・`features/book/types/create-character-request-type.ts`・`.test.ts` | #3 |
+| 5 | [x?] 人物タブ・追加画面の hook | `features/book/hooks/`（`use-work-characters.ts`・`use-create-character.ts`・`use-create-character.form.ts`） | #2, #3, #4 |
+| 6 | [x?] 人物タブ（一覧・カード）・追加画面・Container + stories | `features/book/components/`（`work-characters*`・`work-character-card.tsx`・`create-character*`） | #5 |
+| 7 | [x?] 削除済みの作品はタブを出さず概要だけを表示する | `features/book/components/work-detail-layout.tsx`・`work-detail-layout-container.tsx`・`work-detail-layout.stories.tsx` | ― |
+| 8 | [x?] ルートの登録（人物タブは作品詳細の子、追加画面はトップレベル） | `frontend/src/app/components/router.tsx` | #6 |
+| 9 | [x] 型チェック・ESLint | ― | #1〜#8 |
 | 10 | [ ] コミット | ― | #9 |
 
 ## 画面イメージ
@@ -69,7 +73,7 @@
 ### 人物の追加 `/works/:workId/character-create`
 
 ```
-│ ← 人物タブに戻る                                           │
+│ ← 人物一覧に戻る                                           │
 │ 人物を追加                                                 │
 │ 『夜の訪問者』に登場人物を追加                              │
 │                                                          │

@@ -74,9 +74,12 @@ export function WorkDetailLayout(props: PropsType) {
                     )}
                 </div>
 
-                <div className="mt-6 sm:mt-10">
-                    <WorkDetailTabs workId={props.workId} />
-                </div>
+                {/* 削除済みの作品は、概要以外のタブに表示できるもの（人物等の一覧）がないため、タブを出さない */}
+                {!props.isDeleted && (
+                    <div className="mt-6 sm:mt-10">
+                        <WorkDetailTabs workId={props.workId} />
+                    </div>
+                )}
 
                 <div className="mt-6 flex flex-1 flex-col sm:mt-8">
                     {props.children}

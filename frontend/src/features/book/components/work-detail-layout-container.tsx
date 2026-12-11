@@ -5,6 +5,7 @@ import { useWorkDetail } from '../hooks/use-work-detail';
 import { useWorkDetailMode } from '../hooks/use-work-detail-mode';
 import { WorkDetailEditContainer } from './work-detail-edit-container';
 import { WorkDetailLayout } from './work-detail-layout';
+import { WorkOverviewContainer } from './work-overview-container';
 
 /**
  * 作品詳細の共通レイアウトの状態を組み立て、選択中のタブの内容（子ルート）を表示する
@@ -27,7 +28,8 @@ function WorkDetailLayoutContent() {
 
     return (
         <WorkDetailLayout {...props} onStartEdit={startEdit}>
-            <Outlet />
+            {/* 削除済みの作品はタブを出さないため、どのタブの URL を開いても概要を表示する（人物等の一覧 API は削除済みの作品で 404 を返す） */}
+            {props.isDeleted ? <WorkOverviewContainer /> : <Outlet />}
         </WorkDetailLayout>
     );
 }

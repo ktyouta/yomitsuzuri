@@ -57,6 +57,14 @@ export const paths = {
         path: '/works/:workId/words',
         getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/words`,
     },
+    characterCreate: {
+        path: '/works/:workId/character-create',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/character-create`,
+    },
+    characterDetail: {
+        path: '/characters/:characterId',
+        getHref: (characterId: string) => `/characters/${encodeURIComponent(characterId)}`,
+    },
     login: {
         path: '/login',
         getHref: (redirectTo?: string) => `${paths.login.path}${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ``}`,

@@ -2,7 +2,9 @@ import { NotFound } from '@/components';
 import { paths } from '@/config/paths';
 import { BookDetailContainer } from '@/features/book/components/book-detail-container';
 import { BookListContainer } from '@/features/book/components/book-list-container';
+import { CreateCharacterContainer } from '@/features/book/components/create-character-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
+import { WorkCharactersContainer } from '@/features/book/components/work-characters-container';
 import { WorkDetailLayoutContainer } from '@/features/book/components/work-detail-layout-container';
 import { WorkOverviewContainer } from '@/features/book/components/work-overview-container';
 import { CreateBookContainer } from '@/features/create-book/components/create-book-container';
@@ -84,7 +86,20 @@ const routerList = [
                                     <WorkOverviewContainer />
                                 )
                             },
+                            {
+                                path: paths.workCharacters.path,
+                                element: (
+                                    <WorkCharactersContainer />
+                                )
+                            },
                         ]
+                    },
+                    {
+                        // 人物の追加（タブを出さないため、作品詳細の共通レイアウトの外に置く）
+                        path: paths.characterCreate.path,
+                        element: (
+                            <CreateCharacterContainer />
+                        )
                     },
                 ]
             },

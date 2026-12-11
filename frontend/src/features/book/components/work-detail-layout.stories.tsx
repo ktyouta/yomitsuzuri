@@ -50,7 +50,7 @@ export const LongTitle: Story = {
     },
 };
 
-// 削除済みの作品
+// 削除済みの作品（タブを出さず、概要だけを表示する）
 export const Deleted: Story = {
     args: {
         isDeleted: true,

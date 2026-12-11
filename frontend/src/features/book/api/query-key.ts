@@ -12,6 +12,16 @@ export const workKeys = {
     detail: (workId: string) => ['work', 'detail', workId] as const,
 };
 
+// 作品の登場人物の一覧取得用のキー
+export const characterKeys = {
+    list: (workId: string) => ['character', 'list', workId] as const,
+};
+
+// 性別の一覧取得用のキー
+export const genderKeys = {
+    all: ['genders'] as const,
+};
+
 // 削除されていない書籍のタグの一覧取得用のキー
 export const bookTagKeys = {
     lists: () => ['book-tag', 'list'] as const,
