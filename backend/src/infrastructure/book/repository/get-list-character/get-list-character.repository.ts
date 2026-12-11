@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { CharacterListItem, IGetListCharacterRepository, UserId, WorkId } from "../../../../domain";
 import type { Database } from "../../../db";
 import { bookTransaction, characterTransaction, workTransaction } from "../../../db";
@@ -38,8 +38,8 @@ export class GetListCharacterRepository implements IGetListCharacterRepository {
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
       // 削除済みの登場人物も一覧に薄いカードで表示するため、登場人物の削除フラグでは絞り込まない
       .where(this.buildWorkCondition(userId, workId))
-      // 更新日時が同じ登場人物の順序を固定するため id を第2キーにする
-      .orderBy(desc(characterTransaction.updatedAt), desc(characterTransaction.id));
+      // 削除済みの登場人物を一覧の末尾に表示するため、削除フラグを第1キーにする。更新日時が同じ登場人物の順序を固定するため id を最後のキーにする
+      .orderBy(asc(characterTransaction.deleteFlg), desc(characterTransaction.updatedAt), desc(characterTransaction.id));
   }
 
   /**
