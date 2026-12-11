@@ -24,6 +24,7 @@ const meta: Meta<typeof WorkDetailLayout> = {
         bookTitle: 'どんどん橋、落ちた',
         isDeleted: false,
         onBack: () => undefined,
+        onStartEdit: () => undefined,
         children: <WorkOverview memo={'犯人は2章の時点で登場している気がする…\n橋が落ちた時刻を確認する。'} />,
     },
 };
