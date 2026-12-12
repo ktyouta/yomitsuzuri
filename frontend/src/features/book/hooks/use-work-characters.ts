@@ -7,26 +7,23 @@ import { type CharacterListItemType, useCharacters } from '../api/get-characters
 export type CharacterViewType = {
     id: string;
     name: string;
-    // 職業と年齢をつないだ補足（どちらもない場合は空文字）
-    summary: string;
+    // 未設定は null（カードに項目ごと出さない）
+    occupation: string | null;
+    age: string | null;
     isDeleted: boolean;
 };
-
-// 補足の職業と年齢の区切り
-const SUMMARY_SEPARATOR = ' / ';
 
 /**
  * 登場人物を、人物カードに表示する値にする
  * @param character 登場人物一覧の1件
- * @returns 人物カードに表示する値（職業・年齢は値があるものだけをつなぐ）
+ * @returns 人物カードに表示する値
  */
 function toCharacterView(character: CharacterListItemType): CharacterViewType {
     return {
         id: character.id,
         name: character.name,
-        summary: [character.occupation, character.age]
-            .filter((value) => value !== null)
-            .join(SUMMARY_SEPARATOR),
+        occupation: character.occupation,
+        age: character.age,
         isDeleted: character.deleteFlg,
     };
 }

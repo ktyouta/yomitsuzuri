@@ -1,5 +1,6 @@
 import { cn } from '@/utils/cn';
-import { HiOutlineArrowRight } from 'react-icons/hi2';
+import { type IconType } from 'react-icons';
+import { HiOutlineArrowRight, HiOutlineBriefcase, HiOutlineCake } from 'react-icons/hi2';
 import { type CharacterViewType } from '../hooks/use-work-characters';
 
 type PropsType = {
@@ -19,30 +20,57 @@ export function WorkCharacterCard(props: PropsType) {
             type="button"
             onClick={() => onSelect(character.id)}
             className={cn(
-                "flex w-full min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface p-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5",
+                "flex w-full min-w-0 items-center gap-3 rounded-lg border border-line bg-surface p-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5",
                 character.isDeleted && "opacity-50",
             )}
         >
-            <span className="flex min-w-0 items-center justify-between gap-2">
+            <span className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-4">
                 {/* スマホでの文字の大きさは作品カードの作品名と同じ */}
                 <span className="break-words text-sm font-semibold text-ink sm:text-[17px]">
                     {character.name}
                 </span>
-                {/* 押すと人物の詳細に移ることを示す（削除済みは札を出す。作品カードと同じ） */}
-                {character.isDeleted ? (
-                    <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
-                        削除済み
+                {/* 職業・年齢は、値だけでは何の項目か分からないため、人物詳細の項目名と同じアイコンと項目名を添える。未設定の項目は出さない */}
+                {(character.occupation !== null || character.age !== null) && (
+                    <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs sm:text-base">
+                        {character.occupation !== null && (
+                            <CharacterMeta icon={HiOutlineBriefcase} label="職業" value={character.occupation} />
+                        )}
+                        {character.age !== null && (
+                            <CharacterMeta icon={HiOutlineCake} label="年齢" value={character.age} />
+                        )}
                     </span>
-                ) : (
-                    <HiOutlineArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
                 )}
             </span>
-            {/* スマホでは名前と同じ大きさにならないよう、名前より一段小さくする */}
-            {character.summary && (
-                <span className="break-words text-xs text-ink-sub sm:text-base">
-                    {character.summary}
+            {/* 押すと人物の詳細に移ることを示す（削除済みは札を出す。作品カードと同じく、カードの縦の中央に置く） */}
+            {character.isDeleted ? (
+                <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
+                    削除済み
                 </span>
+            ) : (
+                <HiOutlineArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
             )}
         </button>
+    );
+}
+
+type CharacterMetaPropsType = {
+    icon: IconType;
+    label: string;
+    value: string;
+};
+
+/**
+ * 人物カードの補足の1項目（アイコンと項目名は同じ薄い色でひとまとまりにし、値を濃くして主役にする）
+ */
+function CharacterMeta(props: CharacterMetaPropsType) {
+    const Icon = props.icon;
+    return (
+        <span className="flex min-w-0 items-center">
+            <span className="flex shrink-0 items-center gap-0.5 text-ink-sub">
+                <Icon className="size-4 shrink-0 sm:size-[18px]" aria-hidden="true" />
+                {props.label}：
+            </span>
+            <span className="break-words text-ink">{props.value}</span>
+        </span>
     );
 }
