@@ -7,8 +7,10 @@
  * ライト / ダークは <html class="dark"> の有無、テーマカラーは <html data-accent="..."> の値で切り替え、
  * ビルドし直さずに反映する（ライト / ダークは ThemeProvider が付け外しする）。
  *
- * - 全テーマ共通の色（canvas・surface・ink・ink-sub・line・danger）は :root と .dark に1回だけ書く
- * - テーマカラーごとに書くのは sidebar・accent-surface・accent・tint だけ
+ * - 全テーマ共通の色（canvas・surface・ink・ink-sub・danger、ダークの line）は :root と .dark に1回だけ書く
+ * - テーマカラーごとに書くのは sidebar・accent-surface・accent・tint と、ライトの line
+ * - ライトの line は、surface にテーマの色（accent）を 23.5% 混ぜた値にする（枠線・区切り線・入力欄の枠をテーマの色みにそろえる）。
+ *   ダークは差し色を混ぜないため、どのテーマも共通のグレー
  * - data-accent がないときは藍で表示するため、藍の値を :root と .dark に書く
  * - accent は文字・細い線用、accent-surface は塗り用（ダークの accent は明るく、白文字が読めないため分ける）
  * - brand はロゴ用（大きな文字のため、文字用の accent より明るくして黒っぽく見えないようにする。ダークは accent と同じ）
@@ -19,7 +21,7 @@
   --surface-rgb: 255 254 252;
   --ink-rgb: 35 38 45;
   --ink-sub-rgb: 93 96 104;
-  --line-rgb: 218 216 211;
+  --line-rgb: 205 209 217;
   --danger-rgb: 220 38 38;
   --danger-bg-rgb: 254 242 242;
   --danger-border-rgb: 254 202 202;
@@ -64,7 +66,7 @@
   --surface-rgb: 255 254 251;
   --ink-rgb: 35 40 42;
   --ink-sub-rgb: 94 98 92;
-  --line-rgb: 222 217 206;
+  --line-rgb: 202 213 208;
 }
 
 :root[data-accent="teal"] {
@@ -97,6 +99,23 @@
   --accent-surface-rgb: 143 90 28;
   --accent-rgb: 127 78 21;
   --tint-rgb: 244 234 219;
+}
+
+/* ライトの線の色（ダークには適用しない。深緑は上の「深緑のライト」に書く） */
+:root:not(.dark)[data-accent="teal"] {
+  --line-rgb: 199 218 219;
+}
+
+:root:not(.dark)[data-accent="wine"] {
+  --line-rgb: 225 204 208;
+}
+
+:root:not(.dark)[data-accent="plum"] {
+  --line-rgb: 218 208 220;
+}
+
+:root:not(.dark)[data-accent="gold"] {
+  --line-rgb: 225 213 198;
 }
 
 /*
