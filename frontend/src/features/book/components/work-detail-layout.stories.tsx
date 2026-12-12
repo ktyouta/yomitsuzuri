@@ -22,9 +22,16 @@ const meta: Meta<typeof WorkDetailLayout> = {
         title: 'どんどん橋、落ちた',
         icon: '📘',
         bookTitle: 'どんどん橋、落ちた',
+        updatedAt: '2026/12/12',
         isDeleted: false,
+        errMessage: '',
+        isLoading: false,
         onBack: () => undefined,
         onStartEdit: () => undefined,
+        isDeleteDialogOpen: false,
+        onClickDelete: () => undefined,
+        onCancelDelete: () => undefined,
+        onConfirmDelete: () => undefined,
         children: <WorkOverview memo={'犯人は2章の時点で登場している気がする…\n橋が落ちた時刻を確認する。'} />,
     },
 };
@@ -61,5 +68,19 @@ export const Deleted: Story = {
 export const EmptyMemo: Story = {
     args: {
         children: <WorkOverview memo="" />,
+    },
+};
+
+// 削除の確認ダイアログを開いている
+export const DeleteDialogOpen: Story = {
+    args: {
+        isDeleteDialogOpen: true,
+    },
+};
+
+// 削除に失敗した（書籍の最後の作品）
+export const DeleteError: Story = {
+    args: {
+        errMessage: '書籍の最後の作品は削除できません。',
     },
 };

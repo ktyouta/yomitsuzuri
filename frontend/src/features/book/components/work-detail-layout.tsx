@@ -1,7 +1,8 @@
-import { Button } from '@/components';
+import { Button, Dialog, ErrorAlert, LoadingOverlay } from '@/components';
 import { cn } from '@/utils/cn';
 import { type ReactNode } from 'react';
-import { HiArrowLeft, HiOutlineChevronLeft } from 'react-icons/hi2';
+import { HiArrowLeft, HiOutlineChevronLeft, HiOutlineTrash } from 'react-icons/hi2';
+import { UpdatedDateBadge } from './updated-date-badge';
 import { WorkDetailTabs } from './work-detail-tabs';
 
 type PropsType = {
@@ -9,24 +10,38 @@ type PropsType = {
     title: string;
     icon: string;
     bookTitle: string;
+    updatedAt: string;
     isDeleted: boolean;
+    errMessage: string;
+    isLoading: boolean;
     onBack: () => void;
     onStartEdit: () => void;
+    isDeleteDialogOpen: boolean;
+    onClickDelete: () => void;
+    onCancelDelete: () => void;
+    onConfirmDelete: () => void;
     // 選択中のタブの内容
     children: ReactNode;
 };
 
 // 編集ボタンの大きさ（書籍詳細と同じ）
 const EDIT_BUTTON_CLASS = "h-10 shrink-0 px-6 sm:h-12 sm:px-8";
+// 丸いアイコンボタンの大きさ（書籍詳細と同じ。640px 未満は小さくする）
+const ROUND_BUTTON_CLASS = "shrink-0 rounded-full p-[9px] hover:brightness-95 sm:p-[11px]";
+// 丸いアイコンボタンの中のアイコンの大きさ（書籍詳細と同じ）
+const ROUND_ICON_CLASS = "size-[22px] sm:size-[26px]";
+// ダイアログの中のボタンの大きさ（書籍詳細と同じ）
+const DIALOG_BUTTON_CLASS = "h-10 px-5 sm:px-6";
 
 /**
- * 作品詳細の共通レイアウト（書籍へ戻る・見出し・編集ボタン・タブと、選択中のタブの内容）
- * 編集ボタンは作品名・アイコン・メモを編集するもので、どのタブを開いていても同じため、見出しに置く
+ * 作品詳細の共通レイアウト（書籍へ戻る・見出し・更新日・削除ボタン・編集ボタン・タブと、選択中のタブの内容）
+ * 削除ボタン・編集ボタンは作品そのものを操作するもので、どのタブを開いていても同じため、見出しに置く
  */
 export function WorkDetailLayout(props: PropsType) {
 
     return (
         <div className="flex flex-1 flex-col">
+            {props.isLoading && <LoadingOverlay />}
             {/* 書籍へ戻る（640px 未満は矢印だけにする。768px 未満は、編集ボタンも同じ行の右に置く） */}
             <div className="flex w-full items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
                 <button
@@ -52,26 +67,49 @@ export function WorkDetailLayout(props: PropsType) {
             </div>
 
             <div className="mx-auto flex w-full max-w-[max(48rem,60vw)] flex-1 flex-col px-4 pb-8 pt-3 sm:px-6 sm:pt-4 lg:px-8">
-                {/* アイコン・作品名・編集ボタン（768px 以上は、編集ボタンを作品名の右に置く） */}
-                <div className="flex items-center justify-between gap-5">
+                {props.errMessage && (
+                    <ErrorAlert className="mb-4">
+                        <p>{props.errMessage}</p>
+                    </ErrorAlert>
+                )}
+
+                {/* アイコン・作品名・更新日・操作（書籍詳細と同じ並び。640px 未満は、更新日と操作を作品名の下の行に並べる） */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3 sm:gap-5">
                         <span className="flex shrink-0 items-center justify-center text-3xl sm:text-5xl" aria-hidden="true">
                             {props.icon}
                         </span>
-                        <h1 className="min-w-0 break-words text-xl font-bold text-ink sm:text-3xl">
-                            {props.title}
-                        </h1>
+                        <div className="min-w-0">
+                            <h1 className="break-words text-xl font-bold text-ink sm:text-3xl">
+                                {props.title}
+                            </h1>
+                            <UpdatedDateBadge updatedAt={props.updatedAt} className="mt-2 hidden sm:inline-flex" />
+                        </div>
                         {props.isDeleted && (
                             <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
                                 削除済み
                             </span>
                         )}
                     </div>
-                    {!props.isDeleted && (
-                        <Button variant="primary" onClick={props.onStartEdit} className={cn(EDIT_BUTTON_CLASS, "hidden md:inline-flex")}>
-                            編集
-                        </Button>
-                    )}
+                    <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:gap-5">
+                        <UpdatedDateBadge updatedAt={props.updatedAt} className="sm:hidden" />
+                        {/* 削除済みの作品は削除・編集できないため、ボタンを出さない */}
+                        {!props.isDeleted && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={props.onClickDelete}
+                                    className={cn(ROUND_BUTTON_CLASS, "bg-danger/15 text-danger")}
+                                    aria-label="作品を削除"
+                                >
+                                    <HiOutlineTrash className={ROUND_ICON_CLASS} />
+                                </button>
+                                <Button variant="primary" onClick={props.onStartEdit} className={cn(EDIT_BUTTON_CLASS, "hidden md:inline-flex")}>
+                                    編集
+                                </Button>
+                            </>
+                        )}
+                    </div>
                 </div>
 
                 {/* 削除済みの作品は、概要以外のタブに表示できるもの（人物等の一覧）がないため、タブを出さない */}
@@ -85,6 +123,27 @@ export function WorkDetailLayout(props: PropsType) {
                     {props.children}
                 </div>
             </div>
+            <Dialog
+                isOpen={props.isDeleteDialogOpen}
+                onClose={props.onCancelDelete}
+                title="作品の削除"
+                size="small"
+            >
+                <div className="flex flex-col gap-6">
+                    <p className="text-base text-ink">
+                        この作品を削除しますか？<br />
+                        登場人物などの記録も、あわせて削除されます。
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button variant="secondary" onClick={props.onCancelDelete} className={DIALOG_BUTTON_CLASS}>
+                            キャンセル
+                        </Button>
+                        <Button variant="danger" onClick={props.onConfirmDelete} className={DIALOG_BUTTON_CLASS}>
+                            削除
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
         </div>
     );
 }

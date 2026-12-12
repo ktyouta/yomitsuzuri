@@ -8,6 +8,7 @@ import { HiArrowLeft, HiOutlineBookOpen, HiOutlineBookmark, HiOutlineChevronLeft
 import { IoCalendarOutline } from 'react-icons/io5';
 import { EMPTY_VALUE } from '../constants/empty-value';
 import { type WorkViewType } from '../hooks/use-book-detail-view';
+import { UpdatedDateBadge } from './updated-date-badge';
 import { WorkCard } from './work-card';
 
 type PropsType = {
@@ -96,11 +97,11 @@ export function BookDetailView(props: PropsType) {
                             <h1 className="break-words text-xl font-bold text-ink sm:text-3xl">
                                 {props.title}
                             </h1>
-                            <UpdatedAtPill updatedAt={props.updatedAt} className="mt-2 hidden sm:inline-flex" />
+                            <UpdatedDateBadge updatedAt={props.updatedAt} className="mt-2 hidden sm:inline-flex" />
                         </div>
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:gap-5">
-                        <UpdatedAtPill updatedAt={props.updatedAt} className="sm:hidden" />
+                        <UpdatedDateBadge updatedAt={props.updatedAt} className="sm:hidden" />
                         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                             <button
                                 type="button"
@@ -267,22 +268,5 @@ function BookInfoLabel(props: BookInfoLabelPropsType) {
             <Icon className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
             {props.children}
         </dt>
-    );
-}
-
-type UpdatedAtPillPropsType = {
-    updatedAt: string;
-    className?: string;
-};
-
-/**
- * 更新日の表示
- */
-function UpdatedAtPill(props: UpdatedAtPillPropsType) {
-    return (
-        <span className={cn("inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full bg-line px-3 py-1.5 text-xs text-ink-sub sm:text-base", props.className)}>
-            <IoCalendarOutline className="size-4" aria-hidden="true" />
-            更新日 {props.updatedAt}
-        </span>
     );
 }

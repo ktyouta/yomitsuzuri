@@ -2,6 +2,7 @@ import { Button } from '@/components';
 import { HiOutlinePlus, HiOutlineUser } from 'react-icons/hi2';
 import { type CharacterViewType } from '../hooks/use-work-characters';
 import { WorkCharacterCard } from './work-character-card';
+import { WorkDetailTabEmpty } from './work-detail-tab-empty';
 
 type PropsType = {
     characters: CharacterViewType[];
@@ -38,13 +39,7 @@ export function WorkCharacters(props: PropsType) {
                     ))}
                 </div>
             ) : (
-                // 一覧が空であることは、書籍一覧の空の表示と同じ形で示す
-                <div className="flex flex-col items-center gap-3 py-16 text-center">
-                    <HiOutlineUser className="size-10 text-accent sm:size-16" aria-hidden="true" />
-                    <p className="text-base font-bold text-ink sm:text-xl">
-                        まだ人物が登録されていません。
-                    </p>
-                </div>
+                <WorkDetailTabEmpty icon={HiOutlineUser} message="まだ人物が登録されていません。" />
             )}
         </section>
     );

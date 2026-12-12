@@ -10,7 +10,7 @@ type PropsType = {
 export function WorkOverview(props: PropsType) {
 
     return (
-        <section className="rounded-lg border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
+        <section className="rounded-lg border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] md:min-h-[200px] sm:p-6">
             <h2 className="flex items-center gap-1.5 text-base font-semibold text-accent sm:text-lg">
                 <HiOutlineDocumentText className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
                 メモ
