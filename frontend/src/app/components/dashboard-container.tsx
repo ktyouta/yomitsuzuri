@@ -12,7 +12,13 @@ import { LoginUserContext, SetLoginUserContext } from './login-user-provider';
 import { SetThemeContext, ThemeContext } from './theme-provider';
 
 const navItems = [
-    { to: paths.book.path, label: 'ホーム', icon: <HiOutlineHome className="h-5 w-5 shrink-0" /> },
+    {
+        to: paths.book.path,
+        label: 'ホーム',
+        icon: <HiOutlineHome className="h-5 w-5 shrink-0" />,
+        // 書籍一覧から辿る画面（作品・人物）でも、ホームを選択状態にする
+        activePaths: [paths.workDetail.path, paths.characterDetail.path],
+    },
     { to: paths.bookCreate.path, label: '書籍登録', icon: <HiOutlinePlusCircle className="h-5 w-5 shrink-0" /> },
 ];
 

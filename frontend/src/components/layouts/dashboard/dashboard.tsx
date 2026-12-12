@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { HiBars3, HiOutlineArrowLeftOnRectangle, HiOutlineMoon, HiOutlineSun, HiOutlineUserCircle } from 'react-icons/hi2';
 import { IoTriangle } from 'react-icons/io5';
-import { NavLink } from 'react-router-dom';
+import { matchPath, NavLink, useLocation } from 'react-router-dom';
 
 type PropsType = {
     children: ReactNode;
@@ -20,11 +20,24 @@ type PropsType = {
         to: string;
         label: string;
         icon: ReactNode;
+        // to 以外に、選択状態にする URL のパターン（配下の URL を含む）
+        activePaths?: readonly string[];
     }[];
 };
 
 // サイドバーを常時展開表示する最小幅（Tailwind の lg ブレークポイント）
 const SIDEBAR_ALWAYS_OPEN_MIN_WIDTH_PX = 1024;
+
+/**
+ * メニュー項目が選択状態かを判定する
+ * @param pathname 現在の URL のパス
+ * @param isActive NavLink による to との一致判定
+ * @param activePaths to 以外に選択状態にする URL のパターン
+ * @returns 選択状態の場合は true
+ */
+function isNavItemActive(pathname: string, isActive: boolean, activePaths: readonly string[] | undefined): boolean {
+    return isActive || (activePaths ?? []).some((path) => matchPath({ path, end: false }, pathname));
+}
 
 export function Dashboard(props: PropsType) {
     // サイドバー展開フラグ。true=展開(w-64) / false=折りたたみ
@@ -33,6 +46,8 @@ export function Dashboard(props: PropsType) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= SIDEBAR_ALWAYS_OPEN_MIN_WIDTH_PX);
     // ユーザーメニュー表示フラグ
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+    // 現在の URL
+    const { pathname } = useLocation();
 
     return (
         <div className="flex min-h-screen w-full bg-canvas">
@@ -74,7 +89,7 @@ export function Dashboard(props: PropsType) {
                                 onClick={() => { if (window.innerWidth < SIDEBAR_ALWAYS_OPEN_MIN_WIDTH_PX) setIsSidebarOpen(false); }}
                                 className={({ isActive }) =>
                                     `flex items-center px-6 py-4 text-base font-medium transition-colors whitespace-nowrap ${isSidebarOpen ? '' : 'justify-center'
-                                    } ${isActive
+                                    } ${isNavItemActive(pathname, isActive, item.activePaths)
                                         ? 'bg-white/[0.12] text-white shadow-[inset_2px_0_0_rgba(255,255,255,0.85)] hover:text-white'
                                         : 'text-white/[0.82] hover:text-white'
                                     }`
