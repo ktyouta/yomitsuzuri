@@ -2,6 +2,7 @@ import { NotFound } from '@/components';
 import { paths } from '@/config/paths';
 import { BookDetailContainer } from '@/features/book/components/book-detail-container';
 import { BookListContainer } from '@/features/book/components/book-list-container';
+import { CharacterDetailContainer } from '@/features/book/components/character-detail-container';
 import { CreateCharacterContainer } from '@/features/book/components/create-character-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
 import { WorkCharactersContainer } from '@/features/book/components/work-characters-container';
@@ -99,6 +100,13 @@ const routerList = [
                         path: paths.characterCreate.path,
                         element: (
                             <CreateCharacterContainer />
+                        )
+                    },
+                    {
+                        // 人物詳細（タブの外の別ページ。戻ると人物タブに戻る）
+                        path: paths.characterDetail.path,
+                        element: (
+                            <CharacterDetailContainer />
                         )
                     },
                 ]

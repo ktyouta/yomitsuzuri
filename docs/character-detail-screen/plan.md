@@ -38,17 +38,18 @@
 - P5: 人物が見つからない（404）ときは `NotFoundError` を投げ、画面全体を NotFound にする（作品詳細と同じ）
 - P6: 関係の1行の部品は、関係タブでも使う予定のため、画面名を頭に付けない `character-relation-row.tsx` にする
 - P7: ルートは作品詳細のレイアウトの外（人物の追加画面と同じ階層）に登録する（`docs/work-detail-screen/plan.md` P2）
+- P8: 情報カードの項目名（アイコン付き）は、書籍詳細の中にあった部品を `components/info-label.tsx` に移し、書籍詳細・人物詳細で使う（2026-12-12。Claude の提案をユーザーが承認）
 
 ## タスク
 
 | # | タスク | ファイル | 依存 |
 |---|---|---|---|
-| 1 | [ ] 人物詳細の取得に `workTitle` を追加（型・取得する列・DTO）+ DTO・Usecase のテスト更新（テストは実行しない） | `backend/src/domain/book/repository/get-character/get-character.repository.interface.ts`・`backend/src/infrastructure/book/repository/get-character/get-character.repository.ts`・`backend/src/application/book/dto/get-character-result/`・`backend/src/application/book/usecase/get-character/get-character.usecase.test.ts` | ― |
-| 2 | [ ] 人物詳細の取得の API とクエリキー | `features/book/api/get-character.ts`・`features/book/api/query-key.ts` | #1 |
-| 3 | [ ] 人物詳細の hook | `features/book/hooks/use-character-detail.ts` | #2 |
-| 4 | [ ] 人物詳細・関係の行・Container + stories | `features/book/components/`（`character-detail.tsx`・`character-relation-row.tsx`・`character-detail-container.tsx`・`character-detail.stories.tsx`） | #3 |
-| 5 | [ ] ルートの登録（作品詳細のレイアウトの外） | `frontend/src/app/components/router.tsx` | #4 |
-| 6 | [ ] 型チェック・ESLint | ― | #1〜#5 |
+| 1 | [x?] 人物詳細の取得に `workTitle` を追加（型・取得する列・DTO）+ DTO・Usecase のテスト更新（テストは実行しない） | `backend/src/domain/book/repository/get-character/get-character.repository.interface.ts`・`backend/src/infrastructure/book/repository/get-character/get-character.repository.ts`・`backend/src/application/book/dto/get-character-result/`・`backend/src/application/book/usecase/get-character/get-character.usecase.test.ts` | ― |
+| 2 | [x?] 人物詳細の取得の API とクエリキー | `features/book/api/get-character.ts`・`features/book/api/query-key.ts` | #1 |
+| 3 | [x?] 人物詳細の hook | `features/book/hooks/use-character-detail.ts` | #2 |
+| 4 | [x?] 人物詳細・関係の行・Container + stories | `features/book/components/`（`character-detail.tsx`・`character-relation-row.tsx`・`character-detail-container.tsx`・`character-detail.stories.tsx`） | #3 |
+| 5 | [x?] ルートの登録（作品詳細のレイアウトの外） | `frontend/src/app/components/router.tsx` | #4 |
+| 6 | [x] 型チェック・ESLint | ― | #1〜#5 |
 | 7 | [ ] コミット | ― | #6 |
 
 ## 画面イメージ

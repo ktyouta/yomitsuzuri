@@ -2,12 +2,11 @@ import { Button, Dialog, ErrorAlert, LoadingOverlay, ScrollToTopButton } from '@
 import { MemoViewDialog } from '@/components/layouts/memo-view-dialog/memo-view-dialog';
 import { TagViewDialog } from '@/components/layouts/tag-view-dialog/tag-view-dialog';
 import { cn } from '@/utils/cn';
-import { type ReactNode } from 'react';
-import { type IconType } from 'react-icons';
 import { HiArrowLeft, HiOutlineBookOpen, HiOutlineBookmark, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlinePlus, HiOutlineTag, HiOutlineTrash, HiOutlineUser } from 'react-icons/hi2';
 import { IoCalendarOutline } from 'react-icons/io5';
 import { EMPTY_VALUE } from '../constants/empty-value';
 import { type WorkViewType } from '../hooks/use-book-detail-view';
+import { InfoLabel } from './info-label';
 import { UpdatedDateBadge } from './updated-date-badge';
 import { WorkCard } from './work-card';
 
@@ -139,7 +138,7 @@ export function BookDetailView(props: PropsType) {
                     <div className="rounded-lg border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6">
                         {/* 著者（人数に上限がないため、1人ずつ札にして折り返す） */}
                         <dl>
-                            <BookInfoLabel icon={HiOutlineUser}>著者</BookInfoLabel>
+                            <InfoLabel icon={HiOutlineUser}>著者</InfoLabel>
                             <dd className="mt-2.5 sm:mt-2">
                                 {props.authors.length > 0 ? (
                                     <ul className="flex flex-wrap gap-2">
@@ -161,11 +160,11 @@ export function BookDetailView(props: PropsType) {
                         {/* 出版日・読書状況・現在のページ（640px 未満は縦に並べる） */}
                         <dl className="mt-5 grid grid-cols-1 gap-7 border-t border-line pt-6 sm:mt-5 sm:grid-cols-3 sm:gap-5 sm:pt-5">
                             <div className="min-w-0">
-                                <BookInfoLabel icon={IoCalendarOutline}>出版日</BookInfoLabel>
+                                <InfoLabel icon={IoCalendarOutline}>出版日</InfoLabel>
                                 <dd className={cn("mt-2.5 sm:mt-2", BOOK_INFO_VALUE_CLASS)}>{props.publishedDate}</dd>
                             </div>
                             <div className="min-w-0">
-                                <BookInfoLabel icon={HiOutlineBookmark}>読書状況</BookInfoLabel>
+                                <InfoLabel icon={HiOutlineBookmark}>読書状況</InfoLabel>
                                 <dd className="mt-2.5 sm:mt-2">
                                     {props.readingStatusLabel === null ? (
                                         <span className={BOOK_INFO_VALUE_CLASS}>{EMPTY_VALUE}</span>
@@ -183,7 +182,7 @@ export function BookDetailView(props: PropsType) {
                                 </dd>
                             </div>
                             <div className="min-w-0">
-                                <BookInfoLabel icon={HiOutlineBookOpen}>現在のページ</BookInfoLabel>
+                                <InfoLabel icon={HiOutlineBookOpen}>現在のページ</InfoLabel>
                                 <dd className={cn("mt-2.5 sm:mt-2", BOOK_INFO_VALUE_CLASS)}>{props.currentPage}</dd>
                             </div>
                         </dl>
@@ -250,23 +249,5 @@ export function BookDetailView(props: PropsType) {
             </Dialog>
             <ScrollToTopButton />
         </div>
-    );
-}
-
-type BookInfoLabelPropsType = {
-    icon: IconType;
-    children: ReactNode;
-};
-
-/**
- * 書籍の情報の項目名（アイコン付き）
- */
-function BookInfoLabel(props: BookInfoLabelPropsType) {
-    const Icon = props.icon;
-    return (
-        <dt className="flex items-center gap-1.5 text-base font-semibold text-accent sm:text-lg">
-            <Icon className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
-            {props.children}
-        </dt>
     );
 }

@@ -12,9 +12,10 @@ export const workKeys = {
     detail: (workId: string) => ['work', 'detail', workId] as const,
 };
 
-// 作品の登場人物の一覧取得用のキー
+// 作品の登場人物の一覧・登場人物詳細の取得用のキー
 export const characterKeys = {
     list: (workId: string) => ['character', 'list', workId] as const,
+    detail: (characterId: string) => ['character', 'detail', characterId] as const,
 };
 
 // 性別の一覧取得用のキー
