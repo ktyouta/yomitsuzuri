@@ -18,7 +18,7 @@ export class GetCharacterUsecase {
   /**
    * @param userId 書籍を所有するユーザーID
    * @param characterId 登場人物ID
-   * @returns 成功時は登場人物と関係一覧の DTO（論理削除済みの登場人物も返す）、登場人物が存在しない・他ユーザーの書籍の登場人物・作品または書籍が論理削除済みの場合は NOT_FOUND
+   * @returns 成功時は登場人物（属する作品の作品名を含む）と関係一覧の DTO（論理削除済みの登場人物も返す）、登場人物が存在しない・他ユーザーの書籍の登場人物・作品または書籍が論理削除済みの場合は NOT_FOUND
    * @throws characterId が空の場合（登場人物・関係は問い合わせない）
    */
   async execute({ userId, characterId }: PropsType): Promise<Result<GetCharacterResultDto, GetCharacterError>> {

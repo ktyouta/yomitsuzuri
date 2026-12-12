@@ -3,6 +3,7 @@ import type { CharacterDetail, CharacterDetailRelationItem } from "../../../../d
 export type GetCharacterResultType = {
   id: string;
   workId: string;
+  workTitle: string;
   name: string;
   age: string | null;
   genderId: number | null;
@@ -36,6 +37,7 @@ export class GetCharacterResultDto {
     this._value = {
       id: character.id,
       workId: character.workId,
+      workTitle: character.workTitle,
       name: character.name,
       age: character.age,
       genderId: character.genderId,

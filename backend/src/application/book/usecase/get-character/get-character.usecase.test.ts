@@ -8,6 +8,7 @@ const CHARACTER_ID = "01BX5ZZKBKACTAV9WEVGEMMVT0";
 const CHARACTER: CharacterDetail = {
   id: CHARACTER_ID,
   workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+  workTitle: "夜の訪問者",
   name: "山田太郎",
   age: "30代",
   genderId: 1,
@@ -44,6 +45,14 @@ describe("GetCharacterUsecase", () => {
     const result = await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID });
 
     expect(result._unsafeUnwrap().value).toEqual({ ...CHARACTER, relations: RELATIONS });
+  });
+
+  it("登場人物が属する作品の作品名を返すこと", async () => {
+    const usecase = new GetCharacterUsecase(createRepository(CHARACTER, RELATIONS));
+
+    const result = await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID });
+
+    expect(result._unsafeUnwrap().value.workTitle).toBe("夜の訪問者");
   });
 
   it("関係が0件の場合、空の関係一覧を返すこと", async () => {

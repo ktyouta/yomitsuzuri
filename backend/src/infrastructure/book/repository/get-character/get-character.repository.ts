@@ -18,6 +18,7 @@ export class GetCharacterRepository implements IGetCharacterRepository {
       .select({
         id: characterTransaction.id,
         workId: characterTransaction.workId,
+        workTitle: workTransaction.title,
         name: characterTransaction.name,
         age: characterTransaction.age,
         genderId: characterTransaction.genderId,

@@ -5,6 +5,7 @@ import type { CharacterDetail, CharacterDetailRelationItem } from "../../../../d
 const CHARACTER: CharacterDetail = {
   id: "01BX5ZZKBKACTAV9WEVGEMMVT0",
   workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+  workTitle: "夜の訪問者",
   name: "山田太郎",
   age: "30代",
   genderId: 1,
@@ -34,6 +35,7 @@ describe("GetCharacterResultDto", () => {
     expect(dto.value).toEqual({
       id: "01BX5ZZKBKACTAV9WEVGEMMVT0",
       workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+      workTitle: "夜の訪問者",
       name: "山田太郎",
       age: "30代",
       genderId: 1,

@@ -7,6 +7,8 @@ import type { CharacterId } from "../../value-object";
 export type CharacterDetail = {
   id: string;
   workId: string;
+  // 登場人物が属する作品の作品名（人物詳細から作品へ戻るときの表示に使う）
+  workTitle: string;
   name: string;
   age: string | null;
   genderId: number | null;
