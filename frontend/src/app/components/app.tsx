@@ -8,7 +8,8 @@ import { ToastContainer } from 'react-toastify';
 import { AppErrorBoundary } from './app-error-boundary';
 import { LoginUserProvider } from './login-user-provider';
 import { AppRouter } from './router';
-import { ThemeProvider } from './theme-provider';
+import { ThemeColorProvider } from './theme-color-provider';
+import { DarkModeProvider } from './dark-mode-provider';
 import { VerifyApp } from './verify-app';
 
 //React-Query用
@@ -24,7 +25,8 @@ const queryClient = new QueryClient({
 export function App() {
 
   return (
-    <ThemeProvider>
+    <DarkModeProvider>
+    <ThemeColorProvider>
       <BrowserRouter>
         <ErrorBoundary
           FallbackComponent={Errors}
@@ -59,6 +61,7 @@ export function App() {
           </AppErrorBoundary>
         </ErrorBoundary>
       </BrowserRouter>
-    </ThemeProvider>
+    </ThemeColorProvider>
+    </DarkModeProvider>
   )
 }

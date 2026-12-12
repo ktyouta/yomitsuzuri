@@ -1,5 +1,5 @@
 import { type LoginUserType } from '@/app/api/verify';
-import { type ThemeType } from '@/app/components/theme-provider';
+import { type DarkModeType } from '@/app/components/dark-mode-provider';
 import { Footer } from '@/components';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -14,7 +14,8 @@ type PropsType = {
     moveUserInfoUpdate(): void;
     movePasswordUpdate(): void;
     logout(): void;
-    theme: ThemeType;
+    openThemeColorSettings(): void;
+    theme: DarkModeType;
     toggleTheme(): void;
     navItems: {
         to: string;
@@ -146,6 +147,15 @@ export function Dashboard(props: PropsType) {
                                     onClick={props.movePasswordUpdate}
                                 >
                                     パスワード更新
+                                </button>
+                                <button className="block w-full text-left px-5 py-3 text-ink hover:bg-canvas transition-colors"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        props.openThemeColorSettings();
+                                        setIsUserMenuOpen(false);
+                                    }}
+                                >
+                                    テーマ設定
                                 </button>
                                 <button className="flex w-full items-center justify-between px-5 py-3 text-ink hover:bg-canvas transition-colors"
                                     onClick={(e) => {

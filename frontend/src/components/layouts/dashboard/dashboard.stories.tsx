@@ -34,6 +34,7 @@ export const Light: Story = {
         moveUserInfoUpdate: () => {},
         movePasswordUpdate: () => {},
         logout: () => {},
+        openThemeColorSettings: () => {},
         children: <div className="p-6 text-ink">メインコンテンツ</div>,
     },
 };

@@ -4,7 +4,9 @@ import { createCtx } from "@/utils/create-ctx";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type LoginUserType } from "../api/verify";
-import { SetThemeContext } from "./theme-provider";
+import { isThemeColorType } from "@/constants/theme-color";
+import { SetThemeColorContext } from "./theme-color-provider";
+import { SetDarkModeContext } from "./dark-mode-provider";
 
 // ログインユーザー情報
 export const LoginUserContext = createCtx<LoginUserType | null>();
@@ -22,8 +24,10 @@ export function LoginUserProvider(props: PropsType) {
     const [loginUser, setLoginUser] = useState<LoginUserType | null>(props.loginUser);
     // ルーティング用
     const navigate = useNavigate();
-    // テーマ状態(setter)
-    const setTheme = SetThemeContext.useCtx();
+    // ダークモード状態(setter)
+    const setTheme = SetDarkModeContext.useCtx();
+    // テーマカラー状態(setter)
+    const setThemeColor = SetThemeColorContext.useCtx();
 
     /**
      * ログイン画面に遷移
@@ -47,13 +51,21 @@ export function LoginUserProvider(props: PropsType) {
         });
     }, [resetUser, moveLogin]);
 
-    // ログインユーザーのダークモード設定をThemeContextに反映
+    // ログインユーザーのダークモード設定をDarkModeContextに反映
     const darkMode = loginUser?.darkMode;
     useEffect(() => {
         if (darkMode !== undefined) {
             setTheme(darkMode ? 'dark' : 'light');
         }
     }, [darkMode, setTheme]);
+
+    // ログインユーザーのテーマカラー設定をThemeColorContextに反映
+    const themeColor = loginUser?.themeColor;
+    useEffect(() => {
+        if (themeColor !== undefined && isThemeColorType(themeColor)) {
+            setThemeColor(themeColor);
+        }
+    }, [themeColor, setThemeColor]);
 
     return (
         <LoginUserContext.Provider value={loginUser}>

@@ -2,14 +2,15 @@ import { Dashboard } from '@/components/layouts/dashboard/dashboard';
 import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { resetAccessToken } from '@/stores/access-token-store';
-import { startTransition } from 'react';
+import { startTransition, useState } from 'react';
 import { HiOutlineHome, HiOutlinePlusCircle } from 'react-icons/hi2';
 import { Navigate, Outlet } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUpdateUserDarkModeMutation } from '../api/update-user-dark-mode';
 import { useLogoutMutation } from '../api/logout';
 import { LoginUserContext, SetLoginUserContext } from './login-user-provider';
-import { SetThemeContext, ThemeContext } from './theme-provider';
+import { ThemeColorSelectDialogContainer } from './theme-color-select-dialog-container';
+import { DarkModeContext, SetDarkModeContext } from './dark-mode-provider';
 
 const navItems = [
     {
@@ -26,10 +27,10 @@ export function DashboardContainer() {
 
     // ログインユーザー情報
     const loginUser = LoginUserContext.useCtx();
-    // テーマ
-    const theme = ThemeContext.useCtx();
-    // テーマ(setter)
-    const setTheme = SetThemeContext.useCtx();
+    // ダークモード
+    const theme = DarkModeContext.useCtx();
+    // ダークモード(setter)
+    const setTheme = SetDarkModeContext.useCtx();
     // ログインユーザー情報(setter)
     const setLoginUser = SetLoginUserContext.useCtx();
     // ルーティング用
@@ -48,6 +49,8 @@ export function DashboardContainer() {
             toast.error(message);
         },
     });
+    // テーマ設定ダイアログ開閉フラグ
+    const [isThemeColorDialogOpen, setIsThemeColorDialogOpen] = useState(false);
     // ダークモード設定更新ミューテーション
     const updateDarkModeMutation = useUpdateUserDarkModeMutation({
         onError: (message: string) => {
@@ -86,6 +89,13 @@ export function DashboardContainer() {
     }
 
     /**
+     * テーマ設定ダイアログを開く
+     */
+    function openThemeColorSettings() {
+        setIsThemeColorDialogOpen(true);
+    }
+
+    /**
      * ダッシュボードのホーム画面遷移
      */
     function moveHome() {
@@ -116,17 +126,24 @@ export function DashboardContainer() {
     }
 
     return (
-        <Dashboard
-            loginUser={loginUser}
-            moveHome={moveHome}
-            moveUserInfoUpdate={moveUserInfoUpdate}
-            movePasswordUpdate={movePasswordUpdate}
-            logout={logout}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            navItems={navItems}
-        >
-            <Outlet />
-        </Dashboard>
+        <>
+            <Dashboard
+                loginUser={loginUser}
+                moveHome={moveHome}
+                moveUserInfoUpdate={moveUserInfoUpdate}
+                movePasswordUpdate={movePasswordUpdate}
+                logout={logout}
+                openThemeColorSettings={openThemeColorSettings}
+                theme={theme}
+                toggleTheme={toggleTheme}
+                navItems={navItems}
+            >
+                <Outlet />
+            </Dashboard>
+            <ThemeColorSelectDialogContainer
+                isOpen={isThemeColorDialogOpen}
+                onClose={() => setIsThemeColorDialogOpen(false)}
+            />
+        </>
     );
 }
