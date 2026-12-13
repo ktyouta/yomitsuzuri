@@ -7,7 +7,7 @@ import { characterKeys } from './query-key';
 const endpoint = rpc.api.v1.characters[':characterId'].$get;
 
 // 登場人物詳細
-type CharacterDetailType = InferResponseType<typeof endpoint, 200>['data'];
+export type CharacterDetailType = InferResponseType<typeof endpoint, 200>['data'];
 
 // 登場人物詳細に表示する関係の1件分
 export type CharacterRelationType = CharacterDetailType['relations'][number];

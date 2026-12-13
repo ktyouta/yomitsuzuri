@@ -1,3 +1,4 @@
+import { Button } from '@/components';
 import { cn } from '@/utils/cn';
 import { HiArrowLeft, HiOutlineBriefcase, HiOutlineCake, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlineSparkles, HiOutlineUser } from 'react-icons/hi2';
 import { type CharacterRelationType } from '../api/get-character';
@@ -17,7 +18,11 @@ type PropsType = {
     memo: string;
     relations: CharacterRelationType[];
     onBack: () => void;
+    onStartEdit: () => void;
 };
+
+// 編集ボタンの大きさ（作品詳細と同じ）
+const EDIT_BUTTON_CLASS = "h-10 shrink-0 px-6 sm:h-12 sm:px-8";
 
 // 情報カードの値の文字（書籍詳細と同じ。項目名より大きくして、値を主役にする）
 const INFO_VALUE_CLASS = "break-words text-[17px] text-ink sm:text-xl";
@@ -25,14 +30,14 @@ const INFO_VALUE_CLASS = "break-words text-[17px] text-ink sm:text-xl";
 const CARD_CLASS = "rounded-lg border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]";
 
 /**
- * 人物詳細（表示だけ。作品へ戻る・見出し・人物の情報・関係）
+ * 人物詳細の閲覧モード（作品へ戻る・見出し・編集ボタン・人物の情報・関係）
  */
 export function CharacterDetail(props: PropsType) {
 
     return (
         <div className="flex flex-1 flex-col">
-            {/* 作品へ戻る（640px 未満は矢印だけにする） */}
-            <div className="flex w-full items-center px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+            {/* 作品へ戻る（640px 未満は矢印だけにする。768px 未満は、編集ボタンも同じ行の右に置く） */}
+            <div className="flex w-full items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
                 <button
                     type="button"
                     onClick={props.onBack}
@@ -47,21 +52,36 @@ export function CharacterDetail(props: PropsType) {
                         作品：{props.workTitle}
                     </span>
                 </button>
+                {/* 削除済みの人物は編集できないため、編集ボタンを出さない */}
+                {!props.isDeleted && (
+                    <Button variant="primary" onClick={props.onStartEdit} className={cn(EDIT_BUTTON_CLASS, "md:hidden")}>
+                        編集
+                    </Button>
+                )}
             </div>
 
             <div className="mx-auto flex w-full max-w-[max(48rem,60vw)] flex-1 flex-col px-4 pb-8 pt-3 sm:px-6 sm:pt-4 lg:px-8">
-                {/* 人物名・削除済みの札・更新日 */}
-                <div className="flex min-w-0 items-center gap-3">
-                    <h1 className="min-w-0 break-words text-xl font-bold text-ink sm:text-3xl">
-                        {props.name}
-                    </h1>
-                    {props.isDeleted && (
-                        <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
-                            削除済み
-                        </span>
+                {/* 人物名・削除済みの札・更新日・編集ボタン（768px 以上は、編集ボタンを見出しの右に置く） */}
+                <div className="flex items-center justify-between gap-5">
+                    <div className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <h1 className="min-w-0 break-words text-xl font-bold text-ink sm:text-3xl">
+                                {props.name}
+                            </h1>
+                            {props.isDeleted && (
+                                <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
+                                    削除済み
+                                </span>
+                            )}
+                        </div>
+                        <UpdatedDateBadge updatedAt={props.updatedAt} className="mt-3 sm:mt-2" />
+                    </div>
+                    {!props.isDeleted && (
+                        <Button variant="primary" onClick={props.onStartEdit} className={cn(EDIT_BUTTON_CLASS, "hidden md:inline-flex")}>
+                            編集
+                        </Button>
                     )}
                 </div>
-                <UpdatedDateBadge updatedAt={props.updatedAt} className="mt-3 sm:mt-2" />
 
                 <div className="mt-10 flex flex-1 flex-col gap-[2.3rem] sm:mt-14 md:gap-[2.8rem]">
                     {/* 人物の情報（上の段は短い値、下の段は長くなりうる文章） */}

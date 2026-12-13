@@ -27,6 +27,7 @@ const meta: Meta<typeof CharacterDetail> = {
             { id: 'r2', characterId: 'c3', characterName: '鈴木 一郎', targetCharacterId: 'c1', targetCharacterName: '山田 太郎', relationName: '上司' },
         ],
         onBack: () => undefined,
+        onStartEdit: () => undefined,
     },
 };
 

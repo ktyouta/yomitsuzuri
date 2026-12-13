@@ -21,7 +21,7 @@ export const gendersQueryOptions = queryOptions({
 });
 
 /**
- * 性別一覧を取得する（Suspense 対応。登場人物の追加のフォームで使う）
+ * 性別一覧を取得する（Suspense 対応。登場人物の追加・編集のフォームで使う）
  * @returns 性別一覧のクエリ
  */
 export function useGenders() {

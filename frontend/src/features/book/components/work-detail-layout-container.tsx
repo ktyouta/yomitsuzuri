@@ -1,21 +1,36 @@
 import { Loading } from '@/components';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useWorkDetail } from '../hooks/use-work-detail';
-import { useWorkDetailMode } from '../hooks/use-work-detail-mode';
 import { WorkDetailEditContainer } from './work-detail-edit-container';
 import { WorkDetailLayout } from './work-detail-layout';
 import { WorkOverviewContainer } from './work-overview-container';
+
+type ModeType = 'view' | 'edit';
 
 /**
  * 作品詳細の共通レイアウトの状態を組み立て、選択中のタブの内容（子ルート）を表示する
  * 編集モードの間は、共通レイアウト・タブの代わりに編集モードを表示する（URL は変えないため、終わると元のタブに戻る）
  */
 function WorkDetailLayoutContent() {
-    // 閲覧・編集モードと、切り替えの操作
-    const { mode, startEdit, returnToView } = useWorkDetailMode();
+    // 閲覧・編集モード
+    const [mode, setMode] = useState<ModeType>('view');
     // 共通レイアウトに表示する値と、操作のイベントハンドラ
     const props = useWorkDetail();
+
+    /**
+     * 編集モードへ切り替える
+     */
+    function startEdit() {
+        setMode('edit');
+    }
+
+    /**
+     * 閲覧モードへ戻す（編集のキャンセル・保存の成功のどちらからも呼ばれる）
+     */
+    function returnToView() {
+        setMode('view');
+    }
 
     if (mode === 'edit') {
         return (

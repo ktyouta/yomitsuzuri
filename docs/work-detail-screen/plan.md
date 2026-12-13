@@ -81,7 +81,7 @@ Claudeの提案（ユーザーは差分設計での実装を承認。以下の�
 タスク
 
 - [x?] F5: 作品更新の API・入力チェック・文字数の上限（`api/update-work.ts`・`types/update-work-request-type.ts`・`constants/work-field-limit.ts`）
-- [x?] F6: 編集モードの hook（`hooks/use-work-detail-mode.ts`・`use-work-detail-edit.ts`・`use-work-detail-edit.form.ts`）
+- [x?] F6: 編集モードの hook（`hooks/use-work-detail-edit.ts`・`use-work-detail-edit.form.ts`）
 - [x?] F7: 編集モードの画面・Container・stories、共通レイアウトの編集ボタン（`components/`）
 - [ ] コミット
 

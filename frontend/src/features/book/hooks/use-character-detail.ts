@@ -1,8 +1,10 @@
 import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { getFormatDatetime } from '@/utils/date-util';
+import { usePrefetchQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { useCharacter } from '../api/get-character';
+import { gendersQueryOptions } from '../api/get-genders';
 import { EMPTY_VALUE } from '../constants/empty-value';
 
 /**
@@ -18,6 +20,8 @@ export function useCharacterDetail() {
 
     // 画面遷移
     const { appGoBack } = useAppNavigation();
+    // 編集モードで使う性別の候補の取得を、登場人物の取得と同時に始める（編集モードに入ったときに、読み込み中の表示に切り替わらないようにするため）
+    usePrefetchQuery(gendersQueryOptions);
     // 登場人物詳細（取得中は呼び出し元で中断される）
     const character = useCharacter(characterId).data.data;
 
