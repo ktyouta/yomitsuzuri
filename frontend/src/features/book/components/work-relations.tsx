@@ -50,7 +50,7 @@ export function WorkRelations(props: PropsType) {
         <section>
             {props.isLoading && <LoadingOverlay />}
             {/* 絞り込みと追加（関係が多くてもスクロールせずに使えるよう、一覧の上に置く） */}
-            <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="mb-4 sm:mb-10 flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
                     <label htmlFor="work-relations-filter" className="shrink-0 text-base text-ink-sub">
                         人物で絞り込み
@@ -74,7 +74,7 @@ export function WorkRelations(props: PropsType) {
                 </ErrorAlert>
             )}
             {props.relations.length > 0 ? (
-                <ul className="divide-y divide-line rounded-lg border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                <ul className="flex flex-col gap-3 sm:gap-5">
                     {props.relations.map((relation) => (
                         <CharacterRelationRow
                             key={relation.id}

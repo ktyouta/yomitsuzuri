@@ -197,7 +197,7 @@ export function CharacterDetail(props: PropsType) {
                                 </ErrorAlert>
                             )}
                             {props.relations.length > 0 ? (
-                                <ul className={cn(CARD_CLASS, "divide-y divide-line")}>
+                                <ul className="flex flex-col gap-3">
                                     {props.relations.map((relation) => (
                                         <CharacterRelationRow
                                             key={relation.id}

@@ -14,7 +14,7 @@ type PropsType = {
 };
 
 /**
- * 関係の1行（「山田 は 佐藤 の 兄」の文の形と、行末の操作のメニュー。人物詳細と関係タブで使う）
+ * 関係の1件のカード（「山田 は 佐藤 の 兄」の文の形と、行末の操作のメニュー。人物詳細と関係タブで使い、関係ごとにカードを分けて並べる）
  * 文の形にすると、どちらの人物の画面でも同じ文で読めるため、逆向きの関係名がいらない
  * 削除済みの関係は薄く表示し、メニューは復元・完全削除にする
  */
@@ -33,7 +33,7 @@ export function CharacterRelationRow(props: PropsType) {
         ];
 
     return (
-        <li className="flex items-center justify-between gap-3 px-4 py-2 sm:px-5">
+        <li className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-5">
             <p className={cn("min-w-0 break-words py-1 text-base text-ink-sub sm:text-[17px]", relation.isDeleted && "opacity-50")}>
                 <span className="font-semibold text-ink">{relation.characterName}</span>
                 {' は '}

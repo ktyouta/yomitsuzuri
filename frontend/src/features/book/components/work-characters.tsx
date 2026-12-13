@@ -18,7 +18,7 @@ export function WorkCharacters(props: PropsType) {
     return (
         <section>
             {/* 人物の追加（人物が多くてもスクロールせずに押せるよう、一覧の上に置く。見た目は書籍詳細の作品の追加と同じ） */}
-            <div className="mb-4 flex justify-end">
+            <div className="mb-4 sm:mb-6 flex justify-end">
                 <Button
                     variant="secondary"
                     onClick={props.onAddCharacter}
