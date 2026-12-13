@@ -26,8 +26,22 @@ const meta: Meta<typeof CharacterDetail> = {
             { id: 'r1', characterId: 'c1', characterName: '山田 太郎', targetCharacterId: 'c2', targetCharacterName: '佐藤 花子', relationName: '兄' },
             { id: 'r2', characterId: 'c3', characterName: '鈴木 一郎', targetCharacterId: 'c1', targetCharacterName: '山田 太郎', relationName: '上司' },
         ],
+        errMessage: '',
+        isLoading: false,
         onBack: () => undefined,
         onStartEdit: () => undefined,
+        isDeleteDialogOpen: false,
+        onClickDelete: () => undefined,
+        onCancelDelete: () => undefined,
+        onConfirmDelete: () => undefined,
+        isRestoreDialogOpen: false,
+        onClickRestore: () => undefined,
+        onCancelRestore: () => undefined,
+        onConfirmRestore: () => undefined,
+        isHardDeleteDialogOpen: false,
+        onClickHardDelete: () => undefined,
+        onCancelHardDelete: () => undefined,
+        onConfirmHardDelete: () => undefined,
     },
 };
 
@@ -70,5 +84,37 @@ export const LongName: Story = {
         relations: [
             { id: 'r1', characterId: 'c1', characterName: '長い長い人物名のテスト・アレクサンドル', targetCharacterId: 'c2', targetCharacterName: '佐藤 花子', relationName: '幼いころに生き別れた腹違いの兄' },
         ],
+    },
+};
+
+// 関係が残っていて削除できなかった
+export const WithError: Story = {
+    args: {
+        errMessage: '人物関係が登録されているため、登場人物を削除できません。先に人物関係を削除してください。',
+    },
+};
+
+// 削除の確認ダイアログを開いている
+export const DeleteDialogOpen: Story = {
+    args: {
+        isDeleteDialogOpen: true,
+    },
+};
+
+// 削除済みの人物の完全削除の確認ダイアログを開いている
+export const HardDeleteDialogOpen: Story = {
+    args: {
+        isDeleted: true,
+        relations: [],
+        isHardDeleteDialogOpen: true,
+    },
+};
+
+// 削除済みの人物の復元の確認ダイアログを開いている
+export const RestoreDialogOpen: Story = {
+    args: {
+        isDeleted: true,
+        relations: [],
+        isRestoreDialogOpen: true,
     },
 };
