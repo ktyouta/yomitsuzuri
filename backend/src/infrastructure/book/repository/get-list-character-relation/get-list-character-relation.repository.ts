@@ -47,8 +47,8 @@ export class GetListCharacterRelationRepository implements IGetListCharacterRela
         eq(characterTransaction.deleteFlg, false),
         eq(targetCharacterTransaction.deleteFlg, false)
       ))
-      // 関係には sortOrder がないため、ULID の id で登録順に並べる
-      .orderBy(asc(characterRelationTransaction.id));
+      // 削除済みの関係を一覧の末尾に表示するため、削除フラグを第1キーにする。関係には sortOrder がないため、それぞれ ULID の id で登録順に並べる
+      .orderBy(asc(characterRelationTransaction.deleteFlg), asc(characterRelationTransaction.id));
   }
 
   /**

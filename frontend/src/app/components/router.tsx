@@ -6,6 +6,7 @@ import { CharacterDetailContainer } from '@/features/book/components/character-d
 import { CreateCharacterContainer } from '@/features/book/components/create-character-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
 import { WorkCharactersContainer } from '@/features/book/components/work-characters-container';
+import { WorkRelationsContainer } from '@/features/book/components/work-relations-container';
 import { WorkDetailLayoutContainer } from '@/features/book/components/work-detail-layout-container';
 import { WorkOverviewContainer } from '@/features/book/components/work-overview-container';
 import { CreateBookContainer } from '@/features/create-book/components/create-book-container';
@@ -91,6 +92,12 @@ const routerList = [
                                 path: paths.workCharacters.path,
                                 element: (
                                     <WorkCharactersContainer />
+                                )
+                            },
+                            {
+                                path: paths.workRelations.path,
+                                element: (
+                                    <WorkRelationsContainer />
                                 )
                             },
                         ]

@@ -36,7 +36,7 @@
 | 2 | [x?] 編集フォームの初期値への変換・送信値への変換 + テスト（テストは実行しない） | `features/book/types/update-character-request-type.ts`・`.test.ts` | #1 |
 | 3 | [x?] 編集モードの hook・フォーム、性別の選択肢の hook（追加の hook から移す）、人物詳細の hook で性別を先行取得 | `features/book/hooks/`（`use-character-detail-edit.ts`・`use-character-detail-edit.form.ts`・`use-gender-options.ts`・`use-create-character.ts`・`use-character-detail.ts`） | #1, #2 |
 | 4 | [x?] 人物詳細に［編集］ボタン（props `onStartEdit`）+ stories | `features/book/components/character-detail.tsx`・`character-detail.stories.tsx` | ― |
-| 5 | [x?] 編集モード・Container + stories、人物詳細の Container でモードを切り替える（モードの state は Container に直接持つ） | `features/book/components/`（`character-detail-edit.tsx`・`character-detail-edit-container.tsx`・`character-detail-edit.stories.tsx`・`character-detail-container.tsx`） | #3, #4 |
+| 5 | [x?] 編集モード・Container + stories、人物詳細の Container でモードを出し分ける（モードの state は人物詳細の hook `use-character-detail.ts` に持つ。Container は状態を持たない） | `features/book/components/`（`character-detail-edit.tsx`・`character-detail-edit-container.tsx`・`character-detail-edit.stories.tsx`・`character-detail-container.tsx`・`hooks/use-character-detail.ts`） | #3, #4 |
 | 6 | [x] 型チェック・ESLint | ― | #1〜#5 |
 | 7 | [ ] コミット（ユーザーが行う） | ― | #6 |
 

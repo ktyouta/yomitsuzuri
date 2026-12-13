@@ -23,8 +23,8 @@ const meta: Meta<typeof CharacterDetail> = {
         characteristic: '左利き。\nいつも黒い傘を持っている。',
         memo: '依頼人と以前から知り合い？',
         relations: [
-            { id: 'r1', characterId: 'c1', characterName: '山田 太郎', targetCharacterId: 'c2', targetCharacterName: '佐藤 花子', relationName: '兄' },
-            { id: 'r2', characterId: 'c3', characterName: '鈴木 一郎', targetCharacterId: 'c1', targetCharacterName: '山田 太郎', relationName: '上司' },
+            { id: 'r1', characterId: 'c1', characterName: '山田 太郎', targetCharacterId: 'c2', targetCharacterName: '佐藤 花子', relationName: '兄', isDeleted: false },
+            { id: 'r2', characterId: 'c3', characterName: '鈴木 一郎', targetCharacterId: 'c1', targetCharacterName: '山田 太郎', relationName: '上司', isDeleted: false },
         ],
         errMessage: '',
         isLoading: false,
@@ -42,6 +42,23 @@ const meta: Meta<typeof CharacterDetail> = {
         onClickHardDelete: () => undefined,
         onCancelHardDelete: () => undefined,
         onConfirmHardDelete: () => undefined,
+        relationErrMessage: '',
+        isRelationLoading: false,
+        openedMenuRelationId: null,
+        onOpenRelationMenu: () => undefined,
+        onCloseRelationMenu: () => undefined,
+        onClickAddRelation: () => undefined,
+        onClickEditRelation: () => undefined,
+        onClickDeleteRelation: () => undefined,
+        onClickRestoreRelation: () => undefined,
+        onClickHardDeleteRelation: () => undefined,
+        relationConfirmKind: null,
+        onCancelRelationConfirm: () => undefined,
+        onConfirmRelation: () => undefined,
+        workId: 'w1',
+        relationDialogTarget: null,
+        onRelationSaved: () => undefined,
+        onCloseRelationDialog: () => undefined,
     },
 };
 
@@ -82,7 +99,7 @@ export const LongName: Story = {
         name: '長い長い人物名のテスト・アレクサンドル・ド・ラ・ロシュフコー＝リアンクール',
         workTitle: '長い長い作品名のテスト：ある館で起きた連続殺人事件と、その真相に至るまでの記録',
         relations: [
-            { id: 'r1', characterId: 'c1', characterName: '長い長い人物名のテスト・アレクサンドル', targetCharacterId: 'c2', targetCharacterName: '佐藤 花子', relationName: '幼いころに生き別れた腹違いの兄' },
+            { id: 'r1', characterId: 'c1', characterName: '長い長い人物名のテスト・アレクサンドル', targetCharacterId: 'c2', targetCharacterName: '佐藤 花子', relationName: '幼いころに生き別れた腹違いの兄', isDeleted: false },
         ],
     },
 };
@@ -116,5 +133,26 @@ export const RestoreDialogOpen: Story = {
         isDeleted: true,
         relations: [],
         isRestoreDialogOpen: true,
+    },
+};
+
+// 関係のメニューを開いている
+export const RelationMenuOpen: Story = {
+    args: {
+        openedMenuRelationId: 'r1',
+    },
+};
+
+// 関係の削除の確認ダイアログを開いている
+export const RelationDeleteDialogOpen: Story = {
+    args: {
+        relationConfirmKind: 'delete',
+    },
+};
+
+// 関係を削除できなかった
+export const WithRelationError: Story = {
+    args: {
+        relationErrMessage: '人物関係が見つかりませんでした。',
     },
 };

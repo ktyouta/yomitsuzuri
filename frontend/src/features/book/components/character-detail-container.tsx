@@ -1,49 +1,26 @@
 import { Loading } from '@/components';
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { useCharacterDetail } from '../hooks/use-character-detail';
 import { CharacterDetail } from './character-detail';
 import { CharacterDetailEditContainer } from './character-detail-edit-container';
 
-type ModeType = 'view' | 'edit';
-
 /**
- * 人物詳細の閲覧・編集モードを切り替えて表示する（URL は変えない）
+ * 人物詳細の閲覧・編集モードを出し分けて表示する（URL は変えない）
  */
 function CharacterDetailContent() {
-    // 閲覧・編集モード
-    const [mode, setMode] = useState<ModeType>('view');
-    // 人物詳細に表示する値と、操作のイベントハンドラ
-    const props = useCharacterDetail();
-
-    /**
-     * 編集モードへ切り替える
-     */
-    function startEdit() {
-        setMode('edit');
-    }
-
-    /**
-     * 閲覧モードへ戻す（編集のキャンセル・保存の成功のどちらからも呼ばれる）
-     */
-    function returnToView() {
-        setMode('view');
-    }
+    // 人物詳細に表示する値と、操作のイベントハンドラ（閲覧・編集モード・関係の操作を含む）
+    const { mode, onReturnToView, ...props } = useCharacterDetail();
 
     if (mode === 'edit') {
         return (
             <CharacterDetailEditContainer
-                onCancel={returnToView}
-                onSaveSuccess={returnToView}
+                onCancel={onReturnToView}
+                onSaveSuccess={onReturnToView}
             />
         );
     }
 
-    return (
-        <CharacterDetail
-            {...props}
-            onStartEdit={startEdit}
-        />
-    );
+    return <CharacterDetail {...props} />;
 }
 
 /**

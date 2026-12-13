@@ -7,15 +7,36 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useDeleteCharacterMutation } from '../api/delete-character';
-import { useCharacter } from '../api/get-character';
+import { type CharacterRelationType, useCharacter } from '../api/get-character';
+import { charactersQueryOptions } from '../api/get-characters';
 import { gendersQueryOptions } from '../api/get-genders';
 import { useHardDeleteCharacterMutation } from '../api/hard-delete-character';
 import { characterKeys } from '../api/query-key';
 import { useRestoreCharacterMutation } from '../api/restore-character';
 import { EMPTY_VALUE } from '../constants/empty-value';
+import { type CharacterRelationViewType, useCharacterRelationActions } from './use-character-relation-actions';
+
+type ModeType = 'view' | 'edit';
 
 /**
- * 人物詳細の状態と操作（削除・復元・完全削除を含む）をまとめる
+ * 人物詳細の関係を、関係の行に表示する値にする
+ * @param relation 人物詳細の関係の1件
+ * @returns 関係の行に表示する値（人物詳細は削除済みの関係を返さないため、削除済みにはならない）
+ */
+function toRelationView(relation: CharacterRelationType): CharacterRelationViewType {
+    return {
+        id: relation.id,
+        characterId: relation.characterId,
+        characterName: relation.characterName,
+        targetCharacterId: relation.targetCharacterId,
+        targetCharacterName: relation.targetCharacterName,
+        relationName: relation.relationName,
+        isDeleted: false,
+    };
+}
+
+/**
+ * 人物詳細の状態と操作（閲覧・編集モードの切り替え、削除・復元・完全削除、関係の追加・編集・削除を含む）をまとめる
  * @returns 人物詳細に表示する値と、操作のイベントハンドラ
  */
 export function useCharacterDetail() {
@@ -28,6 +49,8 @@ export function useCharacterDetail() {
     // 画面遷移
     const { appGoBack } = useAppNavigation();
     const queryClient = useQueryClient();
+    // 閲覧・編集モード（URL は変えない）
+    const [mode, setMode] = useState<ModeType>('view');
     // エラーメッセージ
     const [errMessage, setErrMessage] = useState(``);
     // 削除確認ダイアログの開閉
@@ -42,6 +65,10 @@ export function useCharacterDetail() {
     const character = useCharacter(characterId).data.data;
     // 戻る先の人物タブのパス（戻る・削除の後・完全削除の後で使う）
     const workCharactersHref = paths.workCharacters.getHref(character.workId);
+    // 関係の追加・編集ダイアログの人物の候補の取得を、ダイアログを開く前に始める（開いたときに読み込み中の表示を出さないため）
+    usePrefetchQuery(charactersQueryOptions(character.workId));
+    // 関係の行の操作（関係が変わったら、表示している人物詳細を取り直す。関係タブの一覧は、開いたときに取り直される）
+    const relationActions = useCharacterRelationActions({ onChanged: refetchCharacter });
 
     // 削除リクエスト（削除した人物は人物タブに薄いカードで表示される。人物タブの一覧は開いたときに取り直される）
     const deleteMutation = useDeleteCharacterMutation({
@@ -146,7 +173,38 @@ export function useCharacterDetail() {
         hardDeleteMutation.mutate();
     }
 
+    /**
+     * 表示している人物詳細を取り直す（関係の保存・削除の成功時）
+     */
+    function refetchCharacter() {
+        queryClient.invalidateQueries({ queryKey: characterKeys.detail(character.id) });
+    }
+
+    /**
+     * 関係の追加ダイアログを、人物に表示中の人物を選んだ状態で開く
+     */
+    function clickAddRelation() {
+        relationActions.onClickAdd(character.id);
+    }
+
+    /**
+     * 編集モードへ切り替える
+     */
+    function startEdit() {
+        setMode('edit');
+    }
+
+    /**
+     * 閲覧モードへ戻す（編集のキャンセル・保存の成功のどちらからも呼ばれる）
+     */
+    function returnToView() {
+        setMode('view');
+    }
+
     return {
+        mode,
+        onStartEdit: startEdit,
+        onReturnToView: returnToView,
         name: character.name,
         workTitle: character.workTitle,
         updatedAt: getFormatDatetime(new Date(character.updatedAt), 'yyyy/MM/dd'),
@@ -157,7 +215,6 @@ export function useCharacterDetail() {
         occupation: character.occupation ?? EMPTY_VALUE,
         characteristic: character.characteristic ?? EMPTY_VALUE,
         memo: character.memo ?? EMPTY_VALUE,
-        relations: character.relations,
         errMessage,
         isLoading: deleteMutation.isPending || restoreMutation.isPending || hardDeleteMutation.isPending,
         onBack: goBack,
@@ -173,5 +230,23 @@ export function useCharacterDetail() {
         onClickHardDelete: clickHardDelete,
         onCancelHardDelete: hardDeleteDialog.off,
         onConfirmHardDelete: confirmHardDelete,
+        workId: character.workId,
+        relations: character.relations.map(toRelationView),
+        relationErrMessage: relationActions.errMessage,
+        isRelationLoading: relationActions.isLoading,
+        openedMenuRelationId: relationActions.openedMenuRelationId,
+        onOpenRelationMenu: relationActions.onOpenMenu,
+        onCloseRelationMenu: relationActions.onCloseMenu,
+        onClickAddRelation: clickAddRelation,
+        onClickEditRelation: relationActions.onClickEdit,
+        onClickDeleteRelation: relationActions.onClickDelete,
+        onClickRestoreRelation: relationActions.onClickRestore,
+        onClickHardDeleteRelation: relationActions.onClickHardDelete,
+        relationConfirmKind: relationActions.confirmKind,
+        onCancelRelationConfirm: relationActions.onCancelConfirm,
+        onConfirmRelation: relationActions.onConfirm,
+        relationDialogTarget: relationActions.dialogTarget,
+        onCloseRelationDialog: relationActions.onCloseDialog,
+        onRelationSaved: refetchCharacter,
     };
 }

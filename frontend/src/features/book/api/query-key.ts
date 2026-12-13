@@ -18,6 +18,11 @@ export const characterKeys = {
     detail: (characterId: string) => ['character', 'detail', characterId] as const,
 };
 
+// 作品の登場人物関係の一覧取得用のキー
+export const characterRelationKeys = {
+    list: (workId: string) => ['character-relation', 'list', workId] as const,
+};
+
 // 性別の一覧取得用のキー
 export const genderKeys = {
     all: ['genders'] as const,

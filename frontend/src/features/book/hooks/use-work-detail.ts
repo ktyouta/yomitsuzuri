@@ -13,8 +13,10 @@ import { bookKeys, workKeys } from '../api/query-key';
 // アイコンが論理削除されているときに表示する絵文字（書籍詳細と同じ）
 const DEFAULT_ICON = '📖';
 
+type ModeType = 'view' | 'edit';
+
 /**
- * 作品詳細の共通レイアウト（戻る・見出し・タブ・作品の削除）の状態と操作をまとめる
+ * 作品詳細の共通レイアウト（戻る・見出し・タブ・閲覧・編集モードの切り替え・作品の削除）の状態と操作をまとめる
  * @returns 共通レイアウトに表示する値と、操作のイベントハンドラ
  */
 export function useWorkDetail() {
@@ -27,6 +29,8 @@ export function useWorkDetail() {
     // 画面遷移
     const { appGoBack } = useAppNavigation();
     const queryClient = useQueryClient();
+    // 閲覧・編集モード（URL は変えないため、編集が終わると元のタブに戻る）
+    const [mode, setMode] = useState<ModeType>('view');
     // エラーメッセージ
     const [errMessage, setErrMessage] = useState(``);
     // 削除確認ダイアログの開閉
@@ -74,7 +78,24 @@ export function useWorkDetail() {
         deleteMutation.mutate({ updatedAt: work.updatedAt });
     }
 
+    /**
+     * 編集モードへ切り替える
+     */
+    function startEdit() {
+        setMode('edit');
+    }
+
+    /**
+     * 閲覧モードへ戻す（編集のキャンセル・保存の成功のどちらからも呼ばれる）
+     */
+    function returnToView() {
+        setMode('view');
+    }
+
     return {
+        mode,
+        onStartEdit: startEdit,
+        onReturnToView: returnToView,
         workId,
         title: work.title,
         icon: work.icon ?? DEFAULT_ICON,

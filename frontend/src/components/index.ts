@@ -2,6 +2,7 @@ export { Errors } from './pages/errors/errors';
 export { InitialLoading } from './pages/initial-loading/initial-loading';
 export { Loading } from './pages/loading/loading';
 export { NotFound } from './pages/notfound/not-found';
+export { ActionMenu, type ActionMenuItemType } from './ui/action-menu/action-menu';
 export { Badge } from './ui/badge/badge';
 export { Breadcrumb } from './ui/breadcrumb/breadcrumb';
 export { Button } from './ui/button/button';

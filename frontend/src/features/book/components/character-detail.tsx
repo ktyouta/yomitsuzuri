@@ -1,7 +1,10 @@
 import { Button, Dialog, ErrorAlert, LoadingOverlay } from '@/components';
 import { cn } from '@/utils/cn';
-import { HiArrowLeft, HiOutlineBriefcase, HiOutlineCake, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlineSparkles, HiOutlineTrash, HiOutlineUser } from 'react-icons/hi2';
-import { type CharacterRelationType } from '../api/get-character';
+import { HiArrowLeft, HiOutlineBriefcase, HiOutlineCake, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlinePlus, HiOutlineSparkles, HiOutlineTrash, HiOutlineUser } from 'react-icons/hi2';
+import { type CharacterRelationConfirmKindType, type CharacterRelationViewType } from '../hooks/use-character-relation-actions';
+import { type CharacterRelationDialogTargetType } from '../hooks/use-character-relation-dialog';
+import { CharacterRelationConfirmDialog } from './character-relation-confirm-dialog';
+import { CharacterRelationDialogContainer } from './character-relation-dialog-container';
 import { CharacterRelationRow } from './character-relation-row';
 import { InfoLabel } from './info-label';
 import { UpdatedDateBadge } from './updated-date-badge';
@@ -16,7 +19,24 @@ type PropsType = {
     occupation: string;
     characteristic: string;
     memo: string;
-    relations: CharacterRelationType[];
+    relations: CharacterRelationViewType[];
+    relationErrMessage: string;
+    isRelationLoading: boolean;
+    openedMenuRelationId: string | null;
+    onOpenRelationMenu: (relationId: string) => void;
+    onCloseRelationMenu: () => void;
+    onClickAddRelation: () => void;
+    onClickEditRelation: (relation: CharacterRelationViewType) => void;
+    onClickDeleteRelation: (relationId: string) => void;
+    onClickRestoreRelation: (relationId: string) => void;
+    onClickHardDeleteRelation: (relationId: string) => void;
+    relationConfirmKind: CharacterRelationConfirmKindType | null;
+    onCancelRelationConfirm: () => void;
+    onConfirmRelation: () => void;
+    workId: string;
+    relationDialogTarget: CharacterRelationDialogTargetType | null;
+    onRelationSaved: () => void;
+    onCloseRelationDialog: () => void;
     errMessage: string;
     isLoading: boolean;
     onBack: () => void;
@@ -35,6 +55,8 @@ type PropsType = {
     onConfirmHardDelete: () => void;
 };
 
+// 関係の追加ボタンの見た目（作品詳細の人物の追加と同じ）
+const ADD_BUTTON_CLASS = "h-auto shrink-0 gap-1 rounded-full border-tint bg-tint px-2.5 py-1 text-[13px] text-accent enabled:hover:bg-tint enabled:hover:brightness-95 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-[15px]";
 // 編集ボタンの大きさ（作品詳細と同じ）
 const EDIT_BUTTON_CLASS = "h-10 shrink-0 px-6 sm:h-12 sm:px-8";
 // 削除済みの人物の操作のエリアの枠（640px 未満は説明の下にボタンを置く）
@@ -61,7 +83,7 @@ export function CharacterDetail(props: PropsType) {
 
     return (
         <div className="flex flex-1 flex-col">
-            {props.isLoading && <LoadingOverlay />}
+            {(props.isLoading || props.isRelationLoading) && <LoadingOverlay />}
             {/* 作品へ戻る（640px 未満は矢印だけにする。768px 未満は、編集ボタンも同じ行の右に置く） */}
             <div className="flex w-full items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
                 <button
@@ -162,11 +184,32 @@ export function CharacterDetail(props: PropsType) {
                     {/* 関係（削除済みの人物の関係は取得されず常に空のため、セクションを出さない） */}
                     {!props.isDeleted && (
                         <section>
-                            <h2 className="mb-4 text-lg font-semibold text-ink">関係</h2>
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <h2 className="text-lg font-semibold text-ink">関係</h2>
+                                <Button variant="secondary" onClick={props.onClickAddRelation} className={ADD_BUTTON_CLASS}>
+                                    <HiOutlinePlus strokeWidth={2.5} className="size-3.5 sm:size-4" aria-hidden="true" />
+                                    関係を追加
+                                </Button>
+                            </div>
+                            {props.relationErrMessage && (
+                                <ErrorAlert className="mb-4">
+                                    <p>{props.relationErrMessage}</p>
+                                </ErrorAlert>
+                            )}
                             {props.relations.length > 0 ? (
                                 <ul className={cn(CARD_CLASS, "divide-y divide-line")}>
                                     {props.relations.map((relation) => (
-                                        <CharacterRelationRow key={relation.id} relation={relation} />
+                                        <CharacterRelationRow
+                                            key={relation.id}
+                                            relation={relation}
+                                            isMenuOpen={props.openedMenuRelationId === relation.id}
+                                            onOpenMenu={props.onOpenRelationMenu}
+                                            onCloseMenu={props.onCloseRelationMenu}
+                                            onEdit={props.onClickEditRelation}
+                                            onDelete={props.onClickDeleteRelation}
+                                            onRestore={props.onClickRestoreRelation}
+                                            onHardDelete={props.onClickHardDeleteRelation}
+                                        />
                                     ))}
                                 </ul>
                             ) : (
@@ -263,6 +306,20 @@ export function CharacterDetail(props: PropsType) {
                     </div>
                 </div>
             </Dialog>
+            <CharacterRelationConfirmDialog
+                kind={props.relationConfirmKind}
+                onCancel={props.onCancelRelationConfirm}
+                onConfirm={props.onConfirmRelation}
+            />
+            {/* 開いている間だけ表示する（開くたびにフォームの初期値とエラーを作り直すため） */}
+            {props.relationDialogTarget && (
+                <CharacterRelationDialogContainer
+                    workId={props.workId}
+                    target={props.relationDialogTarget}
+                    onSaved={props.onRelationSaved}
+                    onClose={props.onCloseRelationDialog}
+                />
+            )}
         </div>
     );
 }
