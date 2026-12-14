@@ -28,6 +28,7 @@ import { getListIcon } from "../get-list-icon";
 import { getListReadingStatus } from "../get-list-reading-status";
 import { getListTag } from "../get-list-tag";
 import { getListWord } from "../get-list-word";
+import { getWord } from "../get-word";
 import { getWork } from "../get-work";
 import { hardDeleteBook } from "../hard-delete-book";
 import { hardDeleteCharacter } from "../hard-delete-character";
@@ -84,6 +85,7 @@ const book = new Hono<AppEnv>()
     .route("/", updateEventOrder)
     .route("/", restoreEvent)
     .route("/", hardDeleteEvent)
+    .route("/", getWord)
     .route("/", createWord)
     .route("/", updateWord)
     .route("/", deleteWord)

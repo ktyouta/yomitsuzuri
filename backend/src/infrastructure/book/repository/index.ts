@@ -19,6 +19,7 @@ export * from "./get-book";
 export * from "./get-character";
 export * from "./get-deleted-book";
 export * from "./get-event";
+export * from "./get-word";
 export * from "./get-list-book";
 export * from "./get-list-character";
 export * from "./get-list-character-relation";

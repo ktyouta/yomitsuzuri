@@ -25,7 +25,7 @@ export interface IGetListWordRepository {
   findWork(userId: UserId, workId: WorkId): Promise<{ id: string } | null>;
 
   /**
-   * 作品の気になるワード一覧をページの昇順（ページ未入力は末尾、同じページ内は ID の昇順）で取得
+   * 作品の気になるワード一覧を、削除されていないもの・削除済みの順に、それぞれページの昇順（ページ未入力は末尾、同じページ内は ID の昇順）で取得
    * @param userId 書籍を所有するユーザーID
    * @param workId 気になるワードが属する作品ID
    * @returns 論理削除済みを含む気になるワード一覧（作品が取得対象外の場合は空配列）

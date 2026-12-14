@@ -36,8 +36,9 @@ export class GetListWordRepository implements IGetListWordRepository {
       .innerJoin(workTransaction, eq(wordTransaction.workId, workTransaction.id))
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
       .where(this.buildWorkCondition(userId, workId))
-      // SQLite の昇順では null が先頭になるため、ページ未入力を末尾にするよう nulls last を指定する。同じページ内の順序を固定するため id を第2キーにする
-      .orderBy(sql`${wordTransaction.page} asc nulls last`, asc(wordTransaction.id));
+      // 削除済みの気になるワードを一覧の末尾に表示するため、削除フラグを第1キーにする。
+      // SQLite の昇順では null が先頭になるため、ページ未入力を末尾にするよう nulls last を指定する。同じページ内の順序を固定するため id を最後のキーにする
+      .orderBy(asc(wordTransaction.deleteFlg), sql`${wordTransaction.page} asc nulls last`, asc(wordTransaction.id));
   }
 
   /**
