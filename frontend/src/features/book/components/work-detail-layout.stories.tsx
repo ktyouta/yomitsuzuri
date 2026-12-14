@@ -32,6 +32,14 @@ const meta: Meta<typeof WorkDetailLayout> = {
         onClickDelete: () => undefined,
         onCancelDelete: () => undefined,
         onConfirmDelete: () => undefined,
+        isRestoreDialogOpen: false,
+        onClickRestore: () => undefined,
+        onCancelRestore: () => undefined,
+        onConfirmRestore: () => undefined,
+        isHardDeleteDialogOpen: false,
+        onClickHardDelete: () => undefined,
+        onCancelHardDelete: () => undefined,
+        onConfirmHardDelete: () => undefined,
         children: <WorkOverview memo={'犯人は2章の時点で登場している気がする…\n橋が落ちた時刻を確認する。'} />,
     },
 };
@@ -57,10 +65,34 @@ export const LongTitle: Story = {
     },
 };
 
-// 削除済みの作品（タブを出さず、概要だけを表示する）
+// 削除済みの作品（タブを出さず、概要と、画面下部の復元・完全削除を表示する）
 export const Deleted: Story = {
     args: {
         isDeleted: true,
+    },
+};
+
+// 削除済みの作品の復元の確認ダイアログを開いている
+export const RestoreDialogOpen: Story = {
+    args: {
+        isDeleted: true,
+        isRestoreDialogOpen: true,
+    },
+};
+
+// 削除済みの作品の完全削除の確認ダイアログを開いている
+export const HardDeleteDialogOpen: Story = {
+    args: {
+        isDeleted: true,
+        isHardDeleteDialogOpen: true,
+    },
+};
+
+// 復元に失敗した（画面の表示後に作品が更新された）
+export const RestoreError: Story = {
+    args: {
+        isDeleted: true,
+        errMessage: '作品が他の画面で更新されています。最新の情報を読み込み直してください。',
     },
 };
 

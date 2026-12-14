@@ -191,7 +191,7 @@ export function BookDetailView(props: PropsType) {
                     {/* 収録作品（削除済みの作品は末尾に薄く表示する） */}
                     <div>
                         {/* 見出しと作品の追加（作品が多くてもスクロールせずに押せるよう、見出しの右に置く） */}
-                        <div className="mb-4 flex items-center justify-between gap-3">
+                        <div className="mb-5 flex items-center justify-between gap-3">
                             <h2 className="text-lg font-semibold text-ink">収録作品</h2>
                             <Button
                                 variant="secondary"

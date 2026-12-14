@@ -20,6 +20,14 @@ type PropsType = {
     onClickDelete: () => void;
     onCancelDelete: () => void;
     onConfirmDelete: () => void;
+    isRestoreDialogOpen: boolean;
+    onClickRestore: () => void;
+    onCancelRestore: () => void;
+    onConfirmRestore: () => void;
+    isHardDeleteDialogOpen: boolean;
+    onClickHardDelete: () => void;
+    onCancelHardDelete: () => void;
+    onConfirmHardDelete: () => void;
     // 選択中のタブの内容
     children: ReactNode;
 };
@@ -32,10 +40,15 @@ const ROUND_BUTTON_CLASS = "shrink-0 rounded-full p-[9px] hover:brightness-95 sm
 const ROUND_ICON_CLASS = "size-[22px] sm:size-[26px]";
 // ダイアログの中のボタンの大きさ（書籍詳細と同じ）
 const DIALOG_BUTTON_CLASS = "h-10 px-5 sm:px-6";
+// 削除済みの作品の操作のエリアの枠（640px 未満は説明の下にボタンを置く）
+const ACTION_AREA_CLASS = "flex flex-col gap-4 rounded-lg border-2 p-5 sm:flex-row sm:items-center sm:justify-between";
+// 削除済みの作品の操作のエリアのボタンの大きさ
+const ACTION_BUTTON_CLASS = "shrink-0 px-8";
 
 /**
  * 作品詳細の共通レイアウト（書籍へ戻る・見出し・更新日・削除ボタン・編集ボタン・タブと、選択中のタブの内容）
  * 削除ボタン・編集ボタンは作品そのものを操作するもので、どのタブを開いていても同じため、見出しに置く
+ * 削除済みの作品は、画面下部に復元・完全削除を置く
  */
 export function WorkDetailLayout(props: PropsType) {
 
@@ -119,10 +132,59 @@ export function WorkDetailLayout(props: PropsType) {
                     </div>
                 )}
 
-                <div className="mt-6 flex flex-1 flex-col sm:mt-8">
+                <div className={cn("mt-6 flex flex-1 flex-col sm:mt-8", props.isDeleted && "gap-[2.3rem] md:gap-[2.8rem]")}>
                     {props.children}
+
+                    {/* 削除済みの作品の操作（戻せない完全削除を、戻せる削除と見分けられるよう、見出しの操作とは分けて説明付きで置く） */}
+                    {props.isDeleted && (
+                        <div className="mt-auto flex flex-col gap-4 border-t border-line pt-6">
+                            <div className={cn(ACTION_AREA_CLASS, "border-accent/30 bg-accent/5")}>
+                                <div>
+                                    <p className="text-base font-semibold text-accent">作品の復元</p>
+                                    <p className="mt-1 text-base text-ink-sub">
+                                        この作品を復元します。登場人物などの記録も、あわせて復元されます。復元後は、作品を編集できます。
+                                    </p>
+                                </div>
+                                <Button variant="primary" onClick={props.onClickRestore} className={ACTION_BUTTON_CLASS}>
+                                    復元
+                                </Button>
+                            </div>
+                            <div className={cn(ACTION_AREA_CLASS, "border-danger-border bg-danger-bg")}>
+                                <div>
+                                    <p className="text-base font-semibold text-danger">作品の完全削除</p>
+                                    <p className="mt-1 text-base text-ink-sub">
+                                        この作品を完全に削除します。登場人物などの記録も、あわせて削除されます。削除後は元に戻せません。
+                                    </p>
+                                </div>
+                                <Button variant="danger" onClick={props.onClickHardDelete} className={ACTION_BUTTON_CLASS}>
+                                    完全に削除
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
+            <Dialog
+                isOpen={props.isRestoreDialogOpen}
+                onClose={props.onCancelRestore}
+                title="作品の復元"
+                size="small"
+            >
+                <div className="flex flex-col gap-6">
+                    <p className="text-base text-ink">
+                        この作品を復元しますか？<br />
+                        登場人物などの記録も、あわせて復元されます。
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button variant="secondary" onClick={props.onCancelRestore} className={DIALOG_BUTTON_CLASS}>
+                            キャンセル
+                        </Button>
+                        <Button variant="primary" onClick={props.onConfirmRestore} className={DIALOG_BUTTON_CLASS}>
+                            復元
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
             <Dialog
                 isOpen={props.isDeleteDialogOpen}
                 onClose={props.onCancelDelete}
@@ -140,6 +202,28 @@ export function WorkDetailLayout(props: PropsType) {
                         </Button>
                         <Button variant="danger" onClick={props.onConfirmDelete} className={DIALOG_BUTTON_CLASS}>
                             削除
+                        </Button>
+                    </div>
+                </div>
+            </Dialog>
+            <Dialog
+                isOpen={props.isHardDeleteDialogOpen}
+                onClose={props.onCancelHardDelete}
+                title="作品の完全削除"
+                size="small"
+            >
+                <div className="flex flex-col gap-6">
+                    <p className="text-base text-ink">
+                        この作品を完全に削除しますか？<br />
+                        登場人物などの記録も、あわせて削除されます。<br />
+                        完全に削除すると、元に戻せません。
+                    </p>
+                    <div className="flex justify-end gap-3">
+                        <Button variant="secondary" onClick={props.onCancelHardDelete} className={DIALOG_BUTTON_CLASS}>
+                            キャンセル
+                        </Button>
+                        <Button variant="danger" onClick={props.onConfirmHardDelete} className={DIALOG_BUTTON_CLASS}>
+                            完全に削除
                         </Button>
                     </div>
                 </div>
