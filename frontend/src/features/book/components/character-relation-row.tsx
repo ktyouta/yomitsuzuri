@@ -33,8 +33,8 @@ export function CharacterRelationRow(props: PropsType) {
         ];
 
     return (
-        <li className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-5">
-            <p className={cn("min-w-0 break-words py-1 text-base text-ink-sub sm:text-[17px]", relation.isDeleted && "opacity-50")}>
+        <li className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-1 lg:py-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-5">
+            <p className={cn("min-w-0 break-words py-1 text-sm text-ink-sub sm:text-[17px]", relation.isDeleted && "opacity-50")}>
                 <span className="font-semibold text-ink">{relation.characterName}</span>
                 {' は '}
                 <span className="font-semibold text-ink">{relation.targetCharacterName}</span>

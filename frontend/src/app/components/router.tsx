@@ -4,11 +4,13 @@ import { BookDetailContainer } from '@/features/book/components/book-detail-cont
 import { BookListContainer } from '@/features/book/components/book-list-container';
 import { CharacterDetailContainer } from '@/features/book/components/character-detail-container';
 import { CreateCharacterContainer } from '@/features/book/components/create-character-container';
+import { CreateWordContainer } from '@/features/book/components/create-word-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
 import { WorkCharactersContainer } from '@/features/book/components/work-characters-container';
 import { WorkRelationsContainer } from '@/features/book/components/work-relations-container';
 import { WorkDetailLayoutContainer } from '@/features/book/components/work-detail-layout-container';
 import { WorkOverviewContainer } from '@/features/book/components/work-overview-container';
+import { WorkWordsContainer } from '@/features/book/components/work-words-container';
 import { CreateBookContainer } from '@/features/create-book/components/create-book-container';
 import { LoginContainer } from '@/features/login/components/login-container';
 import { SignupContainer } from '@/features/signup/components/signup-container';
@@ -100,6 +102,12 @@ const routerList = [
                                     <WorkRelationsContainer />
                                 )
                             },
+                            {
+                                path: paths.workWords.path,
+                                element: (
+                                    <WorkWordsContainer />
+                                )
+                            },
                         ]
                     },
                     {
@@ -114,6 +122,13 @@ const routerList = [
                         path: paths.characterDetail.path,
                         element: (
                             <CharacterDetailContainer />
+                        )
+                    },
+                    {
+                        // ワードの追加（タブを出さないため、作品詳細の共通レイアウトの外に置く）
+                        path: paths.wordCreate.path,
+                        element: (
+                            <CreateWordContainer />
                         )
                     },
                 ]

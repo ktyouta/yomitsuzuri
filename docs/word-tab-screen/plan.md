@@ -1,106 +1,102 @@
-# 作品詳細の気になるワードタブ
+# 作品詳細のワードタブ（一覧・追加）
 
 ## 概要
 
-作品詳細のワードタブ（`/works/:workId/words`）に、気になるワードの一覧・追加・編集・削除・復元・完全削除を作る。あわせて、編集ダイアログでメモを扱うため、気になるワードの1件取得 API（`GET /api/v1/words/:wordId`）を新設する。
+作品詳細のワードタブ（`/works/:workId/words`）に、気になるワードの一覧と追加を作る。ワードのカードを押すとワード詳細（`/words/:wordId`）へ移る。ワード詳細は `docs/word-detail-screen/plan.md` で段階を分けて作る。
 
-ワードの API（一覧・登録・更新・削除・復元・完全削除）は実装済み（`docs/word-list`・`word-create`・`word-update`・`word-delete`・`delete-restore` の各 plan.md）。削除・復元の方針は `docs/delete-restore/plan.md` を参照。
+人物タブ（`docs/character-tab-screen/plan.md`）と同じ形にする。タブの構成は `docs/work-detail-screen/plan.md`、削除・復元の方針は `docs/delete-restore/plan.md` を参照。ワードの API は `docs/word-list`・`word-create`・`word-update`・`word-delete` の各 plan.md を参照。
 
 ## 決定事項
 
 ### ユーザー決定事項
 
-- U1: 一覧 API はメモを返さない（一覧に表示しないため。既存の word-list の決定を維持）。編集ダイアログのメモは、1件取得 API を新設して、ダイアログを開くときに取得する（2026-12-14。Claude が示した案A（一覧にメモを返して表示）・案A'（返すが表示しない）・案B（1件取得 API）から、ユーザーが案B を選択）
+- U1: 一覧 API はメモを返さない（一覧に表示しないため。既存の word-list の決定を維持）（2026-12-14。Claude が示した案A（一覧にメモを返して表示）・案A'（返すが表示しない）・案B（1件取得 API）から、ユーザーが案B を選択）
   - 見送った案: 一覧にメモを表示する（情報量が増えすぎる）、一覧でメモを返すが表示しない（表示しないものを返す意味がない）
 - U2: テストは書くが実行しない（2026-12-14。ユーザー指示）
-- U3: ワードのカードを押すと、人物と同じくワード詳細ページへ移るイメージ（2026-12-14。ユーザーの想定。戻るリンクに作品名を出すため、1件取得 API で作品名を返す）
-  - これに伴い、1件取得 API を人物詳細の取得 API と同じ形に直した（2026-12-14。ユーザーの「バックエンドを直して（作品名を返す）」の指示による）。返却項目は `{ id, workId, workTitle, text, memo, page, updatedAt, deleteFlg }`。削除済みのワードも `deleteFlg` 付きで返し、ワードが削除済みであることでは 404 にしない（削除済みの詳細画面から復元・完全削除するため）
-  - 作品名以外の変更（updatedAt・deleteFlg・削除済みを返す）は、Claude が詳細ページ案の一部として提案したもので、ユーザーの個別の承認は未確認
-  - P1 の返却項目・404 条件・「削除済みは返さない」は、この変更で置き換えた
-- 未決定（再設計が必要）: 画面構成。ワード詳細ページ（`/words/:wordId`。人物詳細と同じ形）・追加画面（`/works/:workId/word-create`）を作る案を Claude が提案中。採用する場合、P3（⋯メニュー）・P4（追加・編集ダイアログ）・P8・P9 は取り下げる
+- U3: ワードのカードを押すと、人物と同じくワード詳細ページへ移る（2026-12-14。ユーザーの想定。その後、詳細ページと追加画面を作る案を Claude が提案し、ユーザーが「了解」と承認）
+  - 戻るリンクに作品名を出すため、詳細取得 API で作品名を返す（ユーザーの「バックエンドを直して（作品名を返す）」の指示による。実装済み・コミット済み）
+  - 見送った案: 関係タブと同じく行末の `⋯` メニュー＋追加・編集ダイアログにする（メモを見られる場所が編集ダイアログだけになる。メモは最大 2000 文字で、ページの方が読みやすい）
+  - 破綻ケース: ワードを次々と登録・確認する使い方が主になった場合、1件ごとにページを往復するのが負担になる
 
-### Claudeの提案をユーザーが承認したもの（2026-12-14。設計確認で「よい」とまとめて承認）
+### 実装済み（バックエンド。2026-12-14 にコミット済み）
 
-- P1: 1件取得 API `GET /api/v1/words/:wordId`
-  - URL は定義済みの定数 `WORDS_ID`（更新・削除と同じリソース）
-  - 返却項目は `{ id, workId, text, memo, page }`
-  - 404 の条件は更新 API と同じ（ワードが存在しない・他ユーザーの書籍のワード・ワード、作品または書籍が論理削除済み）。文言も同じ「気になるワードが見つかりませんでした。」
-  - 削除済みのワードは返さない（編集にだけ使い、削除済みは編集できないため）
-- P2: 一覧の並びの先頭に `deleteFlg` の昇順を足し、削除済みを末尾にする（delete-restore U12。人物・関係の一覧と同じ）
-- P3: 画面は関係タブ（`docs/character-relation-screen/plan.md`）と同じ形にする
-  - 一覧の上の右に［＋ワードを追加］。行は「ワード・p.42（ページが未入力なら出さない）」と行末の `⋯` メニュー
-  - メニューは、削除されていないワードが［編集］［削除］、削除済みが［復元］［完全に削除］。削除済みは末尾に薄く表示し「削除済み」の札を付ける
-  - `work-detail-screen/plan.md` の仮の画面イメージにあった［編集］［削除］の常時表示は、`⋯` メニューに置き換える
-  - 0件のときは「まだワードが登録されていません。」
-- P4: 追加・編集は同じダイアログ（ワード・ページ・メモの3項目）
-  - 編集ダイアログは、開いている間だけ Container をマウントして1件取得し、専用の Suspense で包む（取得中は読み込み中を表示する）
-  - 画面での検証: ワードが空・100 文字を超える、メモが 2000 文字を超える、ページが1未満の整数でない場合は止める（上限は `constants/word-field-limit.ts`）
-  - API のエラー（409 の重複・422 の項目エラー）は、ダイアログの中に表示する。保存中は保存ボタンを押せなくする
-- P5: 削除・復元・完全削除は確認ダイアログを出してから実行する（文言は関係と同じ形：「このワードを削除しますか？」など）。失敗したときは一覧の上にメッセージを出す。成功したら一覧を取り直す
-- P6: 確認ダイアログの共通部品化は今回の範囲外とする（作品・人物・関係に続く4つ目の重複になる。原則に沿わない妥協案・技術的負債として残し、別の作業として提案する）
-- P7: 一覧の取得が 404 のときは `NotFoundError` を投げる（人物タブ・関係タブと同じ）
-- P8: 編集の保存に成功したら、そのワードの1件取得のキャッシュを消す（取り直しでは足りない。キャッシュがあると、開き直したときに保存前の値がフォームの初期値になるため。人物詳細の前例と同じ）
-- P9: 編集ダイアログの1件取得は Suspense を使わない通常の取得にし、取得中はダイアログの中に読み込み中を、404 などの失敗はダイアログの中にメッセージを表示する（Suspense の前例のままだと、別のタブで削除済みだった場合などに、画面全体が NotFound になるため）
+- 一覧の並びの先頭に `deleteFlg` の昇順を足し、削除済みを末尾にした（delete-restore U12。人物・関係の一覧と同じ。Claude の提案をユーザーが設計確認で承認）
+- 詳細取得 API `GET /api/v1/words/:wordId` を新設した。返却項目は `{ id, workId, workTitle, text, memo, page, updatedAt, deleteFlg }`
+  - 削除済みのワードも `deleteFlg` 付きで返す。404 は、ワードが存在しない・他ユーザーの書籍のワード・作品または書籍が論理削除済みの場合（「気になるワードが見つかりませんでした。」）
+  - 作品名以外（updatedAt・deleteFlg・削除済みを返す）は、Claude が詳細ページ案の一部として入れたもので、ユーザーの個別の承認は未確認
+  - 契約は本書末尾の「クラス仕様（契約）」
+
+### Claudeの提案をユーザーが承認したもの（2026-12-14。設計確認で「お願い」とまとめて承認）
+
+- P1: カードは人物のカードと同じ形にする
+  - 1行目にワード、2行目にアイコン＋「ページ：」＋値（ページが未入力なら2行目を省く）。メモ・更新日時は出さない（一覧 API が返さない）
+  - アイコンと項目名は薄い色、値は濃い色。文字の大きさは人物のカードと同じ
+  - 削除されていないカードは右端に右矢印、削除済みは薄く表示して「削除済み」の札を付ける。どちらも押すとワード詳細へ移る
+- P2: 0件のときは「まだワードが登録されていません。」と表示する（人物タブと同じ形）。［＋ワードを追加］は上部に残す
+- P3: ワードタブは専用の Suspense を持つ。一覧の取得が 404 のときは `NotFoundError` を投げる（人物タブの P5・U6 と同じ）
+- P4: 追加は別ページ `/works/:workId/word-create` にする（人物の追加画面と同じ構成）
+  - 見出しは「ワードを追加」、その下に「『{作品名}』にワードを追加」
+  - 項目はワード（必須）・ページ・メモ。ボタンは［クリア］［追加］
+  - 追加・戻る操作の後はワードタブに戻る。削除済みの作品で開いた場合は NotFound にする（人物の追加の U5 と同じ）
+  - 画面での検証: ワードが空・100 文字を超える、メモが 2000 文字を超える、ページが1以上の整数でない場合は止める（上限は `constants/word-field-limit.ts`。値オブジェクトの上限と同じ値）
+  - API のエラー（409 の重複・422 の項目エラー）は画面の上部にまとめて表示し、項目の下には画面の検証エラーを出す（人物の追加と同じ）
+  - ページには上限がない（バックエンドも上限を検証しない。word-create P5）。大きすぎる数を止めるかは範囲外とした
+- P5: 追加に成功したら、ワードの一覧を取り直す
+- P6: 一覧・追加に加え、ワード詳細へのパス（`/words/:wordId`）も今回 `paths.ts` に足す。ワード詳細のルートを登録するまでは、カードを押すと NotFound になる（人物タブの P2 と同じ扱い）
+
+### 取り下げたもの（2026-12-14。ワード詳細ページを作ることにしたため）
+
+- 関係タブと同じ形の画面（行末の `⋯` メニュー・追加・編集ダイアログ・確認ダイアログ）、ダイアログでの取得の扱い、確認ダイアログの共通化を範囲外とする判断。削除・復元・完全削除は、人物と同じくワード詳細に置く（`docs/word-detail-screen/plan.md`）
 
 ## タスク
 
-### バックエンド
-
-| # | タスク | ファイル | 前提 |
-|---|--------|----------|------|
-| 1 | [ ] 一覧の並びの先頭に `deleteFlg` の昇順を足す（interface の JSDoc も直す） | `backend/src/infrastructure/book/repository/get-list-word/get-list-word.repository.ts`・`backend/src/domain/book/repository/get-list-word/get-list-word.repository.interface.ts` | ― |
-| 2 | [ ] Repository interface `IGetWordRepository` | `backend/src/domain/book/repository/get-word/`（`get-word.repository.interface.ts`・`index.ts`）・`domain/book/repository/index.ts` | ― |
-| 3 | [ ] DTO `GetWordResultDto` + テスト | `backend/src/application/book/dto/get-word-result/`（`get-word-result.dto.ts`・`.test.ts`・`index.ts`）・`dto/index.ts` | ― |
-| 4 | [ ] Usecase `GetWordUsecase` の契約テスト（実装前） | `backend/src/application/book/usecase/get-word/get-word.usecase.test.ts` | #2, #3 |
-| 5 | [ ] Usecase `GetWordUsecase` 実装 | `backend/src/application/book/usecase/get-word/`（`get-word.usecase.ts`・`index.ts`）・`usecase/index.ts` | #4 |
-| 6 | [ ] Repository 実装 `GetWordRepository` | `backend/src/infrastructure/book/repository/get-word/`（`get-word.repository.ts`・`index.ts`）・`repository/index.ts` | #2 |
-| 7 | [ ] Controller `getWord`（`WORDS_ID` の GET）と集約ルーターへの登録 | `backend/src/presentation/book/controller/get-word/`（`get-word.controller.ts`・`index.ts`）・`controller/index.ts`・`controller/book/book.controller.ts` | #5, #6 |
-
-### フロントエンド
-
-| # | タスク | ファイル | 前提 |
-|---|--------|----------|------|
-| 8 | [ ] ワードの API（一覧・1件・登録・更新・削除・復元・完全削除）とクエリキー（`wordKeys`: list・detail） | `frontend/src/features/book/api/`（`get-words.ts`・`get-word.ts`・`create-word.ts`・`update-word.ts`・`delete-word.ts`・`restore-word.ts`・`hard-delete-word.ts`・`query-key.ts`） | #7 |
-| 9 | [ ] 項目の上限・フォームの型・zod・送信値への変換 + テスト | `frontend/src/features/book/constants/word-field-limit.ts`・`frontend/src/features/book/types/word-request-type.ts`・`.test.ts` | #8 |
-| 10 | [ ] hook（追加・編集ダイアログ、ワードタブ） | `frontend/src/features/book/hooks/`（`use-word-dialog.ts`・`use-word-dialog.form.ts`・`use-work-words.ts`） | #8, #9 |
-| 11 | [ ] 部品（ワードの行・追加・編集ダイアログとその Container・確認ダイアログ）+ stories | `frontend/src/features/book/components/`（`word-row.tsx`・`word-dialog.tsx`・`word-dialog-container.tsx`・`word-dialog.stories.tsx`・`word-confirm-dialog.tsx`） | #10 |
-| 12 | [ ] ワードタブ（一覧・操作）・Container + stories | `frontend/src/features/book/components/`（`work-words.tsx`・`work-words-container.tsx`・`work-words.stories.tsx`） | #10, #11 |
-| 13 | [ ] ルートの登録（作品詳細の子） | `frontend/src/app/components/router.tsx` | #12 |
-| 14 | [ ] 型チェック・ESLint | ― | #1〜#13 |
-| 15 | [ ] コミット（ユーザーが行う） | ― | #14 |
+| # | タスク | ファイル | 依存 |
+|---|---|---|---|
+| 1 | [x] 一覧の並びの先頭に `deleteFlg` の昇順を足す（interface のコメントも直す） | `backend/src/infrastructure/book/repository/get-list-word/`・`backend/src/domain/book/repository/get-list-word/` | ― |
+| 2 | [x?] 詳細取得 API（interface・DTO・Usecase・Repository・Controller・ルーターへの登録）+ DTO・Usecase のテスト（テストは実行しない） | `backend/src/{domain,application,infrastructure,presentation}/book/**/get-word*` | ― |
+| 3 | [x?] パスの追加（ワードの追加・ワード詳細） | `frontend/src/config/paths.ts` | ― |
+| 4 | [x?] 一覧・追加の API とクエリキー（`wordKeys`） | `features/book/api/`（`get-words.ts`・`create-word.ts`・`query-key.ts`） | #1 |
+| 5 | [x?] 値の上限・追加フォームの値の型・zod・送信値への変換 + テスト（テストは実行しない） | `features/book/constants/word-field-limit.ts`・`features/book/types/create-word-request-type.ts`・`.test.ts` | #4 |
+| 6 | [x?] ワードタブ・追加画面の hook | `features/book/hooks/`（`use-work-words.ts`・`use-create-word.ts`・`use-create-word.form.ts`） | #3, #4, #5 |
+| 7 | [x?] ワードタブ（一覧・カード）・追加画面・Container + stories | `features/book/components/`（`work-words*`・`work-word-card.tsx`・`create-word*`） | #6 |
+| 8 | [x?] ルートの登録（ワードタブは作品詳細の子、追加画面はトップレベル） | `frontend/src/app/components/router.tsx` | #7 |
+| 9 | [x] 型チェック・ESLint | ― | #1〜#8 |
+| 10 | [ ] コミット | ― | #9 |
 
 ## 画面イメージ
 
-### ワードタブ
+### ワードタブ `/works/:workId/words`
 
 ```
-                                          [＋ワードを追加]
-┌──────────────────────────────────────────────────┐
-│ 赤い封筒                     p.42             [⋯] │
-│ 時計が遅れていた             p.88             [⋯] │ ─→ 編集／削除
-│ 黒い手袋                                      [⋯] │  （ページ未入力）
-│ 古い鍵  （削除済み・薄く）                    [⋯] │ ─→ 復元／完全に削除
-└──────────────────────────────────────────────────┘
+│                                         [＋ワードを追加]   │
+│ ┌──────────────────┐ ┌──────────────────┐               │
+│ │ 赤い封筒        > │ │ 時計が遅れていた > │               │
+│ │ 📖 ページ：42     │ │ 📖 ページ：88     │               │
+│ └──────────────────┘ └──────────────────┘               │
+│ ┌──────────────────┐ ┌──────────────────┐               │
+│ │ 黒い手袋        > │ │ 古い鍵   削除済み │ ← 薄く・末尾   │
+│ └──────────────────┘ └──────────────────┘               │
+│   （ページ未入力は2行目なし）                              │
 ```
 
-### 追加・編集ダイアログ
+### ワードの追加 `/works/:workId/word-create`
 
 ```
-┌ ワードを編集 ───────────────────────────┐
-│ ワード  [赤い封筒                    ]  │
-│ ページ  [42    ]                        │
-│ メモ    [犯人の手がかり？           ]   │
-│         [                           ]   │
-│ ※ エラー（重複など）                     │
-│                    [キャンセル] [保存]  │
-└─────────────────────────────────────────┘
+│ ← ワード一覧に戻る                                         │
+│ ワードを追加                                               │
+│ 『夜の訪問者』にワードを追加                                │
+│                                                          │
+│ ワード *    ____________________                          │
+│ ページ      [      ]                                      │
+│ メモ        ┌──────────────┐                              │
+│                                       [クリア] [追加]      │
 ```
 
 ## 破綻ケース
 
-- 一覧にメモ（またはその一部）を表示したくなった場合: 一覧 API の返却項目にメモを足す必要がある（word-list の破綻ケースと同じ）
+- U3 の破綻ケースのほか
+- カードにメモ（の一部）を出したくなった場合: 一覧 API の返却項目にメモを足す必要がある（word-list の破綻ケースと同じ）
 - ワードが数百件になる場合: ページングや検索が必要になる
-- 出来事タブなど、同じ形のタブがさらに増える場合: 確認ダイアログ・行の操作の重複が増え、共通化が必要になる（P6）
 - 章や％など、ページ以外の位置を持つ場合・手動で並べ替える場合: ページの順では並べられない
 
 ## クラス仕様（契約）
