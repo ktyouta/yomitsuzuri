@@ -1,12 +1,15 @@
 import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { getFormatDatetime } from '@/utils/date-util';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useWord } from '../api/get-word';
 import { EMPTY_VALUE } from '../constants/empty-value';
 
+type ModeType = 'view' | 'edit';
+
 /**
- * ワード詳細の表示する値と操作をまとめる
+ * ワード詳細の状態と操作（閲覧・編集モードの切り替えを含む）をまとめる
  * @returns ワード詳細に表示する値と、操作のイベントハンドラ
  */
 export function useWordDetail() {
@@ -18,6 +21,8 @@ export function useWordDetail() {
 
     // 画面遷移
     const { appGoBack } = useAppNavigation();
+    // 閲覧・編集モード（URL は変えない）
+    const [mode, setMode] = useState<ModeType>('view');
     // 気になるワード詳細（取得中は呼び出し元で中断される）
     const word = useWord(wordId).data.data;
     const workWordsHref = paths.workWords.getHref(word.workId);
@@ -29,7 +34,24 @@ export function useWordDetail() {
         appGoBack(workWordsHref);
     }
 
+    /**
+     * 編集モードへ切り替える
+     */
+    function startEdit() {
+        setMode('edit');
+    }
+
+    /**
+     * 閲覧モードへ戻す（編集のキャンセル・保存の成功のどちらからも呼ばれる）
+     */
+    function returnToView() {
+        setMode('view');
+    }
+
     return {
+        mode,
+        onStartEdit: startEdit,
+        onReturnToView: returnToView,
         text: word.text,
         workTitle: word.workTitle,
         updatedAt: getFormatDatetime(new Date(word.updatedAt), 'yyyy/MM/dd'),

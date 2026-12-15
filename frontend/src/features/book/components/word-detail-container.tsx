@@ -2,13 +2,24 @@ import { Loading } from '@/components';
 import { Suspense } from 'react';
 import { useWordDetail } from '../hooks/use-word-detail';
 import { WordDetail } from './word-detail';
+import { WordDetailEditContainer } from './word-detail-edit-container';
 
 /**
- * ワード詳細の値を組み立てて表示する
+ * ワード詳細の閲覧・編集モードを出し分けて表示する（URL は変えない）
  */
 function WordDetailContent() {
-    // ワード詳細に表示する値と、操作のイベントハンドラ
-    const props = useWordDetail();
+    // ワード詳細に表示する値と、操作のイベントハンドラ（閲覧・編集モードを含む）
+    const { mode, onReturnToView, ...props } = useWordDetail();
+
+    if (mode === 'edit') {
+        return (
+            <WordDetailEditContainer
+                onCancel={onReturnToView}
+                onSaveSuccess={onReturnToView}
+            />
+        );
+    }
+
     return <WordDetail {...props} />;
 }
 

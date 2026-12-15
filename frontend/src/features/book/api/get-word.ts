@@ -1,9 +1,13 @@
 import { rpc } from '@/lib/rpc-client';
 import { NotFoundError } from '@/lib/errors';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import type { InferResponseType } from 'hono/client';
 import { wordKeys } from './query-key';
 
 const endpoint = rpc.api.v1.words[':wordId'].$get;
+
+// 気になるワード詳細
+export type WordDetailType = InferResponseType<typeof endpoint, 200>['data'];
 
 // 気になるワードが存在しない（他ユーザーの書籍のワード・削除済みの作品または書籍のワードを含む）ときのステータス
 const NOT_FOUND_STATUS = 404;

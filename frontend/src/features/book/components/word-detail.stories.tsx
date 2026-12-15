@@ -20,6 +20,7 @@ const meta: Meta<typeof WordDetail> = {
         page: '42',
         memo: '犯人の手がかり？\n2章の封筒と同じものかもしれない。',
         onBack: () => undefined,
+        onStartEdit: () => undefined,
     },
 };
 
