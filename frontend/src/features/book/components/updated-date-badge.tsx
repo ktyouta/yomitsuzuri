@@ -7,7 +7,7 @@ type PropsType = {
 };
 
 /**
- * 更新日の表示（書籍詳細・作品詳細の見出しで使う。テーマカラーに合わせた色にする）
+ * 更新日の表示（書籍詳細・作品詳細・ワード詳細の見出しで使う。テーマカラーに合わせた色にする）
  */
 export function UpdatedDateBadge(props: PropsType) {
     return (

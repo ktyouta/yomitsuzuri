@@ -6,6 +6,7 @@ import { CharacterDetailContainer } from '@/features/book/components/character-d
 import { CreateCharacterContainer } from '@/features/book/components/create-character-container';
 import { CreateWordContainer } from '@/features/book/components/create-word-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
+import { WordDetailContainer } from '@/features/book/components/word-detail-container';
 import { WorkCharactersContainer } from '@/features/book/components/work-characters-container';
 import { WorkRelationsContainer } from '@/features/book/components/work-relations-container';
 import { WorkDetailLayoutContainer } from '@/features/book/components/work-detail-layout-container';
@@ -129,6 +130,13 @@ const routerList = [
                         path: paths.wordCreate.path,
                         element: (
                             <CreateWordContainer />
+                        )
+                    },
+                    {
+                        // ワード詳細（タブの外の別ページ。戻るとワードタブに戻る）
+                        path: paths.wordDetail.path,
+                        element: (
+                            <WordDetailContainer />
                         )
                     },
                 ]
