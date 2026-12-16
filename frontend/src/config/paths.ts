@@ -65,6 +65,14 @@ export const paths = {
         path: '/characters/:characterId',
         getHref: (characterId: string) => `/characters/${encodeURIComponent(characterId)}`,
     },
+    eventCreate: {
+        path: '/works/:workId/event-create',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/event-create`,
+    },
+    eventDetail: {
+        path: '/events/:eventId',
+        getHref: (eventId: string) => `/events/${encodeURIComponent(eventId)}`,
+    },
     wordCreate: {
         path: '/works/:workId/word-create',
         getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/word-create`,
