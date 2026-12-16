@@ -6,8 +6,14 @@ import type { EventId } from "../../value-object";
  */
 export type EventDetail = {
   id: string;
+  // 出来事の詳細画面の URL に作品 ID が入らないため、作品へ戻る先を作るのに使う
+  workId: string;
+  // 出来事が属する作品の作品名（出来事詳細から作品へ戻るときの表示に使う）
+  workTitle: string;
   occurredTiming: string | null;
   content: string;
+  // 並び替え・削除・復元でも書き換わるため、内容の更新日時とは限らない
+  updatedAt: string;
   deleteFlg: boolean;
 };
 

@@ -26,7 +26,7 @@ version: 1.0.0
 前提となる事実：
 
 - D1 のマイグレーションはトランザクション内で実行されるため、drizzle-kit が生成する `PRAGMA foreign_keys=OFF` は効かない
-- そのため親テーブルを DROP すると、参照している子孫テーブルの行が ON DELETE CASCADE で全件削除される（同じ構成の別プロジェクトで 2026-10-18 にローカルで発生）
+- そのため親テーブルを DROP すると、参照している子孫テーブルの行が ON DELETE CASCADE で全件削除される（同じ構成の別プロジェクトでローカルで発生）
 - yomitsuzuri では、`user_master` を CASCADE で参照するのは `user_login_master`・`user_google_login_master` のみで、book 系のテーブル（`book_transaction` など）は `no action`・`restrict` で参照している。これらの子孫テーブルに行がある状態で親を DROP した場合、CASCADE で消えるのではなく DROP が失敗する可能性がある（未確認）。どちらの場合も、Step 3 の退避・戻しが必要になる
 - `npm run db:migrate:local`・`npm run db:migrate:prod` の前には、`backend/scripts/check-migrations.mjs` が pre スクリプトとして自動で動き、問題があれば適用を止める
 - Claude が `wrangler d1 migrations apply` を直接実行した場合も、`.claude/settings.json` の hook（`.claude/hooks/check-migration-command.mjs`）で同じ確認が動く

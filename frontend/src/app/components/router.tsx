@@ -7,6 +7,7 @@ import { CreateCharacterContainer } from '@/features/book/components/create-char
 import { CreateEventContainer } from '@/features/book/components/create-event-container';
 import { CreateWordContainer } from '@/features/book/components/create-word-container';
 import { CreateWorkContainer } from '@/features/book/components/create-work-container';
+import { EventDetailContainer } from '@/features/book/components/event-detail-container';
 import { WordDetailContainer } from '@/features/book/components/word-detail-container';
 import { WorkCharactersContainer } from '@/features/book/components/work-characters-container';
 import { WorkEventsContainer } from '@/features/book/components/work-events-container';
@@ -138,6 +139,13 @@ const routerList = [
                         path: paths.eventCreate.path,
                         element: (
                             <CreateEventContainer />
+                        )
+                    },
+                    {
+                        // 出来事詳細（タブの外の別ページ。戻ると出来事タブに戻る）
+                        path: paths.eventDetail.path,
+                        element: (
+                            <EventDetailContainer />
                         )
                     },
                     {

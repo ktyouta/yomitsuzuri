@@ -9,12 +9,21 @@ import { bookTransaction, eventTransaction, workTransaction } from "../../../db"
 export class GetEventRepository implements IGetEventRepository {
   constructor(private readonly db: Database) { }
 
+  /**
+   * 出来事を1件取得
+   * @param userId 書籍を所有するユーザーID
+   * @param eventId 出来事ID
+   * @returns 論理削除済みを含む出来事（出来事が存在しない・他ユーザーの書籍の出来事・作品または書籍が論理削除済みの場合は null）
+   */
   async findEvent(userId: UserId, eventId: EventId): Promise<EventDetail | null> {
     const [event] = await this.db
       .select({
         id: eventTransaction.id,
+        workId: eventTransaction.workId,
+        workTitle: workTransaction.title,
         occurredTiming: eventTransaction.occurredTiming,
         content: eventTransaction.content,
+        updatedAt: eventTransaction.updatedAt,
         deleteFlg: eventTransaction.deleteFlg,
       })
       .from(eventTransaction)

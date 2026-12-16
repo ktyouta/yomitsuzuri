@@ -2,8 +2,11 @@ import type { EventDetail } from "../../../../domain";
 
 export type GetEventResultType = {
   id: string;
+  workId: string;
+  workTitle: string;
   occurredTiming: string | null;
   content: string;
+  updatedAt: string;
   deleteFlg: boolean;
 };
 
@@ -19,8 +22,11 @@ export class GetEventResultDto {
   constructor(event: EventDetail) {
     this._value = {
       id: event.id,
+      workId: event.workId,
+      workTitle: event.workTitle,
       occurredTiming: event.occurredTiming,
       content: event.content,
+      updatedAt: event.updatedAt,
       deleteFlg: event.deleteFlg,
     };
   }

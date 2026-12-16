@@ -7,8 +7,11 @@ const EVENT_ID = "01BX5ZZKBKACTAV9WEVGEMMVT0";
 
 const EVENT: EventDetail = {
   id: EVENT_ID,
+  workId: "01BX5ZZKBKACTAV9WEVGEMMVRZ",
+  workTitle: "夜の訪問者",
   occurredTiming: "3日目の夜",
   content: "屋敷の主人が書斎で倒れているのが見つかる",
+  updatedAt: "2026-12-16T00:00:00.000Z",
   deleteFlg: false,
 };
 

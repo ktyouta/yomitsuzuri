@@ -10,12 +10,14 @@
 
 - 出来事一覧 API と返却内容がほぼ同じでも、出来事詳細取得 API を作る
 - workId は返さない（詳細画面へは作品の出来事一覧から遷移するため、戻り先の workId はフロントエンドの URL から取れる）
+  - 2026-12-16 に変更済み: workId・workTitle を返す（`docs/event-tab-screen/plan.md` U5。詳細画面の URL `/events/:eventId` には workId が入らず、「URL から取れる」という前提が成り立たなかったため）。あわせて updatedAt も返す（`docs/event-detail-screen/plan.md` U4）
 
 ### Claudeの提案（会話で示した推奨案に対し、ユーザーが「それで実装して」と承認。P6 は会話で示しておらず未承認）
 
 - P1: 実装範囲はバックエンドのみ（出来事一覧 API と同じ範囲という想定）
 - P2: URL は既存の定数 `EVENTS_ID`（`/api/v1/events/:eventId`）を使う（ID が全体で一意なため、1件は ID だけで識別する既存の shallow nesting に沿う）
 - P3: 返却項目は id, occurredTiming, content。sortOrder（並べ替えは一覧単位で行うため詳細で使わない）・updatedAt・createdAt（楽観ロック・更新日時の表示がないため）は返さない
+  - 2026-12-16 に変更済み: 出来事詳細画面で更新日を表示するため、updatedAt を返す（ユーザー決定。`docs/event-detail-screen/plan.md` U4）。出来事の updatedAt は並び替え・削除・復元でも書き換わるため、内容の更新日時とは限らない
 - P4: 出来事 → 作品 → 書籍を INNER JOIN した1回の問い合わせで、`book_transaction.user_id` と3テーブルの `delete_flg = false` を条件に含める（所有者の確認と取得を分けず、所有者条件の適用漏れを構造で防ぐ）
 - P5: 出来事が存在しない・他ユーザーの書籍の出来事・出来事／作品／書籍のいずれかが論理削除済みの場合は、すべて 404「出来事が見つかりませんでした。」を返す（他ユーザーの出来事の存在を推測させないため。作品・書籍が削除済みで出来事一覧から辿れないものを詳細だけ返す不整合も避ける）
   - 2026-11-09 に変更済み: 論理削除済みの出来事は 404 にせず、`deleteFlg` 付きで返す（ユーザーが Repository を変更し、Claude が DTO・契約・テストを合わせた）。作品・書籍が論理削除済みの場合は 404 のまま
@@ -34,8 +36,8 @@
 
 ### 破綻ケース
 
-- 出来事の更新に楽観ロックを入れる場合: updatedAt の返却が必要になる
-- eventId だけから作品へ戻る遷移が必要になる場合: workId の返却が必要になる
+- 出来事の更新に楽観ロックを入れる場合: 並び替えで作品の出来事すべての updatedAt が書き換わるため、updatedAt を比べる方式では並び替えの後の編集が衝突と判定される。バージョン列など別の仕組みが要る
+- eventId だけから作品へ戻る遷移が必要になる場合: workId の返却が必要になる（2026-12-16 に出来事詳細画面で現実になり、workId・workTitle を返すようにした）
 - 出来事と登場人物・手がかりを関連付ける場合: 返却内容と JOIN が増え、関連先の論理削除時の扱いを決める必要がある
 - 書籍を他ユーザーと共有する場合: `book.user_id` の一致で所有者を判定する方式が成り立たない
 - 出来事 ID を作品ごとの採番に変える場合: `/works/:workId/events/:eventId` へのネストが必要になる
@@ -70,9 +72,9 @@
 
 | メソッド | 事前条件（違反時の例外） | 事後条件 | 決定的でない処理 |
 |---|---|---|---|
-| constructor(event) | なし | value は id・occurredTiming・content を入力のまま保持する（null は null のまま） | なし |
+| constructor(event) | なし | value は id・workId・workTitle・occurredTiming・content・updatedAt・deleteFlg を入力のまま保持する（null は null のまま） | なし |
 
-- **テストケース**: 出来事から DTO を生成できる / 発生タイミングが null の場合は null のまま返す
+- **テストケース**: 出来事から DTO を生成でき全項目が一致する / 発生タイミングが null の場合は null のまま返す / 削除フラグが true の場合は true のまま返す（2026-12-16 に workId・workTitle・updatedAt を追加。`docs/event-detail-screen/plan.md`）
 
 ### EventIdParamSchema（Presentation）
 
