@@ -4,7 +4,7 @@
 
 出来事詳細（`/events/:eventId`）に、出来事の項目（発生タイミング・内容）を表示する。出来事タブのカードを押したときの移動先（`docs/event-tab-screen/plan.md` P7）。
 
-今回は表示だけを作る。編集・削除・復元・完全削除は後の段階で別の plan.md に分けて作る。削除・復元の方針は `docs/delete-restore/plan.md`、詳細取得 API は `docs/event-detail/plan.md` を参照。
+今回は表示だけを作る。編集・削除・復元・完全削除は後の段階で別の plan.md に分けて作る（編集は `docs/event-edit-screen/plan.md`、削除・復元・完全削除は `docs/event-delete-screen/plan.md`）。削除・復元の方針は `docs/delete-restore/plan.md`、詳細取得 API は `docs/event-detail/plan.md` を参照。
 
 ## 決定事項
 
