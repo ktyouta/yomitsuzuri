@@ -23,7 +23,7 @@ export interface IUpdateEventOrderRepository {
   findEventTimeline(userId: UserId, workId: WorkId): Promise<EventTimelineAggregate>;
 
   /**
-   * 出来事の時系列順を更新
+   * 出来事の時系列順を更新（時系列順以外の値は、更新日時を含めて変えない）
    * @param timeline 時系列順を置き換えた出来事の並び
    */
   updateEventOrder(timeline: EventTimelineAggregate): Promise<void>;

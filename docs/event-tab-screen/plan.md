@@ -2,7 +2,7 @@
 
 ## 概要
 
-作品詳細の出来事タブ（`/works/:workId/events`）に、出来事の一覧と追加を作る。出来事のカードを押すと出来事詳細（`/events/:eventId`）へ移る。並び替え・出来事詳細・編集・削除・復元は、後の段階で別の plan.md に分けて作る。
+作品詳細の出来事タブ（`/works/:workId/events`）に、出来事の一覧と追加を作る。出来事のカードを押すと出来事詳細（`/events/:eventId`）へ移る。並び替え・出来事詳細・編集・削除・復元は、後の段階で別の plan.md に分けて作る（並び替えは `docs/event-sort-screen/plan.md`、出来事詳細は `docs/event-detail-screen/plan.md`）。
 
 タブの構成は `docs/work-detail-screen/plan.md`、削除・復元の方針は `docs/delete-restore/plan.md`、出来事詳細の API は `docs/event-detail/plan.md` を参照。構成（一覧のタブ・追加の別ページ・hook と Container の分け方）はワードタブ（`docs/word-tab-screen/plan.md`）と同じにする。ただし出来事とワードは別の概念のため、部品は共有しない。
 

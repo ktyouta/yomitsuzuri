@@ -17,6 +17,8 @@ const meta: Meta<typeof WorkEvents> = {
         deletedEvents: [
             { id: 'event-4', occurredTiming: '2日目 朝', content: '庭師が足跡を見つける', isDeleted: true },
         ],
+        isSortable: true,
+        onStartSort: () => undefined,
         onAddEvent: () => undefined,
         onSelectEvent: () => undefined,
     },
@@ -32,6 +34,7 @@ export const Empty: Story = {
     args: {
         activeEvents: [],
         deletedEvents: [],
+        isSortable: false,
     },
 };
 
@@ -39,6 +42,7 @@ export const Empty: Story = {
 export const OnlyDeleted: Story = {
     args: {
         activeEvents: [],
+        isSortable: false,
     },
 };
 

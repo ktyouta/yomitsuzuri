@@ -74,18 +74,17 @@ export class UpdateEventOrderRepository implements IUpdateEventOrderRepository {
   }
 
   /**
-   * 出来事の時系列順を更新
+   * 出来事の時系列順を更新（更新日時は変えない）
    * @param timeline 時系列順を置き換えた出来事の並び
    */
   async updateEventOrder(timeline: EventTimelineAggregate): Promise<void> {
-    const now = new Date().toISOString();
     // 一部の出来事だけ時系列順が変わり並びが崩れることを防ぐため、batch で1トランザクションにする。
     // 1件ずつの UPDATE にするのは、D1 の1文あたりのパラメータ数の上限を出来事の件数に関係なく超えないようにするため
     const [first, ...rest] = timeline.toSnapshot().map((event) => this.db
       .update(eventTransaction)
+      // 更新日時は、出来事の内容を変えた日として出来事詳細に出すため、並び替えでは書き換えない
       .set({
         sortOrder: event.sortOrder,
-        updatedAt: now,
       })
       .where(and(
         eq(eventTransaction.id, event.id),
