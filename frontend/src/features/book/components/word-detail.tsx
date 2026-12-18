@@ -1,8 +1,6 @@
-import { Button, Dialog, ErrorAlert, LoadingOverlay } from '@/components';
+import { Button, Dialog, ErrorAlert, InfoLabel, LoadingOverlay, UpdatedDateBadge } from '@/components';
 import { cn } from '@/utils/cn';
 import { HiArrowLeft, HiOutlineBookOpen, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlineTrash } from 'react-icons/hi2';
-import { InfoLabel } from './info-label';
-import { UpdatedDateBadge } from './updated-date-badge';
 
 type PropsType = {
     text: string;
@@ -90,16 +88,17 @@ export function WordDetail(props: PropsType) {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                         <div className="min-w-0">
+                            {/* 削除済みの札はワードの文字と同じ流れに置き、長いワードが折り返しても最終行のすぐ後ろに付くようにする */}
                             <h1 className="break-words text-xl font-bold text-ink sm:text-3xl">
                                 {props.text}
+                                {props.isDeleted && (
+                                    <span className="ml-4 inline-block whitespace-nowrap rounded-full bg-line px-3 py-1 align-middle text-xs font-normal text-ink-sub sm:ml-5 sm:text-sm">
+                                        削除済み
+                                    </span>
+                                )}
                             </h1>
                             <UpdatedDateBadge updatedAt={props.updatedAt} className="mt-2 hidden sm:inline-flex" />
                         </div>
-                        {props.isDeleted && (
-                            <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
-                                削除済み
-                            </span>
-                        )}
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:gap-5">
                         <UpdatedDateBadge updatedAt={props.updatedAt} className="sm:hidden" />

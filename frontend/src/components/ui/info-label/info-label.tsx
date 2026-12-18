@@ -7,7 +7,7 @@ type PropsType = {
 };
 
 /**
- * 情報カードの項目名（アイコン付き。書籍詳細・人物詳細・ワード詳細の情報カードで使う）
+ * 情報カードの項目名（アイコン付き。詳細画面の情報カードで使う）
  */
 export function InfoLabel(props: PropsType) {
     const Icon = props.icon;

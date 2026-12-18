@@ -3,7 +3,7 @@ import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { resetAccessToken } from '@/stores/access-token-store';
 import { startTransition, useState } from 'react';
-import { HiOutlineHome, HiOutlinePlusCircle } from 'react-icons/hi2';
+import { HiOutlineHome, HiOutlinePlusCircle, HiOutlineTrash } from 'react-icons/hi2';
 import { Navigate, Outlet } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useUpdateUserDarkModeMutation } from '../api/update-user-dark-mode';
@@ -21,6 +21,7 @@ const navItems = [
         activePaths: [paths.workDetail.path, paths.characterDetail.path],
     },
     { to: paths.bookCreate.path, label: '書籍登録', icon: <HiOutlinePlusCircle className="h-5 w-5 shrink-0" /> },
+    { to: paths.trash.path, label: 'ゴミ箱', icon: <HiOutlineTrash className="h-5 w-5 shrink-0" /> },
 ];
 
 export function DashboardContainer() {

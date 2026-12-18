@@ -13,7 +13,7 @@ import { gendersQueryOptions } from '../api/get-genders';
 import { useHardDeleteCharacterMutation } from '../api/hard-delete-character';
 import { characterKeys } from '../api/query-key';
 import { useRestoreCharacterMutation } from '../api/restore-character';
-import { EMPTY_VALUE } from '../constants/empty-value';
+import { EMPTY_VALUE } from '@/constants/empty-value';
 import { type CharacterRelationViewType, useCharacterRelationActions } from './use-character-relation-actions';
 
 type ModeType = 'view' | 'edit';

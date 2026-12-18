@@ -8,6 +8,7 @@ export { Breadcrumb } from './ui/breadcrumb/breadcrumb';
 export { Button } from './ui/button/button';
 export { DatePicker } from './ui/date-picker/date-picker';
 export { ErrorAlert } from './ui/error-alert/error-alert';
+export { InfoLabel } from './ui/info-label/info-label';
 export { Checkbox } from './ui/checkbox/checkbox';
 export { Dialog } from './ui/dialog/dialog';
 export { Footer } from './layouts/footer/footer';
@@ -19,6 +20,7 @@ export { Spinner } from './ui/spinner/spinner';
 export { TagChip } from './ui/tag-chip/tag-chip';
 export { Textarea } from './ui/textarea/textarea';
 export { Textbox } from './ui/textbox/textbox';
+export { UpdatedDateBadge } from './ui/updated-date-badge/updated-date-badge';
 export {
   Table,
   TableElement,

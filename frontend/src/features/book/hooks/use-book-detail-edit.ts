@@ -1,7 +1,7 @@
 import { iconsQueryOptions, useIcons } from '@/app/api/get-icons';
 import { readingStatusesQueryOptions, useReadingStatuses } from '@/app/api/get-reading-statuses';
 import { tagsQueryOptions, useTags } from '@/app/api/get-tags';
-import { tagKeys } from '@/app/api/query-key';
+import { bookKeys, bookTagKeys, tagKeys } from '@/app/api/query-key';
 import { TAG_NAME_SEPARATOR } from '@/constants/tag-name';
 import { useSwitch } from '@/hooks/use-switch';
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
@@ -12,7 +12,6 @@ import { useWatch, type UseFieldArrayReturn } from 'react-hook-form';
 import { useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useBook } from '../api/get-book';
-import { bookKeys, bookTagKeys } from '../api/query-key';
 import { useUpdateBookMutation, type UpdateBookViolationType } from '../api/update-book';
 import { TAG_NAME_MAX_LENGTH, toUpdateBookFormValues, toUpdateBookRequestBody, type UpdateBookFormType } from '../types/update-book-request-type';
 import { useBookDetailEditForm } from './use-book-detail-edit.form';

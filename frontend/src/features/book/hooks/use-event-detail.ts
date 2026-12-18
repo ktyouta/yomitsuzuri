@@ -11,7 +11,7 @@ import { useEvent } from '../api/get-event';
 import { useHardDeleteEventMutation } from '../api/hard-delete-event';
 import { eventKeys } from '../api/query-key';
 import { useRestoreEventMutation } from '../api/restore-event';
-import { EMPTY_VALUE } from '../constants/empty-value';
+import { EMPTY_VALUE } from '@/constants/empty-value';
 
 type ModeType = 'view' | 'edit';
 

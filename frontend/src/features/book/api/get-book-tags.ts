@@ -1,6 +1,6 @@
 import { rpc } from '@/lib/rpc-client';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { bookTagKeys } from './query-key';
+import { bookTagKeys } from '@/app/api/query-key';
 
 const endpoint = rpc.api.v1['book-tags'].$get;
 

@@ -25,9 +25,14 @@ version: 1.0.0
 
 ### フォルダ・ファイル構成
 - `features/[機能名]/` 単位でフォルダが切られているか（kebab-case）
+- 別の feature のファイルを import していないか（`@/features/[自分以外の機能名]/...`・`../../[別の機能名]/...`）
+  - 確認方法: 変更したファイルだけでなく、`grep -rn "@/features/" frontend/src/features` で、自分の feature 以外を指す import が0件かを確かめる
+  - 複数の feature で使うものは、共通の場所（`app/api/query-key.ts`・`components/`・`constants/`・`utils/`・`types/`）に移す
+  - 既存コードにまたぐ import があっても、前例として扱わない
+- 新しい feature を作るか既存の feature に置くかは、バックエンドのコンテキストではなく概念で決めているか（例: 削除済みの書籍を扱うゴミ箱は、書籍とは別の概念のため `features/trash/`）
 - `components/` 配下がフラットになっているか（サブフォルダを作っていないか）
 - `api/` 内が操作単位でファイル分割されているか（`get-xxx.ts`, `create-xxx.ts` 等）
-- `api/query-key.ts` が存在し、クエリキーがここに集約されているか
+- `api/query-key.ts` が存在し、その feature の中だけで使うクエリキーがここに集約されているか（複数の feature で使うキーは `app/api/query-key.ts`）
 - Container コンポーネントのファイル名に `-container.tsx` サフィックスがついているか
 - `hooks/` 内が責務単位でファイル分割されているか（`use-[機能名]-[操作].ts`）
 - フォーム専用 hook が `use-[機能名].form.ts` で定義されているか（フォームがある場合）

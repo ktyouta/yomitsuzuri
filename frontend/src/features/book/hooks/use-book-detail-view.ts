@@ -8,9 +8,10 @@ import { useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useBook } from '../api/get-book';
 import { useDeleteBookMutation } from '../api/delete-book';
-import { bookKeys, bookTagKeys } from '../api/query-key';
-import { EMPTY_VALUE } from '../constants/empty-value';
-import { READING_STATUS_ID } from '../constants/reading-status';
+import { bookKeys, bookTagKeys, deletedBookKeys, deletedBookTagKeys } from '@/app/api/query-key';
+import { EMPTY_VALUE } from '@/constants/empty-value';
+import { READING_STATUS_ID } from '@/constants/reading-status';
+import { formatPublishedDate } from '@/utils/format-published-date';
 
 // アイコンが論理削除されているときに表示する絵文字（書籍一覧と同じ）
 const DEFAULT_ICON = '📖';
@@ -26,23 +27,6 @@ export type WorkViewType = {
 type PropsType = {
     onStartEdit: () => void;
 };
-
-/**
- * 出版日（YYYY / YYYY-MM / YYYY-MM-DD）を表示の形（1987年9月5日）にする
- * @param value 出版日（未設定は null）
- * @returns 表示する出版日（未設定は「―」）
- */
-function formatPublishedDate(value: string | null): string {
-    if (value === null) {
-        return EMPTY_VALUE;
-    }
-    const [year, month, day] = value.split('-');
-    return [
-        `${year}年`,
-        month ? `${Number(month)}月` : '',
-        day ? `${Number(day)}日` : '',
-    ].join('');
-}
 
 /**
  * 書籍詳細の閲覧モードの状態と操作をまとめる
@@ -79,6 +63,9 @@ export function useBookDetailView(props: PropsType) {
             // 詳細は無効化しない（表示中に取り直すと、削除済みのため NotFound になるため）
             queryClient.invalidateQueries({ queryKey: bookKeys.lists() });
             queryClient.invalidateQueries({ queryKey: bookTagKeys.lists() });
+            // ゴミ箱の一覧・タグの候補に、削除した書籍とそのタグが加わるため取り直す
+            queryClient.invalidateQueries({ queryKey: deletedBookKeys.lists() });
+            queryClient.invalidateQueries({ queryKey: deletedBookTagKeys.lists() });
             toast.success(data.message);
             appGoBack(paths.book.path);
         },

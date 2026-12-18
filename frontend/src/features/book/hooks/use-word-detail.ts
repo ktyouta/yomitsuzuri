@@ -11,7 +11,7 @@ import { useWord } from '../api/get-word';
 import { useHardDeleteWordMutation } from '../api/hard-delete-word';
 import { wordKeys } from '../api/query-key';
 import { useRestoreWordMutation } from '../api/restore-word';
-import { EMPTY_VALUE } from '../constants/empty-value';
+import { EMPTY_VALUE } from '@/constants/empty-value';
 
 type ModeType = 'view' | 'edit';
 

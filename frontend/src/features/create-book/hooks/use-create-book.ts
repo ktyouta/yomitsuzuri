@@ -1,9 +1,8 @@
 import { useIcons } from '@/app/api/get-icons';
 import { tagsQueryOptions, useTags } from '@/app/api/get-tags';
-import { tagKeys } from '@/app/api/query-key';
+import { bookKeys, bookTagKeys, tagKeys } from '@/app/api/query-key';
 import { paths } from '@/config/paths';
 import { TAG_NAME_SEPARATOR } from '@/constants/tag-name';
-import { bookKeys, bookTagKeys } from '@/features/book/api/query-key';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { useSwitch } from '@/hooks/use-switch';
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';

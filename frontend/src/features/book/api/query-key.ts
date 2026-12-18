@@ -1,10 +1,10 @@
+import { bookKeys as sharedBookKeys } from '@/app/api/query-key';
 import type { BookListQueryType } from './get-books';
 
-// 書籍の一覧・詳細取得用のキー（前方一致で一覧をまとめて無効化できるよう、入れ子にせず平らに並べる）
+// 書籍の一覧・詳細取得用のキー（検索条件ごとの一覧のキーは、書籍一覧 API の型を使うため、この機能の中に置く）
 export const bookKeys = {
-    lists: () => ['book', 'list'] as const,
-    list: (query: BookListQueryType) => ['book', 'list', query] as const,
-    detail: (bookId: string) => ['book', 'detail', bookId] as const,
+    ...sharedBookKeys,
+    list: (query: BookListQueryType) => [...sharedBookKeys.lists(), query] as const,
 };
 
 // 作品詳細の取得用のキー
@@ -38,9 +38,4 @@ export const wordKeys = {
 // 性別の一覧取得用のキー
 export const genderKeys = {
     all: ['genders'] as const,
-};
-
-// 削除されていない書籍のタグの一覧取得用のキー
-export const bookTagKeys = {
-    lists: () => ['book-tag', 'list'] as const,
 };

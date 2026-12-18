@@ -11,7 +11,7 @@ import { type BookListQueryType, useBooks } from "../api/get-books";
 import { bookTagsQueryOptions, useBookTags } from "../api/get-book-tags";
 import { BOOK_QUERY_KEY } from "../constants/book-query-params";
 import { BOOK_SORT_OPTIONS, type BookSortType, DEFAULT_BOOK_SORT } from "../constants/book-sort-options";
-import { READING_STATUS_ID } from "../constants/reading-status";
+import { READING_STATUS_ID } from "@/constants/reading-status";
 import { type BookSearchDateField, type BookSearchFilter, initialBookSearchFilter, MAX_FILTER_TAG_COUNT } from "../types/book-search-filter";
 
 // 検索中のオーバーレイを出すまでの待ち時間（ミリ秒。すぐに終わる検索では出さない）

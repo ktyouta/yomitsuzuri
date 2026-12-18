@@ -1,13 +1,11 @@
-import { Button, Dialog, ErrorAlert, LoadingOverlay, ScrollToTopButton } from '@/components';
+import { Button, Dialog, ErrorAlert, InfoLabel, LoadingOverlay, ScrollToTopButton, UpdatedDateBadge } from '@/components';
 import { MemoViewDialog } from '@/components/layouts/memo-view-dialog/memo-view-dialog';
 import { TagViewDialog } from '@/components/layouts/tag-view-dialog/tag-view-dialog';
 import { cn } from '@/utils/cn';
 import { HiArrowLeft, HiOutlineBookOpen, HiOutlineBookmark, HiOutlineChevronLeft, HiOutlineDocumentText, HiOutlinePlus, HiOutlineTag, HiOutlineTrash, HiOutlineUser } from 'react-icons/hi2';
 import { IoCalendarOutline } from 'react-icons/io5';
-import { EMPTY_VALUE } from '../constants/empty-value';
+import { EMPTY_VALUE } from '@/constants/empty-value';
 import { type WorkViewType } from '../hooks/use-book-detail-view';
-import { InfoLabel } from './info-label';
-import { UpdatedDateBadge } from './updated-date-badge';
 import { WorkCard } from './work-card';
 
 type PropsType = {

@@ -1,8 +1,7 @@
-import { Button, Dialog, ErrorAlert, LoadingOverlay } from '@/components';
+import { Button, Dialog, ErrorAlert, LoadingOverlay, UpdatedDateBadge } from '@/components';
 import { cn } from '@/utils/cn';
 import { type ReactNode } from 'react';
 import { HiArrowLeft, HiOutlineChevronLeft, HiOutlineTrash } from 'react-icons/hi2';
-import { UpdatedDateBadge } from './updated-date-badge';
 import { WorkDetailTabs } from './work-detail-tabs';
 
 type PropsType = {
@@ -93,16 +92,17 @@ export function WorkDetailLayout(props: PropsType) {
                             {props.icon}
                         </span>
                         <div className="min-w-0">
+                            {/* 削除済みの札はタイトルの文字と同じ流れに置き、長いタイトルが折り返しても最終行のすぐ後ろに付くようにする */}
                             <h1 className="break-words text-xl font-bold text-ink sm:text-3xl">
                                 {props.title}
+                                {props.isDeleted && (
+                                    <span className="ml-4 inline-block whitespace-nowrap rounded-full bg-line px-3 py-1 align-middle text-xs font-normal text-ink-sub sm:ml-5 sm:text-sm">
+                                        削除済み
+                                    </span>
+                                )}
                             </h1>
                             <UpdatedDateBadge updatedAt={props.updatedAt} className="mt-2 hidden sm:inline-flex" />
                         </div>
-                        {props.isDeleted && (
-                            <span className="shrink-0 rounded-full bg-line px-3 py-1 text-xs text-ink-sub sm:text-sm">
-                                削除済み
-                            </span>
-                        )}
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:gap-5">
                         <UpdatedDateBadge updatedAt={props.updatedAt} className="sm:hidden" />

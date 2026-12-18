@@ -18,6 +18,8 @@ import { WorkWordsContainer } from '@/features/book/components/work-words-contai
 import { CreateBookContainer } from '@/features/create-book/components/create-book-container';
 import { LoginContainer } from '@/features/login/components/login-container';
 import { SignupContainer } from '@/features/signup/components/signup-container';
+import { TrashDetailContainer } from '@/features/trash/components/trash-detail-container';
+import { TrashListContainer } from '@/features/trash/components/trash-list-container';
 import { UpdatePasswordContainer } from '@/features/updatepassword/components/update-password-container';
 import { UpdateUserContainer } from '@/features/updateuser/components/update-user-container';
 import { useEffect, useEffectEvent } from 'react';
@@ -73,6 +75,18 @@ const routerList = [
                         path: paths.bookCreate.path,
                         element: (
                             <CreateBookContainer />
+                        )
+                    },
+                    {
+                        path: paths.trash.path,
+                        element: (
+                            <TrashListContainer />
+                        )
+                    },
+                    {
+                        path: paths.trashDetail.path,
+                        element: (
+                            <TrashDetailContainer />
                         )
                     },
                     {

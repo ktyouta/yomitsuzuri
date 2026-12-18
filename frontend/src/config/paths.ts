@@ -81,6 +81,14 @@ export const paths = {
         path: '/words/:wordId',
         getHref: (wordId: string) => `/words/${encodeURIComponent(wordId)}`,
     },
+    trash: {
+        path: '/trash',
+        getHref: () => paths.trash.path,
+    },
+    trashDetail: {
+        path: '/trash/:bookId',
+        getHref: (bookId: string) => `/trash/${encodeURIComponent(bookId)}`,
+    },
     login: {
         path: '/login',
         getHref: (redirectTo?: string) => `${paths.login.path}${redirectTo ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ``}`,
