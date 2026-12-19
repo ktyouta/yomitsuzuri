@@ -49,6 +49,10 @@ export const paths = {
         path: '/works/:workId/relations',
         getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/relations`,
     },
+    relationGraph: {
+        path: '/works/:workId/relation-graph',
+        getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/relation-graph`,
+    },
     workEvents: {
         path: '/works/:workId/events',
         getHref: (workId: string) => `/works/${encodeURIComponent(workId)}/events`,

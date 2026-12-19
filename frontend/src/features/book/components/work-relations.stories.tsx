@@ -14,7 +14,7 @@ const meta: Meta<typeof WorkRelations> = {
         hasRelations: true,
         filterCharacterId: '',
         filterOptions: [
-            { value: '', label: 'すべて' },
+            { value: '', label: 'すべての人物' },
             { value: 'c1', label: '山田 太郎' },
             { value: 'c2', label: '佐藤 花子' },
             { value: 'c3', label: '鈴木 一郎' },
@@ -26,6 +26,7 @@ const meta: Meta<typeof WorkRelations> = {
         onOpenMenu: () => undefined,
         onCloseMenu: () => undefined,
         onClickAddRelation: () => undefined,
+        onClickGraph: () => undefined,
         onClickEdit: () => undefined,
         onClickDelete: () => undefined,
         onClickRestore: () => undefined,

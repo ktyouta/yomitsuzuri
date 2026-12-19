@@ -4,8 +4,8 @@
 
 作品の登場人物と人物関係を図で表示する。使うライブラリと、相関図でどこまで表現するかの方針を決める。
 
-- 置き場所は作品詳細の関係タブ（`/works/:workId/relations`）。［一覧｜グラフ］で切り替える（`docs/character-relation/plan.md` の P2）
-- 対象はフロントエンドのみ。実装は未着手で、ライブラリも未導入
+- 置き場所は相関図専用の画面。関係タブ（`/works/:workId/relations`）に相関図へ移るボタンを置く（U2）
+- 対象はフロントエンドのみ
 - 関係の重複ルール・登録・編集は `docs/character-relation/plan.md` を参照
 
 ## 決定事項
@@ -13,6 +13,12 @@
 ### ユーザー決定事項
 
 - U1: 最初の相関図は、下記「表現の段階」の段階2（自動配置）までとする（2026-12-03。Claude が示した4段階からユーザーが選択）
+- 以下は 2026-12-19 の会話でユーザーが決めた・了承したもの
+  - U2: 関係タブ内の［一覧｜グラフ］の切り替えではなく、URL で切り替える専用の画面にする。画面はサイドバー・ヘッダーのあるダッシュボードの中に置き、作品詳細のレイアウト（見出し・タブ）の外に置く。人物が多いと、タブ内の枠では狭すぎるため
+  - U3: 関係タブは常に一覧を表示する。表示の選択は覚えない（相関図はただの図のため）
+  - U4: 図の領域の高さ・横幅は、本文の領域いっぱいにする
+  - U5: React Flow の CSS は読み込む（「スタイルは Tailwind CSS のみ」の例外。図の表示に必要なため）。読み込むのは仕組みだけの `base.css` とし、カード・線・ボタンの見た目は Tailwind のテーマ色で付ける
+  - U6: 今回は図を表示するだけにする。未決定事項（人物の詳細パネル・人物での絞り込み）は入れない
 
 ### Claudeの提案をユーザーが承認したもの（2026-12-03。「一旦」の方針として承認）
 
@@ -53,7 +59,9 @@
 人物は架空の例。実際は格子状ではなく、関係の多い人物が中央寄りに集まり、線は斜めにも伸びる。
 
 ```
-[ 一覧 | グラフ ]                  [＋関係を追加]
+← 関係一覧に戻る
+人物相関図
+『作品名』
 
 ┌────────────┐─── 友人 ────▶┌────────────┐
 │ 佐藤 健一  │              │ 山田 太郎  │
@@ -126,3 +134,63 @@
 - 家系図のように、上下関係を決まった形で並べたい場合: `d3-force` の配置は合わず、階層型の配置に変える必要がある
 - 性別などで色分けしたい場合: 人物一覧 API に項目を足す必要がある
 - 関係に時間軸（何章から・関係の変化）を持たせる場合: 1つの図では表せず、時点の切り替えが必要になる
+- 同じ向きの関係が3件以上ある場合: まとめた関係名が長くなって線を覆うため、省略表示（「兄 他2件」）が必要になる
+- d3-force の乱数が、既定で決まった値を返さない場合: P5 が崩れる。`randomSource` に種を固定した関数を渡す形に直す
+- 人物カードから人物詳細へ移れるようにする場合: クリックの意味（強調か、移動か）が重なるため、操作を分ける必要がある
+
+## 画面の設計（2026-12-19。Claude の提案を、同日にユーザーが承認）
+
+- D1: URL は `/works/:workId/relation-graph`（paths のキーは `relationGraph`）。作品詳細ルートの子ではなく、人物の追加・人物詳細と同じくダッシュボード直下に置く（U2）
+- D2: 作品詳細 API（`useWork`）で作品名を取り、見出し「人物相関図」の下に『作品名』を出す。戻るボタンは「関係一覧に戻る」で、関係タブへ戻る。どの作品の図かを画面から分かるようにするため
+- D3: 存在しない作品は NotFound にする。削除済みの作品は、すべての hook を呼んだ後に `deleteFlg` を見て NotFound にする（出来事の追加と同じ）
+- D4: 変換・配置の計算・強調の判定は、`features/book/utils/` の純粋関数にする（React を使わずにテストできるようにするため）
+  - `buildCharacterRelationGraph`: API のデータからカードと線を作る。削除済みを除き、同じ向きの関係を1本の線にまとめ、逆向きの線があるかを持つ
+  - `layoutCharacterRelationGraph`: d3-force で配置を計算する。人物を ID 順に並べてから、決まった回数だけ同期的に計算する（P5）
+  - `getCharacterRelationGraphHighlight`: 選んだ人物・線について、残す人物・線を判定する（P4）
+- D5: 線を選んだときも、その線と両端の2人を残して他を薄くする（人物を選んだとき（P4）とそろえるため）。線を選んだときの文は、図の上部に表示する。背景をクリックすると選択を解除する
+- D6: 人物カードはドラッグできないようにする。ドラッグできると、位置を保存できる（段階3）ように見えるため
+- D7: 拡大・縮小・全体表示のボタンは、既存の `Button` で自作する（`base.css` だけでは標準のボタンに見た目が付かないため）
+- D8: 削除されていない人物が0人なら、図を出さずに「まだ人物が登録されていません。」と表示する（人物タブの0件の表示と同じ文言）。関係が0件なら、人物カードだけの図を表示し、「まだ関係が登録されていません。」と添える
+- D9: 図の領域は `relative flex-1` にし、図を `absolute inset-0` で敷き詰める。ダッシュボードの高さは最小値（`min-h-screen`）しか決まっておらず、`h-full` が効かない見込みのため（未確認）。高さがほぼなくなる横向きのスマホのために、最低の高さ（360px）を付ける
+- D10: 新しい feature は作らず、`features/book` に置く。関係タブと同じ取得 hook・クエリキーを使うため
+
+### 改修（2026-12-19。画面を見たユーザーの指摘による）
+
+- ユーザー決定事項
+  - U7: スマホ（640px 未満）の関係タブの上部は、ラベル「人物で絞り込み」を画面に出さず、［絞り込み］［相関図］［＋関係を追加］を1行に並べる。［相関図］はアイコンだけにせず文字を残す。2行に分ける案は、ボタンの左や絞り込みの右に隙間ができて浮いて見えるため採らない（Claude の示した案 D' をユーザーが選択）
+- Claude の提案をユーザーが承認したもの
+  - D11: 線でつながる2人の間隔を広げ、矢印を約 40px 長くする（間隔はカードの幅 + 120px）
+  - D12: スマホではセレクトボックスを残りの幅いっぱいに広げる。ラベルは読み上げ用に残す。ラベルがなくても何を選ぶ欄か分かるよう、最初の選択肢を「すべて」から「すべての人物」にする（PC も同じ文言）
+  - D13: ［相関図］の文字色を、出来事タブの［並び替え］と同じ控えめな色（`text-ink-sub`）にする
+
+### 前提の確認
+
+- d3-force v3 の乱数は、計算のたびに種を固定した生成器を作る（ライブラリのコードで確認済み。2026-12-19）
+- 未確認: `base.css` だけでは、React Flow 標準のボタンに見た目が付かないこと
+- 未確認: ダッシュボードの中で `h-full` が効かないこと（効くかどうかによらず動くよう、D9 の形にした）
+- 未確認: 画面での表示（テスト・画面での確認は未実施）
+
+## タスク
+
+| # | タスク | ファイル | 前提 |
+|---|---|---|---|
+| 1 | [x] 依存パッケージを追加する（`@xyflow/react`・`d3-force`・開発用に `@types/d3-force`） | `frontend/package.json` | ― |
+| 2 | [x] 相関図の URL を追加する | `frontend/src/config/paths.ts` | ― |
+| 3 | [x] 関係一覧のクエリの定義を切り出す（`characterRelationsQueryOptions`） | `frontend/src/features/book/api/get-character-relations.ts` | ― |
+| 4 | [x] カードの大きさの定数 | `frontend/src/features/book/constants/character-relation-graph-size.ts` | ― |
+| 5 | [x?] カードと線を作る関数 + テスト | `frontend/src/features/book/utils/build-character-relation-graph.ts`（`.test.ts`） | ― |
+| 6 | [x?] 配置を計算する関数 + テスト | `frontend/src/features/book/utils/layout-character-relation-graph.ts`（`.test.ts`） | #1, #4, #5 |
+| 7 | [x?] 強調を判定する関数 + テスト | `frontend/src/features/book/utils/get-character-relation-graph-highlight.ts`（`.test.ts`） | #5 |
+| 8 | [x] 相関図の画面の hook（取得・選択の状態・強調・拡大縮小と全体表示の操作（`useReactFlow`）・戻る） | `frontend/src/features/book/hooks/use-character-relation-graph.ts` | #2, #3, #5, #6, #7 |
+| 9 | [x?] 人物カード・線・拡大縮小のボタン・図（`base.css` の読み込み。`nodeTypes`・`edgeTypes` は部品の外で定数にする）。線の形の計算は純粋関数 + テストに分ける | `frontend/src/features/book/utils/get-character-relation-graph-edge-path.ts`（`.test.ts`）・`frontend/src/features/book/components/character-relation-graph-character-node.tsx`・`character-relation-graph-relation-edge.tsx`・`character-relation-graph-controls.tsx`・`character-relation-graph-canvas.tsx` | #1, #4, #5 |
+| 10 | [x] 相関図の画面（表示部品・Container）+ Storybook。Container は `ReactFlowProvider` で包み、hook を1回呼ぶだけにする | `frontend/src/features/book/components/character-relation-graph.tsx`・`character-relation-graph-container.tsx`・`character-relation-graph.stories.tsx` | #8, #9 |
+| 11 | [x] ルートを登録する | `frontend/src/app/components/router.tsx` | #2, #10 |
+| 12 | [x] 関係タブに［相関図］ボタンを置く | `frontend/src/features/book/components/work-relations.tsx`・`hooks/use-work-relations.ts`・`work-relations.stories.tsx` | #2 |
+| 13 | [x] 関係の設計書の P2（将来のグラフ表示もこのタブに置く）を U2 に合わせて直す | `docs/character-relation/plan.md` | ― |
+| 14 | [x?] 線でつながる2人の間隔を広げる（D11。配置のテストは未実行） | `frontend/src/features/book/utils/layout-character-relation-graph.ts` | #6 |
+| 15 | [x] スマホの関係タブの上部を1行にし、ラベルを隠す。最初の選択肢を「すべての人物」にし、［相関図］の文字色を控えめにする（U7・D12・D13） | `frontend/src/features/book/components/work-relations.tsx`・`hooks/use-work-relations.ts`・`work-relations.stories.tsx` | #12 |
+| 16 | [ ] コミット | ― | #14, #15 |
+
+推奨着手順: #1 → #2, #3, #4 → #5 → #6, #7 → #8 → #9 → #10 → #11 → #12 → #13
+
+テストは作成するが、実行はしない（2026-12-19 のユーザーの指示）。#5〜#7・#9 のテストは未実行のため、`[x?]`（仮）とする。

@@ -14,7 +14,6 @@ export const API_ENDPOINT = {
   BOOKS: "/api/v1/books",
   BOOKS_ID: "/api/v1/books/:bookId",
   BOOKS_ID_RESTORE: "/api/v1/books/:bookId/restore",
-  BOOKS_ID_READING_PROGRESS: "/api/v1/books/:bookId/reading-progress",
   BOOKS_ID_WORKS: "/api/v1/books/:bookId/works",
   DELETED_BOOKS: "/api/v1/deleted-books",
   DELETED_BOOKS_ID: "/api/v1/deleted-books/:bookId",

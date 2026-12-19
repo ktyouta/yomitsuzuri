@@ -3,6 +3,7 @@ import { paths } from '@/config/paths';
 import { BookDetailContainer } from '@/features/book/components/book-detail-container';
 import { BookListContainer } from '@/features/book/components/book-list-container';
 import { CharacterDetailContainer } from '@/features/book/components/character-detail-container';
+import { CharacterRelationGraphContainer } from '@/features/book/components/character-relation-graph-container';
 import { CreateCharacterContainer } from '@/features/book/components/create-character-container';
 import { CreateEventContainer } from '@/features/book/components/create-event-container';
 import { CreateWordContainer } from '@/features/book/components/create-word-container';
@@ -146,6 +147,13 @@ const routerList = [
                         path: paths.characterDetail.path,
                         element: (
                             <CharacterDetailContainer />
+                        )
+                    },
+                    {
+                        // 人物相関図（図を広く表示するため、作品詳細の共通レイアウトの外に置く。戻ると関係タブに戻る）
+                        path: paths.relationGraph.path,
+                        element: (
+                            <CharacterRelationGraphContainer />
                         )
                     },
                     {
