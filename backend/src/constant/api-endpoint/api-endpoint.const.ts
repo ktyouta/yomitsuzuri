@@ -28,6 +28,7 @@ export const API_ENDPOINT = {
   WORKS_ID_RESTORE: "/api/v1/works/:workId/restore",
   WORKS_ID_CHARACTERS: "/api/v1/works/:workId/characters",
   WORKS_ID_CHARACTER_RELATIONS: "/api/v1/works/:workId/character-relations",
+  WORKS_ID_CHARACTER_RELATION_GRAPH: "/api/v1/works/:workId/character-relation-graph",
   WORKS_ID_EVENTS: "/api/v1/works/:workId/events",
   WORKS_ID_EVENT_ORDER: "/api/v1/works/:workId/event-order",
   WORKS_ID_WORDS: "/api/v1/works/:workId/words",
