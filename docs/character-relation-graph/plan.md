@@ -5,7 +5,7 @@
 作品の登場人物と人物関係を図で表示する。使うライブラリと、相関図でどこまで表現するかの方針を決める。
 
 - 置き場所は相関図専用の画面。関係タブ（`/works/:workId/relations`）に相関図へ移るボタンを置く（U2）
-- 対象はフロントエンドのみ
+- 当初はフロントエンドのみの予定だったが、相関図専用の取得 API を追加した（U8）
 - 関係の重複ルール・登録・編集は `docs/character-relation/plan.md` を参照
 
 ## 決定事項
@@ -19,11 +19,12 @@
   - U4: 図の領域の高さ・横幅は、本文の領域いっぱいにする
   - U5: React Flow の CSS は読み込む（「スタイルは Tailwind CSS のみ」の例外。図の表示に必要なため）。読み込むのは仕組みだけの `base.css` とし、カード・線・ボタンの見た目は Tailwind のテーマ色で付ける
   - U6: 今回は図を表示するだけにする。未決定事項（人物の詳細パネル・人物での絞り込み）は入れない
+  - U8: 作品詳細・人物一覧・関係一覧の3つの API を組み合わせるのをやめ、相関図専用の取得 API を1つ作る（P2 を変更）。Claude が既存 API を使い続ける案を推奨したうえで、ユーザーが決めた
 
 ### Claudeの提案をユーザーが承認したもの（2026-12-03。「一旦」の方針として承認）
 
 - P1: ライブラリは、図の表示に React Flow（`@xyflow/react`）、配置の計算に `d3-force` を使う（下記「ライブラリ」）
-- P2: 人物は人物一覧 API、線は関係一覧 API から作る。バックエンドは変更しない（下記「使うデータ」）
+- P2: 人物は人物一覧 API、線は関係一覧 API から作る。バックエンドは変更しない（2026-12-19 に U8 で変更。現在は下記「使うデータ」の相関図専用 API を使う）
 - P3: 論理削除された人物・関係は図に出さない。図は今の人物関係を見るためのもので、削除済みの確認・復元は一覧で行えるため（`docs/delete-restore/plan.md` の未決事項「相関図での、削除済みの登場人物・関係の扱い」をこの方針で決めた）
 - P4: 人物を選ぶと、その人物と、直接つながる人物・線だけを残して他を薄くする（線が混み合っても読めるようにするため）
 - P5: データが同じ間は、開くたびに同じ配置にする（人物の位置を覚えられるようにするため）。初期位置を固定して計算し、計算が終わった配置を表示する
@@ -107,14 +108,20 @@
 
 ## 使うデータ
 
-| 用途 | API | 使う項目 |
-|---|---|---|
-| 人物カード | `GET /api/v1/works/:workId/characters` | `id`・`name`・`occupation`・`deleteFlg` |
-| 線 | `GET /api/v1/works/:workId/character-relations` | `id`・`characterId`・`targetCharacterId`・`relationName`・`deleteFlg` |
+`GET /api/v1/works/:workId/character-relation-graph`（2026-12-19 追加。U8）
 
-- 関係一覧だけでも人物の名前と線は描けるが、関係が1つもない人物と職業が出ないため、人物一覧も使う
-- どちらの API も論理削除済みを `deleteFlg` 付きで返すため、画面で除く（P3）。人物または相手が論理削除されている関係は、関係一覧 API が除いている
-- どちらの API も実装済みだが、実際の DB では未確認（マイグレーションは 2026-12-05 に生成し、ローカルに適用済み）
+| 用途 | 項目 |
+|---|---|
+| 見出しの『作品名』（D2） | `workTitle` |
+| 人物カード | `characters`: `id`・`name`・`occupation` |
+| 線 | `relations`: `id`・`characterId`・`targetCharacterId`・`relationName` |
+
+- 関係だけでは、関係が1つもない人物と職業が出ないため、人物も返す（人物は `characters` に1回だけ持ち、関係は ID で人物を指す）
+- 論理削除済みの人物・関係と、人物または相手が論理削除されている関係は、API が除いて返す（P3）。`deleteFlg` は返さない
+- 作品が存在しない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は 404 を返す（D3）
+- 関係は ID の昇順で返す（同じ2人の間の関係名を、開くたびに同じ順で並べるため）
+- 以下は Claude の提案で、ユーザーの指示で実装した（個別の明示的な承認はない）: URL、返す項目、削除済みを API で除くこと
+- 未確認: 実際の DB での動作（テスト・画面での確認は未実施）
 
 ## 未決定事項
 
@@ -132,7 +139,8 @@
 - 人物が多い作品（目安として 20〜30 人以上）で見づらい場合: 強調（P4）だけでは足りず、人物での絞り込みや、主要人物だけを表示する仕組みが必要になる
 - 人物や関係を追加しても、既存の人物の位置を変えたくない場合: 自動配置は全体を計算し直すため、位置の保存（段階3）が必要になる
 - 家系図のように、上下関係を決まった形で並べたい場合: `d3-force` の配置は合わず、階層型の配置に変える必要がある
-- 性別などで色分けしたい場合: 人物一覧 API に項目を足す必要がある
+- 性別などで色分けしたい場合: 相関図 API に項目を足す必要がある
+- 取り出す条件（所有者・削除済みの扱い）を変える場合: 一覧 API と相関図 API の Repository の両方を直す必要がある（片方を直し忘れても型チェックでは見つからない）
 - 関係に時間軸（何章から・関係の変化）を持たせる場合: 1つの図では表せず、時点の切り替えが必要になる
 - 同じ向きの関係が3件以上ある場合: まとめた関係名が長くなって線を覆うため、省略表示（「兄 他2件」）が必要になる
 - d3-force の乱数が、既定で決まった値を返さない場合: P5 が崩れる。`randomSource` に種を固定した関数を渡す形に直す
@@ -141,10 +149,10 @@
 ## 画面の設計（2026-12-19。Claude の提案を、同日にユーザーが承認）
 
 - D1: URL は `/works/:workId/relation-graph`（paths のキーは `relationGraph`）。作品詳細ルートの子ではなく、人物の追加・人物詳細と同じくダッシュボード直下に置く（U2）
-- D2: 作品詳細 API（`useWork`）で作品名を取り、見出し「人物相関図」の下に『作品名』を出す。戻るボタンは「関係一覧に戻る」で、関係タブへ戻る。どの作品の図かを画面から分かるようにするため
-- D3: 存在しない作品は NotFound にする。削除済みの作品は、すべての hook を呼んだ後に `deleteFlg` を見て NotFound にする（出来事の追加と同じ）
+- D2: 相関図 API の作品名（`workTitle`）を、見出し「人物相関図」の下に『作品名』として出す。戻るボタンは「関係一覧に戻る」で、関係タブへ戻る。どの作品の図かを画面から分かるようにするため（2026-12-19 に U8 で、取得元を作品詳細 API から変更）
+- D3: 存在しない作品・削除済みの作品は NotFound にする。相関図 API が 404 を返すため、取得の処理で NotFound にする（2026-12-19 に U8 で、hook で `deleteFlg` を見る形から変更）
 - D4: 変換・配置の計算・強調の判定は、`features/book/utils/` の純粋関数にする（React を使わずにテストできるようにするため）
-  - `buildCharacterRelationGraph`: API のデータからカードと線を作る。削除済みを除き、同じ向きの関係を1本の線にまとめ、逆向きの線があるかを持つ
+  - `buildCharacterRelationGraph`: API のデータからカードと線を作る。同じ向きの関係を1本の線にまとめ、逆向きの線があるかを持つ（削除済みは、2026-12-19 の U8 以降は API が除く）
   - `layoutCharacterRelationGraph`: d3-force で配置を計算する。人物を ID 順に並べてから、決まった回数だけ同期的に計算する（P5）
   - `getCharacterRelationGraphHighlight`: 選んだ人物・線について、残す人物・線を判定する（P4）
 - D5: 線を選んだときも、その線と両端の2人を残して他を薄くする（人物を選んだとき（P4）とそろえるため）。線を選んだときの文は、図の上部に表示する。背景をクリックすると選択を解除する
@@ -176,7 +184,7 @@
 |---|---|---|---|
 | 1 | [x] 依存パッケージを追加する（`@xyflow/react`・`d3-force`・開発用に `@types/d3-force`） | `frontend/package.json` | ― |
 | 2 | [x] 相関図の URL を追加する | `frontend/src/config/paths.ts` | ― |
-| 3 | [x] 関係一覧のクエリの定義を切り出す（`characterRelationsQueryOptions`） | `frontend/src/features/book/api/get-character-relations.ts` | ― |
+| 3 | [x] 関係一覧のクエリの定義を切り出す（`characterRelationsQueryOptions`。#18 で戻した） | `frontend/src/features/book/api/get-character-relations.ts` | ― |
 | 4 | [x] カードの大きさの定数 | `frontend/src/features/book/constants/character-relation-graph-size.ts` | ― |
 | 5 | [x?] カードと線を作る関数 + テスト | `frontend/src/features/book/utils/build-character-relation-graph.ts`（`.test.ts`） | ― |
 | 6 | [x?] 配置を計算する関数 + テスト | `frontend/src/features/book/utils/layout-character-relation-graph.ts`（`.test.ts`） | #1, #4, #5 |
@@ -190,6 +198,9 @@
 | 14 | [x?] 線でつながる2人の間隔を広げる（D11。配置のテストは未実行） | `frontend/src/features/book/utils/layout-character-relation-graph.ts` | #6 |
 | 15 | [x] スマホの関係タブの上部を1行にし、ラベルを隠す。最初の選択肢を「すべての人物」にし、［相関図］の文字色を控えめにする（U7・D12・D13） | `frontend/src/features/book/components/work-relations.tsx`・`hooks/use-work-relations.ts`・`work-relations.stories.tsx` | #12 |
 | 16 | [ ] コミット | ― | #14, #15 |
+| 17 | [x?] 相関図 API（Repository・Usecase + テスト・DTO・Controller・URL の定数・ルート登録）（U8。テストは未実行） | `backend/src/{domain,infrastructure}/book/repository/get-character-relation-graph/`・`application/book/{usecase,dto}/get-character-relation-graph*/`・`presentation/book/controller/get-character-relation-graph/`・`constant/api-endpoint/api-endpoint.const.ts`・`presentation/book/controller/book/book.controller.ts` | ― |
+| 18 | [x?] 相関図の取得を相関図 API に切り替える。#3 の切り出しは不要になったため戻す（U8・D2・D3。テストは未実行） | `frontend/src/features/book/api/get-character-relation-graph.ts`・`api/query-key.ts`・`hooks/use-character-relation-graph.ts`・`utils/build-character-relation-graph.ts`（`.test.ts`）・`components/character-relation-graph.stories.tsx`・`api/get-character-relations.ts` | #17 |
+| 19 | [ ] コミット | ― | #18 |
 
 推奨着手順: #1 → #2, #3, #4 → #5 → #6, #7 → #8 → #9 → #10 → #11 → #12 → #13
 

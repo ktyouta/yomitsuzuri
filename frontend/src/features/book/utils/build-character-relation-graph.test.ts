@@ -11,7 +11,7 @@ type RelationInputType = Parameters<typeof buildCharacterRelationGraph>[1][numbe
  * @returns 人物一覧の1件
  */
 function createCharacter(id: string, values: Partial<CharacterInputType> = {}): CharacterInputType {
-    return { id, name: `人物${id}`, occupation: null, deleteFlg: false, ...values };
+    return { id, name: `人物${id}`, occupation: null, ...values };
 }
 
 /**
@@ -23,12 +23,12 @@ function createCharacter(id: string, values: Partial<CharacterInputType> = {}): 
  * @returns 関係一覧の1件
  */
 function createRelation(id: string, characterId: string, targetCharacterId: string, values: Partial<RelationInputType> = {}): RelationInputType {
-    return { id, characterId, targetCharacterId, relationName: `関係${id}`, deleteFlg: false, ...values };
+    return { id, characterId, targetCharacterId, relationName: `関係${id}`, ...values };
 }
 
 describe("buildCharacterRelationGraph", () => {
 
-    test("削除されていない人物ごとに、名前と職業を持つ人物を作る", () => {
+    test("人物ごとに、名前と職業を持つ人物を作る", () => {
         const result = buildCharacterRelationGraph(
             [createCharacter("a", { name: "山田", occupation: "医師" }), createCharacter("b")],
             [],
@@ -39,14 +39,6 @@ describe("buildCharacterRelationGraph", () => {
         ]);
     });
 
-    test("削除済みの人物を除く", () => {
-        const result = buildCharacterRelationGraph(
-            [createCharacter("a"), createCharacter("b", { deleteFlg: true })],
-            [],
-        );
-        expect(result.characters.map((character) => character.id)).toEqual(["a"]);
-    });
-
     test("関係が1つもない人物も、人物として残す", () => {
         const result = buildCharacterRelationGraph(
             [createCharacter("a"), createCharacter("b"), createCharacter("c")],
@@ -55,17 +47,9 @@ describe("buildCharacterRelationGraph", () => {
         expect(result.characters.map((character) => character.id)).toEqual(["a", "b", "c"]);
     });
 
-    test("削除済みの関係を線にしない", () => {
-        const result = buildCharacterRelationGraph(
-            [createCharacter("a"), createCharacter("b")],
-            [createRelation("r1", "a", "b", { deleteFlg: true })],
-        );
-        expect(result.links).toEqual([]);
-    });
-
     test("両端のどちらかが図にいない関係を線にしない", () => {
         const result = buildCharacterRelationGraph(
-            [createCharacter("a"), createCharacter("b", { deleteFlg: true })],
+            [createCharacter("a")],
             [createRelation("r1", "a", "b"), createRelation("r2", "x", "a")],
         );
         expect(result.links).toEqual([]);

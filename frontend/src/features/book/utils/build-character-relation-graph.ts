@@ -1,5 +1,4 @@
-import { type CharacterRelationListItemType } from '../api/get-character-relations';
-import { type CharacterListItemType } from '../api/get-characters';
+import { type CharacterRelationGraphCharacterItemType, type CharacterRelationGraphRelationItemType } from '../api/get-character-relation-graph';
 
 // 相関図の人物（カード1枚分）
 export type CharacterRelationGraphCharacterType = {
@@ -42,33 +41,28 @@ function toLinkId(sourceId: string, targetId: string): string {
 
 /**
  * 人物一覧・関係一覧から、相関図に表示する人物と線を作る
- * 削除済みの人物・関係は出さない。両端のどちらかが図にいない関係も、線にしない
+ * 両端のどちらかが図にいない関係は、線にしない
  * 同じ向きの関係は1本の線にまとめ、関係名は入力の順に並べる
  * @param characters 人物一覧
  * @param relations 関係一覧
  * @returns 相関図に表示する人物と線（引数は書き換えない）
  */
 export function buildCharacterRelationGraph(
-    characters: Pick<CharacterListItemType, 'id' | 'name' | 'occupation' | 'deleteFlg'>[],
-    relations: Pick<CharacterRelationListItemType, 'id' | 'characterId' | 'targetCharacterId' | 'relationName' | 'deleteFlg'>[],
+    characters: CharacterRelationGraphCharacterItemType[],
+    relations: CharacterRelationGraphRelationItemType[],
 ): CharacterRelationGraphType {
 
-    const graphCharacters = characters
-        .filter((character) => !character.deleteFlg)
-        .map((character) => ({
-            id: character.id,
-            name: character.name,
-            occupation: character.occupation,
-        }));
-    // 図にいる人物の ID（両端が図にいる関係だけを線にするため）
+    const graphCharacters = characters.map((character) => ({
+        id: character.id,
+        name: character.name,
+        occupation: character.occupation,
+    }));
+    // 図にいる人物の ID（両端が図にいない関係を線にすると、配置の計算で例外になるため）
     const characterIds = new Set(graphCharacters.map((character) => character.id));
 
     // 線の ID ごとの線（入力の順を保つため、Map の挿入順を使う）
     const linkMap = new Map<string, CharacterRelationGraphLinkType>();
     for (const relation of relations) {
-        if (relation.deleteFlg) {
-            continue;
-        }
         if (!characterIds.has(relation.characterId) || !characterIds.has(relation.targetCharacterId)) {
             continue;
         }

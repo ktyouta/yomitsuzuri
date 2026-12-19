@@ -23,6 +23,11 @@ export const characterRelationKeys = {
     list: (workId: string) => ['character-relation', 'list', workId] as const,
 };
 
+// 作品の人物相関図の取得用のキー
+export const characterRelationGraphKeys = {
+    detail: (workId: string) => ['character-relation-graph', 'detail', workId] as const,
+};
+
 // 作品の出来事の一覧・出来事詳細の取得用のキー
 export const eventKeys = {
     list: (workId: string) => ['event', 'list', workId] as const,

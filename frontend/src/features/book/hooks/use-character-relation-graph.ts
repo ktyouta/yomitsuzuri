@@ -1,13 +1,9 @@
 import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
-import { NotFoundError } from '@/lib/errors';
-import { usePrefetchQuery } from '@tanstack/react-query';
 import { type Edge, type Node, useReactFlow } from '@xyflow/react';
 import { type MouseEvent, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { characterRelationsQueryOptions, useCharacterRelations } from '../api/get-character-relations';
-import { charactersQueryOptions, useCharacters } from '../api/get-characters';
-import { useWork } from '../api/get-work';
+import { useCharacterRelationGraphQuery } from '../api/get-character-relation-graph';
 import { CHARACTER_RELATION_GRAPH_NODE_HEIGHT, CHARACTER_RELATION_GRAPH_NODE_WIDTH } from '../constants/character-relation-graph-size';
 import { buildCharacterRelationGraph } from '../utils/build-character-relation-graph';
 import { type CharacterRelationGraphSelectionType, getCharacterRelationGraphHighlight } from '../utils/get-character-relation-graph-highlight';
@@ -75,14 +71,8 @@ export function useCharacterRelationGraph() {
     const { appGoBack } = useAppNavigation();
     // 戻る先がないときに移動する関係タブのパス（function 宣言の中では、上の workId の undefined の除外が型に効かないため、ここで組み立てる）
     const workRelationsHref = paths.workRelations.getHref(workId);
-    // 人物・関係の取得を、作品の取得と並行して始める（作品の取得を待ってから次の取得が始まらないため）
-    usePrefetchQuery(charactersQueryOptions(workId));
-    usePrefetchQuery(characterRelationsQueryOptions(workId));
-    // 相関図の作品（取得中は呼び出し元で中断される）
-    const work = useWork(workId).data.data;
-    // 人物一覧・関係一覧（取得中は呼び出し元で中断される）
-    const characterList = useCharacters(workId).data.data.list;
-    const relationList = useCharacterRelations(workId).data.data.list;
+    // 相関図の作品名・人物一覧・関係一覧（取得中は呼び出し元で中断される）
+    const { workTitle, characters: characterList, relations: relationList } = useCharacterRelationGraphQuery(workId).data.data;
     // 拡大・縮小・全体表示の操作
     const reactFlow = useReactFlow();
     // 選んでいる人物・線
@@ -98,11 +88,6 @@ export function useCharacterRelationGraph() {
         () => layoutCharacterRelationGraph(graph.characters.map((character) => character.id), graph.links),
         [graph],
     );
-
-    // 削除済みの作品の相関図は表示しないため、存在しない作品と同じく NotFound にする（hooks の呼び出し順を変えないよう、すべての hooks の後で判定する）
-    if (work.deleteFlg) {
-        throw new NotFoundError();
-    }
 
     // 強調して残す人物・線（null はすべて薄くしない）
     const highlight = getCharacterRelationGraphHighlight(graph.characters.map((character) => character.id), graph.links, selection);
@@ -205,7 +190,7 @@ export function useCharacterRelationGraph() {
     }
 
     return {
-        workTitle: work.title,
+        workTitle,
         hasCharacters: graph.characters.length > 0,
         hasRelations: graph.links.length > 0,
         nodes,

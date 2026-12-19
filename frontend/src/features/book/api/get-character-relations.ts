@@ -1,6 +1,6 @@
 import { rpc } from '@/lib/rpc-client';
 import { NotFoundError } from '@/lib/errors';
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { useSuspenseQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { characterRelationKeys } from './query-key';
 
@@ -13,12 +13,13 @@ export type CharacterRelationListItemType = InferResponseType<typeof endpoint, 2
 const NOT_FOUND_STATUS = 404;
 
 /**
- * 作品の登場人物関係一覧の取得設定（取得と、先行して取得を始める処理で共有する）
+ * 作品の登場人物関係一覧を取得する（Suspense 対応。削除済みの関係を含み、末尾に並ぶ。人物または相手が削除済みの関係は含まない）
+ * 作品が存在しない場合は NotFoundError を投げ、画面に NotFound を表示させる
  * @param workId 作品 ID
- * @returns 登場人物関係一覧の取得設定
+ * @returns 登場人物関係一覧のクエリ
  */
-export function characterRelationsQueryOptions(workId: string) {
-    return queryOptions({
+export function useCharacterRelations(workId: string) {
+    return useSuspenseQuery({
         queryKey: characterRelationKeys.list(workId),
         queryFn: async () => {
             const res = await endpoint({ param: { workId } });
@@ -31,14 +32,4 @@ export function characterRelationsQueryOptions(workId: string) {
             return res.json();
         },
     });
-}
-
-/**
- * 作品の登場人物関係一覧を取得する（Suspense 対応。削除済みの関係を含み、末尾に並ぶ。人物または相手が削除済みの関係は含まない）
- * 作品が存在しない場合は NotFoundError を投げ、画面に NotFound を表示させる
- * @param workId 作品 ID
- * @returns 登場人物関係一覧のクエリ
- */
-export function useCharacterRelations(workId: string) {
-    return useSuspenseQuery(characterRelationsQueryOptions(workId));
 }
