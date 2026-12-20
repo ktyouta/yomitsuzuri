@@ -77,12 +77,13 @@ describe("CharacterAggregate", () => {
         characters: [createCharacter(CHARACTER_ID_1, "太郎")],
       });
 
-      const copied = aggregate.copy({
+      const result = aggregate.copy({
         sourceWorkId: WorkId.of(SOURCE_WORK_ID),
         characters: [createSourceCharacter(SOURCE_CHARACTER_ID_1, "次郎"), createSourceCharacter(SOURCE_CHARACTER_ID_2, "三郎")],
       });
 
-      expect(copied.map((character) => character.toSnapshot())).toEqual([copiedSnapshot("次郎"), copiedSnapshot("三郎")]);
+      expect(result.copied.map((character) => character.toSnapshot())).toEqual([copiedSnapshot("次郎"), copiedSnapshot("三郎")]);
+      expect(result.skipped).toEqual([]);
       expect(aggregate.toSnapshot()).toEqual({
         workId: WORK_ID,
         characters: [
@@ -96,7 +97,7 @@ describe("CharacterAggregate", () => {
     it("追加した登場人物の ID は、コピー元の ID と異なること", () => {
       const aggregate = CharacterAggregate.reconstruct({ workId: WorkId.of(WORK_ID), characters: [] });
 
-      const [copied] = aggregate.copy({
+      const { copied: [copied] } = aggregate.copy({
         sourceWorkId: WorkId.of(SOURCE_WORK_ID),
         characters: [createSourceCharacter(SOURCE_CHARACTER_ID_1, "次郎")],
       });
@@ -104,49 +105,74 @@ describe("CharacterAggregate", () => {
       expect(copied?.id.value).not.toBe(SOURCE_CHARACTER_ID_1);
     });
 
-    it("削除されていない既存の登場人物と名前が重複するコピー元の登場人物は追加しないこと", () => {
+    it("削除されていない既存の登場人物と名前が重複するコピー元の登場人物は追加せず、skipped として返すこと", () => {
       const aggregate = CharacterAggregate.reconstruct({
         workId: WorkId.of(WORK_ID),
         characters: [createCharacter(CHARACTER_ID_1, "太郎")],
       });
 
-      const copied = aggregate.copy({
+      const result = aggregate.copy({
         sourceWorkId: WorkId.of(SOURCE_WORK_ID),
         characters: [createSourceCharacter(SOURCE_CHARACTER_ID_1, "太郎"), createSourceCharacter(SOURCE_CHARACTER_ID_2, "次郎")],
       });
 
-      expect(copied.map((character) => character.toSnapshot())).toEqual([copiedSnapshot("次郎")]);
+      expect(result.copied.map((character) => character.toSnapshot())).toEqual([copiedSnapshot("次郎")]);
+      expect(result.skipped.map((character) => character.toSnapshot())).toEqual([
+        createSourceCharacter(SOURCE_CHARACTER_ID_1, "太郎").toSnapshot(),
+      ]);
       expect(aggregate.toSnapshot().characters).toEqual([
         createCharacter(CHARACTER_ID_1, "太郎").toSnapshot(),
         copiedSnapshot("次郎"),
       ]);
     });
 
-    it("削除済みの既存の登場人物と名前が重複するコピー元の登場人物は追加しないこと", () => {
+    it("削除済みの既存の登場人物と名前が重複するコピー元の登場人物は追加せず、skipped として返すこと", () => {
       const aggregate = CharacterAggregate.reconstruct({
         workId: WorkId.of(WORK_ID),
         characters: [createCharacter(CHARACTER_ID_1, "太郎", true)],
       });
 
-      const copied = aggregate.copy({
+      const result = aggregate.copy({
         sourceWorkId: WorkId.of(SOURCE_WORK_ID),
         characters: [createSourceCharacter(SOURCE_CHARACTER_ID_1, "太郎")],
       });
 
-      expect(copied).toEqual([]);
+      expect(result.copied).toEqual([]);
+      expect(result.skipped.map((character) => character.toSnapshot())).toEqual([
+        createSourceCharacter(SOURCE_CHARACTER_ID_1, "太郎").toSnapshot(),
+      ]);
       expect(aggregate.toSnapshot().characters).toEqual([createCharacter(CHARACTER_ID_1, "太郎", true).toSnapshot()]);
     });
 
-    it("削除済みのコピー元の登場人物は追加しないこと", () => {
-      const aggregate = CharacterAggregate.reconstruct({ workId: WorkId.of(WORK_ID), characters: [] });
-
-      const copied = aggregate.copy({
-        sourceWorkId: WorkId.of(SOURCE_WORK_ID),
-        characters: [createSourceCharacter(SOURCE_CHARACTER_ID_1, "次郎", true), createSourceCharacter(SOURCE_CHARACTER_ID_2, "三郎")],
+    it("skipped は引数の順に返すこと", () => {
+      const aggregate = CharacterAggregate.reconstruct({
+        workId: WorkId.of(WORK_ID),
+        characters: [createCharacter(CHARACTER_ID_1, "太郎"), createCharacter(CHARACTER_ID_2, "花子", true)],
       });
 
-      expect(copied.map((character) => character.toSnapshot())).toEqual([copiedSnapshot("三郎")]);
-      expect(aggregate.toSnapshot().characters).toEqual([copiedSnapshot("三郎")]);
+      const result = aggregate.copy({
+        sourceWorkId: WorkId.of(SOURCE_WORK_ID),
+        characters: [
+          createSourceCharacter(SOURCE_CHARACTER_ID_1, "花子"),
+          createSourceCharacter(SOURCE_CHARACTER_ID_2, "次郎"),
+          createSourceCharacter(SOURCE_CHARACTER_ID_3, "太郎"),
+        ],
+      });
+
+      expect(result.skipped.map((character) => character.id.value)).toEqual([SOURCE_CHARACTER_ID_1, SOURCE_CHARACTER_ID_3]);
+    });
+
+    it("削除済みのコピー元の登場人物が含まれる場合は throw し、自身を変更しないこと", () => {
+      const aggregate = CharacterAggregate.reconstruct({
+        workId: WorkId.of(WORK_ID),
+        characters: [createCharacter(CHARACTER_ID_1, "太郎")],
+      });
+
+      expect(() => aggregate.copy({
+        sourceWorkId: WorkId.of(SOURCE_WORK_ID),
+        characters: [createSourceCharacter(SOURCE_CHARACTER_ID_1, "次郎"), createSourceCharacter(SOURCE_CHARACTER_ID_2, "三郎", true)],
+      })).toThrow();
+      expect(aggregate.toSnapshot().characters).toEqual([createCharacter(CHARACTER_ID_1, "太郎").toSnapshot()]);
     });
 
     it("既存の登場人物は変更しないこと", () => {
