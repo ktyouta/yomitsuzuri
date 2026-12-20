@@ -21,7 +21,7 @@
 ### Step 3 出力（リファクタ前テスト）
 
 ```
-テスト実行: npm run test --prefix backend -- --run
+テスト実行: npm run test --prefix backend -- --run --maxWorkers=2 src/application/item/usecase/create-item
 結果: 全テスト通過（12/12）
 → リファクタリングを開始します
 ```
@@ -29,7 +29,7 @@
 ### Step 5 出力（リファクタ後テスト）
 
 ```
-テスト実行: npm run test --prefix backend -- --run
+テスト実行: npm run test --prefix backend -- --run --maxWorkers=2 src/application/item/usecase/create-item
 結果: 全テスト通過（12/12）
 → 振る舞いが保たれていることを確認しました
 ```
@@ -60,7 +60,7 @@
 ### Step 5 出力
 
 ```
-テスト実行: npm run test --prefix backend -- --run
+テスト実行: npm run test --prefix backend -- --run --maxWorkers=2 src/application/item/usecase/create-item
 結果: 2件失敗
   - create-item: 重複登録の場合に 409 を返すべきだが 200 が返る
   - create-item: 後処理が2回行われている

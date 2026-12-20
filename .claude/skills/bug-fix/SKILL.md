@@ -111,9 +111,13 @@ Step 3 のテストが通るように修正する。
 
 ### Step 5: テスト通過確認
 
-`npm run test --prefix backend -- --run`（フロントエンドは `--prefix frontend`）でテストが通ることを確認する。
+`npm run test --prefix backend -- --run --maxWorkers=2 <単位フォルダ...>`（フロントエンドは `--prefix frontend`）でテストが通ることを確認する。
 
 - `npm run test` 単体は `vitest`（watch モード）のため終了しない。必ず `-- --run` を付ける
+- 全件を実行すると CPU の負荷が高いため、全件では実行しない。修正した単位フォルダと、修正したクラス・関数を使う単位フォルダ（例: 修正した集約を使う Usecase）のパスを指定し、そのテストだけを実行する（例: `src/domain/book/aggregate/character-aggregate`）
+- `--changed`・`related` は使わない。テストの多くが `index.ts` 経由で import しているため、依存関係をたどると対象が全件近くに広がる
+- `--maxWorkers=2` は、同時に動かす worker の数を絞り、CPU の負荷を抑える
+- 指定したパスに該当するテストがないと `No test files found` で終了コード 1 になる。テストの失敗ではないが、テストが実行されていないため、通過の確認にもならない（パスの指定を確認する）
 
 テスト通過後、ルートで `npm run typecheck` と `npm run lint` を実行し、エラーが 0 件であることを確認する。
 

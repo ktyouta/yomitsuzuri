@@ -70,7 +70,9 @@ version: 1.0.0
    - 本番の適用済みの最終番号をユーザーに確認し、`node --disable-warning=ExperimentalWarning scripts/check-migrations.mjs prod --applied-until <番号>` を実行する
    - Claude は本番に問い合わせない（`npm run db:check:prod` は本番の適用済み一覧を読み取るため、ユーザーが実行する）
 3. `npm run db:generate` を実行し、「No schema changes」になる（新しいマイグレーションが生成されない）ことを確認する
-4. `npm run test` を実行する（テストは空の DB にマイグレーションを当てる）
+4. `npm run test --prefix backend -- --run --maxWorkers=2` を実行する（テストは空の DB にマイグレーションを当てる）
+   - マイグレーションはすべてのテストの前提（空の DB にマイグレーションを当てる）に影響するため、単位フォルダを指定して絞らずに全件を実行する
+   - `--maxWorkers=2` は、同時に動かす worker の数を絞り、CPU の負荷を抑える
 
 確認スクリプトで止められた場合は、表示された内容（足りない退避・戻し、件数が減ったテーブル、外部キーの違反）を Step 3 に戻って直し、Step 4 をやり直す。確認スクリプトを回避して適用しない。
 

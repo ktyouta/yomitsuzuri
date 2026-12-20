@@ -20,19 +20,23 @@ tools: Bash, Read, Grep, Glob
 
 ```bash
 # フロントエンドのみ
-npm run test --prefix frontend -- --run
+npm run test --prefix frontend -- --run --maxWorkers=2 <単位フォルダ...>
 
 # バックエンドのみ
-npm run test --prefix backend -- --run
+npm run test --prefix backend -- --run --maxWorkers=2 <単位フォルダ...>
 ```
 
 - `npm run test` 単体は `vitest`（watch モード）のため終了しない。必ず `-- --run` を付ける
-- 両方実行する場合も上記2つを順に実行する（ルートの `npm run test` は frontend の watch で停止し、`-- --run` も最後のスクリプトにしか渡らない）
+- 全件を実行すると CPU の負荷が高いため、全件では実行しない。依頼で指定された単位フォルダのパス（例: `src/domain/book/aggregate/character-aggregate`）を指定し、そのテストだけを実行する。パスの指定がない依頼は、実行せずに対象の単位フォルダを確認する
+- `--changed`・`related` は使わない。テストの多くが `index.ts` 経由で import しているため、依存関係をたどると対象が全件近くに広がる
+- `--maxWorkers=2` で、同時に動かす worker の数を絞る
+- 指定したパスに該当するテストがないと `No test files found` で終了コード 1 になる。テストの失敗ではなく「対象のテストなし（パスの指定を確認）」としてレポートする
+- フロントとバックの両方を実行する場合も、それぞれのコマンドを順に実行する（ルートの `npm run test` は frontend の watch で停止し、`-- --run` も最後のスクリプトにしか渡らない）
 - バックエンドで `ConnectEx` 等により workerd が起動せず `no tests` / 大量の起動失敗になった場合は、テスト失敗ではなく環境要因としてレポートする
 
 ## 実行ワークフロー
 
-1. 指定されたスコープ（全体・フロント・バック）のテストを実行する
+1. 指定されたスコープ（フロント・バックと、単位フォルダのパス）のテストを実行する
 2. 出力結果を解析する
 3. 失敗があれば該当ファイルを読んで原因を特定する
 4. レポートを返す
