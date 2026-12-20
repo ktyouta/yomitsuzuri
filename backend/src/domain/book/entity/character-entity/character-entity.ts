@@ -31,7 +31,7 @@ type UpdateCharacterParamType = {
     memo: CharacterMemo;
 }
 
-type CharacterSnapshotType = {
+export type CharacterSnapshotType = {
     id: string;
     workId: string;
     name: string;
