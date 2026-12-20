@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { UpdateCharacterUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { CharacterNameUniquenessDomainService, GenderValidityDomainService } from "../../../../domain";
-import { CharacterNameUniquenessRepository, GenderValidityRepository, UpdateCharacterRepository } from "../../../../infrastructure";
+import { GenderValidityDomainService } from "../../../../domain";
+import { GenderValidityRepository, UpdateCharacterRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
 import { toInputErrorMessage } from "../../error-message";
@@ -24,9 +24,8 @@ const updateCharacter = new Hono<AppEnv>().put(
     const param = c.req.valid("param");
     const body = c.req.valid("json");
     const db = c.get('db');
-    const uniquenessService = new CharacterNameUniquenessDomainService(new CharacterNameUniquenessRepository(db));
     const genderValidityService = new GenderValidityDomainService(new GenderValidityRepository(db));
-    const usecase = new UpdateCharacterUsecase(new UpdateCharacterRepository(db), uniquenessService, genderValidityService);
+    const usecase = new UpdateCharacterUsecase(new UpdateCharacterRepository(db), genderValidityService);
 
     const result = await usecase.execute({ userId: user.userId, characterId: param.characterId, body });
 
@@ -38,6 +37,7 @@ const updateCharacter = new Hono<AppEnv>().put(
             return c.json({ message: "入力エラー", data: error.errors.map((e) => ({ field: e.field, message: toInputErrorMessage(e.error) })) }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           // 他ユーザーの書籍の登場人物の存在を推測させないため、存在しない場合と同じ応答にする
           case "NOT_FOUND":
+          case "CHARACTER_NOT_FOUND":
             return c.json({ message: "登場人物が見つかりませんでした。" }, HTTP_STATUS.NOT_FOUND);
           case "INVALID_GENDER":
             return c.json({ message: "入力エラー", data: [{ field: "genderId", message: "指定された性別は存在しません。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);

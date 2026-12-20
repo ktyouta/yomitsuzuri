@@ -1,10 +1,50 @@
+import { err, ok, type Result } from "neverthrow";
 import { CharacterEntity, type CharacterSnapshotType } from "../../entity";
-import type { WorkId } from "../../value-object";
+import type { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
 
 type CharacterReconstructParamType = {
     workId: WorkId;
     characters: CharacterEntity[];
 }
+
+type CharacterAddParamType = {
+    name: CharacterName;
+    age: CharacterAge;
+    genderId: GenderId;
+    occupation: CharacterOccupation;
+    characteristic: CharacterCharacteristic;
+    memo: CharacterMemo;
+}
+
+type CharacterUpdateParamType = {
+    id: CharacterId;
+    name: CharacterName;
+    age: CharacterAge;
+    genderId: GenderId;
+    occupation: CharacterOccupation;
+    characteristic: CharacterCharacteristic;
+    memo: CharacterMemo;
+}
+
+/**
+ * 登場人物の追加の失敗
+ * - DUPLICATE_NAME: 削除されていない同名の登場人物がある（削除済みの同名もある場合を含む）
+ * - DUPLICATE_DELETED_NAME: 削除済みの同名の登場人物だけがある（復元するか、別の名前にする必要がある）
+ */
+export type CharacterAddError =
+    | { type: "DUPLICATE_NAME" }
+    | { type: "DUPLICATE_DELETED_NAME" };
+
+/**
+ * 登場人物の更新の失敗
+ * - CHARACTER_NOT_FOUND: 更新対象の登場人物が作品に存在しない、または削除済み
+ * - DUPLICATE_NAME: 更新対象以外に、削除されていない同名の登場人物がある（削除済みの同名もある場合を含む）
+ * - DUPLICATE_DELETED_NAME: 更新対象以外に、削除済みの同名の登場人物だけがある（復元するか、別の名前にする必要がある）
+ */
+export type CharacterUpdateError =
+    | { type: "CHARACTER_NOT_FOUND" }
+    | { type: "DUPLICATE_NAME" }
+    | { type: "DUPLICATE_DELETED_NAME" };
 
 type CharacterCopyParamType = {
     sourceWorkId: WorkId;
@@ -60,6 +100,97 @@ export class CharacterAggregate {
             params.workId,
             params.characters
         );
+    }
+
+    /**
+     * 登場人物を追加する
+     *
+     * err の条件（自身は変更しない）:
+     * - DUPLICATE_NAME: 削除されていない同名の登場人物があること（削除済みの同名もある場合を含む）
+     * - DUPLICATE_DELETED_NAME: 削除済みの同名の登場人物だけがあること
+     *
+     * 事後条件:
+     * - ok の場合: 自身の作品に属する、削除されていない登場人物を新しい ID を採番して1件末尾に追加する（既存の登場人物は変更しない）
+     * @param params 追加する登場人物の情報
+     * @returns 成功時は追加した登場人物、名前が重複する場合はその内容を持つ Result
+     */
+    add(params: CharacterAddParamType): Result<CharacterEntity, CharacterAddError> {
+        const duplicate = this.validateName(params.name, null);
+        if (duplicate.isErr()) {
+            return err(duplicate.error);
+        }
+
+        const character = CharacterEntity.create({
+            workId: this._workId,
+            name: params.name,
+            age: params.age,
+            genderId: params.genderId,
+            occupation: params.occupation,
+            characteristic: params.characteristic,
+            memo: params.memo,
+        });
+
+        this._characters = [...this._characters, character];
+
+        return ok(character);
+    }
+
+    /**
+     * 登場人物を更新する（名前・年齢・性別・職業・特徴・メモを置き換える。ID・作品・削除フラグは変えない）
+     *
+     * err の条件（上から順に判定し、該当した時点で返す。自身は変更しない）:
+     * - CHARACTER_NOT_FOUND: 更新対象の登場人物を保持していない、または削除済みであること
+     *   （登場人物の取得から作品内の登場人物の取得までの間に、他の操作で削除される場合があるため）
+     * - DUPLICATE_NAME: 更新対象以外に、削除されていない同名の登場人物があること（削除済みの同名もある場合を含む）
+     * - DUPLICATE_DELETED_NAME: 更新対象以外に、削除済みの同名の登場人物だけがあること
+     *
+     * 事後条件:
+     * - ok の場合: 更新対象の登場人物の名前・年齢・性別・職業・特徴・メモを引数の内容に置き換える（他の登場人物は変更しない）
+     * @param params 更新対象の登場人物の ID と、更新後の登場人物の情報
+     * @returns 成功時は更新後の登場人物、登場人物が見つからない・名前が重複する場合はその内容を持つ Result
+     */
+    update(params: CharacterUpdateParamType): Result<CharacterEntity, CharacterUpdateError> {
+        const target = this._characters.find((character) => character.id.value === params.id.value && !character.deleteFlg);
+        if (!target) {
+            return err({ type: "CHARACTER_NOT_FOUND" });
+        }
+
+        const duplicate = this.validateName(params.name, target.id);
+        if (duplicate.isErr()) {
+            return err(duplicate.error);
+        }
+
+        target.update({
+            name: params.name,
+            age: params.age,
+            genderId: params.genderId,
+            occupation: params.occupation,
+            characteristic: params.characteristic,
+            memo: params.memo,
+        });
+
+        return ok(target);
+    }
+
+    /**
+     * 作品内で登場人物名が重複しないことを確認する（削除済みの登場人物も対象にする。復元したときに重複させないため）
+     * @param name 登場人物名
+     * @param excludeId 判定から除外する登場人物の ID（更新対象の自身。追加時は null）
+     * @returns 重複しなければ ok、重複すればその内容を持つ Result
+     */
+    private validateName(name: CharacterName, excludeId: CharacterId | null): Result<undefined, { type: "DUPLICATE_NAME" } | { type: "DUPLICATE_DELETED_NAME" }> {
+        const duplicates = this._characters.filter((character) => {
+            return character.id.value !== excludeId?.value && character.name.value === name.value;
+        });
+
+        if (duplicates.some((character) => !character.deleteFlg)) {
+            return err({ type: "DUPLICATE_NAME" });
+        }
+        if (duplicates.length > 0) {
+            return err({ type: "DUPLICATE_DELETED_NAME" });
+        }
+
+        return ok(undefined);
     }
 
     /**

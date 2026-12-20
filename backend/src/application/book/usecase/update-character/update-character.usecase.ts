@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, type CharacterAgeError, type CharacterCharacteristicError, type CharacterMemoError, type CharacterNameError, type CharacterNameUniquenessDomainService, type CharacterNameUniquenessError, type CharacterOccupationError, type GenderIdError, type GenderValidityDomainService, type IUpdateCharacterRepository, type UserId } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, type CharacterAgeError, type CharacterCharacteristicError, type CharacterMemoError, type CharacterNameError, type CharacterUpdateError, type CharacterOccupationError, type GenderIdError, type GenderValidityDomainService, type IUpdateCharacterRepository, type UserId } from "../../../../domain";
 import { UpdateCharacterResultDto } from "../../dto";
 
 /**
@@ -17,7 +17,7 @@ export type UpdateCharacterError =
   | { type: "INVALID_INPUT"; errors: UpdateCharacterInputError[] }
   | { type: "NOT_FOUND" }
   | { type: "INVALID_GENDER" }
-  | CharacterNameUniquenessError;
+  | CharacterUpdateError;
 
 type UpdateCharacterBody = {
   name: string;
@@ -39,7 +39,6 @@ type PropsType = {
  */
 export class UpdateCharacterUsecase {
   constructor(private readonly updateCharacterRepository: IUpdateCharacterRepository,
-    private readonly uniquenessService: CharacterNameUniquenessDomainService,
     private readonly genderValidityService: GenderValidityDomainService,
   ) { }
 
@@ -50,7 +49,7 @@ export class UpdateCharacterUsecase {
    * @param body 登場人物の更新内容
    * @returns 成功時は更新した登場人物の DTO。
    * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・登場人物が存在しない（他ユーザーの書籍の登場人物・登場人物、作品または書籍が論理削除済みを含む）・
-   * 性別が無効・作品内に自身以外の同名の登場人物が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_NAME）場合はエラー（いずれも保存しない）
+   * 性別が無効・登場人物の取得後に他の操作で削除された（CHARACTER_NOT_FOUND）・作品内に自身以外の同名の登場人物が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_NAME）場合はエラー（いずれも保存しない）
    * @throws characterId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, characterId, body }: PropsType): Promise<Result<UpdateCharacterResultDto, UpdateCharacterError>> {
@@ -81,16 +80,15 @@ export class UpdateCharacterUsecase {
       return err({ type: "INVALID_GENDER" });
     }
 
-    // 作品内の名前重複（自身は除外する）
-    const uniqueness = await this.uniquenessService.validate(userId, character.workId, character.id, name);
-    if (uniqueness.isErr()) {
-      return err(uniqueness.error);
+    // 作品内の登場人物で更新（名前重複は集約で判定する。自身は除外する）
+    const workCharacters = await this.updateCharacterRepository.findWorkCharacters(userId, character.workId);
+    const updated = workCharacters.update({ id: character.id, name, age, genderId, occupation, characteristic, memo });
+    if (updated.isErr()) {
+      return err(updated.error);
     }
 
-    character.update({ name, age, genderId, occupation, characteristic, memo });
+    await this.updateCharacterRepository.updateCharacter(updated.value);
 
-    await this.updateCharacterRepository.updateCharacter(character);
-
-    return ok(new UpdateCharacterResultDto(character));
+    return ok(new UpdateCharacterResultDto(updated.value));
   }
 }

@@ -7,6 +7,7 @@
 - 性別は区分値（マスタ）にする
 - 作品内での登場人物名の重複は禁止する（未削除のものが対象）。ドメインサービス（CharacterNameUniquenessDomainService）で判定し、DB にも部分一意インデックス `(work_id, name) WHERE delete_flg = 0` を張る
   - 2026-11-07 に変更済み: `docs/delete-restore/plan.md` の U11 により、削除済みの登場人物も含めて判定し、一意インデックスの `WHERE delete_flg = 0` を外した。削除済みの登場人物だけと重複した場合は `DUPLICATE_DELETED_NAME`（409）を返す。判定はドメインサービスの `validate`（Result）で行う
+  - 2026-12-20 に変更済み: 判定を `CharacterAggregate`（作品内の登場人物。削除済みを含めて保持する）の `add` / `update` / `copy` に移し、ドメインサービス `CharacterNameUniquenessDomainService` とその Repository を削除した。人物のコピーと作成・更新で同じルールを2か所で判定しないため（ユーザーが案 B を選択）。エラーの種類（`DUPLICATE_NAME` / `DUPLICATE_DELETED_NAME`）は変えていない
 - 既存の CharacterId の不備（コメント・引数名・例外メッセージが「書籍ID」のまま、テストが BookId を対象にしている）を直す
 - 性別マスタ `gender_master` を作り、`character_transaction.gender`（text）を `gender_id`（integer, FK → gender_master.id）に置き換える（schema.ts のみ変更済み。マイグレーションは今回行わない）
   - Claudeからの提案（未確認の前提）: テーブル構成は読書状況マスタと同じ（id・label・共通3カラム）、gender_id は null 可、FK の削除時は `restrict`

@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId, type CharacterAgeError, type CharacterCharacteristicError, type CharacterMemoError, type CharacterNameError, type CharacterNameUniquenessDomainService, type CharacterNameUniquenessError, type CharacterOccupationError, type GenderIdError, type GenderValidityDomainService, type ICreateCharacterRepository, type UserId } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId, type CharacterAgeError, type CharacterCharacteristicError, type CharacterMemoError, type CharacterNameError, type CharacterAddError, type CharacterOccupationError, type GenderIdError, type GenderValidityDomainService, type ICreateCharacterRepository, type UserId } from "../../../../domain";
 import { CreateCharacterResultDto } from "../../dto";
 
 /**
@@ -17,7 +17,7 @@ export type CreateCharacterError =
   | { type: "INVALID_INPUT"; errors: CreateCharacterInputError[] }
   | { type: "NOT_FOUND" }
   | { type: "INVALID_GENDER" }
-  | CharacterNameUniquenessError;
+  | CharacterAddError;
 
 type CreateCharacterBody = {
   name: string;
@@ -39,7 +39,6 @@ type PropsType = {
  */
 export class CreateCharacterUsecase {
   constructor(private readonly createCharacterRepository: ICreateCharacterRepository,
-    private readonly uniquenessService: CharacterNameUniquenessDomainService,
     private readonly genderValidityService: GenderValidityDomainService,
   ) { }
 
@@ -80,13 +79,13 @@ export class CreateCharacterUsecase {
       return err({ type: "INVALID_GENDER" });
     }
 
-    const character = CharacterEntity.create({ workId: id, name, age, genderId, occupation, characteristic, memo });
-
-    // 作品内の名前重複
-    const uniqueness = await this.uniquenessService.validate(userId, id, character.id, name);
-    if (uniqueness.isErr()) {
-      return err(uniqueness.error);
+    // 作品内の登場人物に追加（名前重複は集約で判定する）
+    const workCharacters = await this.createCharacterRepository.findWorkCharacters(userId, id);
+    const added = workCharacters.add({ name, age, genderId, occupation, characteristic, memo });
+    if (added.isErr()) {
+      return err(added.error);
     }
+    const character = added.value;
 
     await this.createCharacterRepository.createCharacter(character);
 

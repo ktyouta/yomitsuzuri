@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { CreateCharacterUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { CharacterNameUniquenessDomainService, GenderValidityDomainService } from "../../../../domain";
-import { CharacterNameUniquenessRepository, CreateCharacterRepository, GenderValidityRepository } from "../../../../infrastructure";
+import { GenderValidityDomainService } from "../../../../domain";
+import { CreateCharacterRepository, GenderValidityRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
 import { toInputErrorMessage } from "../../error-message";
@@ -24,9 +24,8 @@ const createCharacter = new Hono<AppEnv>().post(
     const param = c.req.valid("param");
     const body = c.req.valid("json");
     const db = c.get('db');
-    const uniquenessService = new CharacterNameUniquenessDomainService(new CharacterNameUniquenessRepository(db));
     const genderValidityService = new GenderValidityDomainService(new GenderValidityRepository(db));
-    const usecase = new CreateCharacterUsecase(new CreateCharacterRepository(db), uniquenessService, genderValidityService);
+    const usecase = new CreateCharacterUsecase(new CreateCharacterRepository(db), genderValidityService);
 
     const result = await usecase.execute({ userId: user.userId, workId: param.workId, body });
 
