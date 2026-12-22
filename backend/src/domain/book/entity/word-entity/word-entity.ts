@@ -22,7 +22,7 @@ type UpdateWordParamType = {
     page: WordPage;
 }
 
-type WordSnapshotType = {
+export type WordSnapshotType = {
     id: string;
     workId: string;
     text: string;
