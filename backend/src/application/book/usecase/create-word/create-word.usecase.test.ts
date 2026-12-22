@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { CreateWordUsecase } from "..";
-import { UserId, WordTextUniquenessDomainService, type ICreateWordRepository, type IWordTextUniquenessRepository } from "../../../../domain";
+import { UserId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type ICreateWordRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
+const EXISTING_WORD_ID = "01BX5ZZKBKACTAV9WEVGEMMVT0";
 const ULID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
 const BODY = {
@@ -14,24 +15,38 @@ const BODY = {
 
 type Options = {
   workExists?: boolean;
-  duplicatedIds?: { id: string, deleteFlg: boolean }[];
+  workWords?: { text: string, deleteFlg: boolean }[];
 };
 
-function createUsecase({ workExists = true, duplicatedIds = [] }: Options = {}) {
+/**
+ * 作品内の既存の気になるワードを作成する
+ * @param workWords 既存の気になるワードのワードと削除フラグ
+ * @returns 作品内の気になるワード
+ */
+function createWorkWords(workWords: { text: string, deleteFlg: boolean }[]) {
+  return WordAggregate.reconstruct({
+    workId: WorkId.of(WORK_ID),
+    words: workWords.map((word, index) => WordEntity.reconstruct({
+      id: WordId.of(`${EXISTING_WORD_ID.slice(0, -1)}${index}`),
+      workId: WorkId.of(WORK_ID),
+      text: WordText.of(word.text),
+      memo: WordMemo.of(null),
+      page: WordPage.of(null),
+      deleteFlg: word.deleteFlg,
+    })),
+  });
+}
+
+function createUsecase({ workExists = true, workWords = [] }: Options = {}) {
   const createWordRepository = {
     findWork: vi.fn<ICreateWordRepository["findWork"]>().mockResolvedValue(workExists ? { id: WORK_ID } : null),
+    findWorkWords: vi.fn<ICreateWordRepository["findWorkWords"]>().mockImplementation(async () => createWorkWords(workWords)),
     createWord: vi.fn<ICreateWordRepository["createWord"]>().mockResolvedValue(),
   } satisfies ICreateWordRepository;
-  const uniquenessRepository = {
-    findWord: vi.fn<IWordTextUniquenessRepository["findWord"]>().mockResolvedValue(duplicatedIds),
-  } satisfies IWordTextUniquenessRepository;
 
-  const usecase = new CreateWordUsecase(
-    createWordRepository,
-    new WordTextUniquenessDomainService(uniquenessRepository),
-  );
+  const usecase = new CreateWordUsecase(createWordRepository);
 
-  return { usecase, createWordRepository, uniquenessRepository };
+  return { usecase, createWordRepository };
 }
 
 describe("CreateWordUsecase", () => {
@@ -80,7 +95,7 @@ describe("CreateWordUsecase", () => {
   });
 
   it("作品内に削除されていない同じワードが存在する場合、DUPLICATE_TEXT を返し、保存しないこと", async () => {
-    const { usecase, createWordRepository } = createUsecase({ duplicatedIds: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVT0", deleteFlg: false }] });
+    const { usecase, createWordRepository } = createUsecase({ workWords: [{ text: "赤い手帳", deleteFlg: false }] });
 
     const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
 
@@ -89,7 +104,7 @@ describe("CreateWordUsecase", () => {
   });
 
   it("作品内に同じワードが削除済みのものだけ存在する場合、DUPLICATE_DELETED_TEXT を返し、保存しないこと", async () => {
-    const { usecase, createWordRepository } = createUsecase({ duplicatedIds: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVT0", deleteFlg: true }] });
+    const { usecase, createWordRepository } = createUsecase({ workWords: [{ text: "赤い手帳", deleteFlg: true }] });
 
     const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
 
@@ -97,22 +112,30 @@ describe("CreateWordUsecase", () => {
     expect(createWordRepository.createWord).not.toHaveBeenCalled();
   });
 
-  it("指定したユーザー・作品IDで作品を問い合わせ、ユーザー・作品ID・ワードで同じワードを問い合わせること", async () => {
-    const { usecase, createWordRepository, uniquenessRepository } = createUsecase();
+  it("指定したユーザー・作品IDで作品と作品内の気になるワードを問い合わせること", async () => {
+    const { usecase, createWordRepository } = createUsecase();
 
-    await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, text: "  赤い手帳  " } });
+    await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
 
     const [workUserId, workId] = createWordRepository.findWork.mock.calls[0] ?? [];
     expect(workUserId).toBe(USER_ID);
     expect(workId?.value).toBe(WORK_ID);
-    const [userId, uniquenessWorkId, , wordText] = uniquenessRepository.findWord.mock.calls[0] ?? [];
-    expect(userId).toBe(USER_ID);
-    expect(uniquenessWorkId?.value).toBe(WORK_ID);
-    expect(wordText?.value).toBe("赤い手帳");
+    const [wordsUserId, wordsWorkId] = createWordRepository.findWorkWords.mock.calls[0] ?? [];
+    expect(wordsUserId).toBe(USER_ID);
+    expect(wordsWorkId?.value).toBe(WORK_ID);
+  });
+
+  it("前後の空白を除いたワードで同じワードを判定すること", async () => {
+    const { usecase, createWordRepository } = createUsecase({ workWords: [{ text: "赤い手帳", deleteFlg: false }] });
+
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, text: "  赤い手帳  " } });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_TEXT" });
+    expect(createWordRepository.createWord).not.toHaveBeenCalled();
   });
 
   it("入力値が制約を満たさない場合、INVALID_INPUT で違反をすべて項目名とともに返し、DB を問い合わせず保存しないこと", async () => {
-    const { usecase, createWordRepository, uniquenessRepository } = createUsecase();
+    const { usecase, createWordRepository } = createUsecase();
 
     const result = await usecase.execute({
       userId: USER_ID,
@@ -133,7 +156,7 @@ describe("CreateWordUsecase", () => {
       ],
     });
     expect(createWordRepository.findWork).not.toHaveBeenCalled();
-    expect(uniquenessRepository.findWord).not.toHaveBeenCalled();
+    expect(createWordRepository.findWorkWords).not.toHaveBeenCalled();
     expect(createWordRepository.createWord).not.toHaveBeenCalled();
   });
 
@@ -149,11 +172,11 @@ describe("CreateWordUsecase", () => {
   });
 
   it("作品IDが空の場合、例外になり、DB を問い合わせないこと", async () => {
-    const { usecase, createWordRepository, uniquenessRepository } = createUsecase();
+    const { usecase, createWordRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, workId: "", body: BODY })).rejects.toThrow("作品IDが設定されていません。");
     expect(createWordRepository.findWork).not.toHaveBeenCalled();
-    expect(uniquenessRepository.findWord).not.toHaveBeenCalled();
+    expect(createWordRepository.findWorkWords).not.toHaveBeenCalled();
     expect(createWordRepository.createWord).not.toHaveBeenCalled();
   });
 });

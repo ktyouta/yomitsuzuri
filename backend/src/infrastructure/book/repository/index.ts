@@ -55,4 +55,3 @@ export * from "./update-event";
 export * from "./update-event-order";
 export * from "./update-word";
 export * from "./update-work";
-export * from "./word-text-uniqueness";

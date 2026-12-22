@@ -4,4 +4,3 @@ export * from "./character-validity";
 export * from "./gender-validity";
 export * from "./icon-validity";
 export * from "./reading-status-validity";
-export * from "./word-text-uniqueness";

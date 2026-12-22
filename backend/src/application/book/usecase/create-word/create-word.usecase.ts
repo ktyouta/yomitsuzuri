@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { WordEntity, WordMemo, WordPage, WordText, WorkId, type ICreateWordRepository, type UserId, type WordMemoError, type WordPageError, type WordTextError, type WordTextUniquenessDomainService, type WordTextUniquenessError } from "../../../../domain";
+import { WordMemo, WordPage, WordText, WorkId, type ICreateWordRepository, type UserId, type WordAddError, type WordMemoError, type WordPageError, type WordTextError } from "../../../../domain";
 import { CreateWordResultDto } from "../../dto";
 
 /**
@@ -13,7 +13,7 @@ export type CreateWordInputError =
 export type CreateWordError =
   | { type: "INVALID_INPUT"; errors: CreateWordInputError[] }
   | { type: "NOT_FOUND" }
-  | WordTextUniquenessError;
+  | WordAddError;
 
 type CreateWordBody = {
   text: string;
@@ -31,9 +31,7 @@ type PropsType = {
  * 気になるワード作成ユースケース
  */
 export class CreateWordUsecase {
-  constructor(private readonly createWordRepository: ICreateWordRepository,
-    private readonly uniquenessService: WordTextUniquenessDomainService,
-  ) { }
+  constructor(private readonly createWordRepository: ICreateWordRepository) { }
 
   /**
    * 気になるワード作成
@@ -64,13 +62,13 @@ export class CreateWordUsecase {
       return err({ type: "NOT_FOUND" });
     }
 
-    const word = WordEntity.create({ workId: id, text, memo, page });
-
-    // 作品内のワード重複
-    const uniqueness = await this.uniquenessService.validate(userId, id, word.id, text);
-    if (uniqueness.isErr()) {
-      return err(uniqueness.error);
+    // 作品内のワードに追加（ワードの重複は集約で判定する）
+    const workWords = await this.createWordRepository.findWorkWords(userId, id);
+    const added = workWords.add({ text, memo, page });
+    if (added.isErr()) {
+      return err(added.error);
     }
+    const word = added.value;
 
     await this.createWordRepository.createWord(word);
 

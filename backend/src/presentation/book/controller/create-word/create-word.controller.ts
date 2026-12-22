@@ -1,8 +1,7 @@
 import { Hono } from "hono";
 import { CreateWordUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { WordTextUniquenessDomainService } from "../../../../domain";
-import { CreateWordRepository, WordTextUniquenessRepository } from "../../../../infrastructure";
+import { CreateWordRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
 import { toInputErrorMessage } from "../../error-message";
@@ -24,8 +23,7 @@ const createWord = new Hono<AppEnv>().post(
     const param = c.req.valid("param");
     const body = c.req.valid("json");
     const db = c.get('db');
-    const uniquenessService = new WordTextUniquenessDomainService(new WordTextUniquenessRepository(db));
-    const usecase = new CreateWordUsecase(new CreateWordRepository(db), uniquenessService);
+    const usecase = new CreateWordUsecase(new CreateWordRepository(db));
 
     const result = await usecase.execute({ userId: user.userId, workId: param.workId, body });
 

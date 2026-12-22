@@ -29,6 +29,7 @@
 - Usecase の処理の流れ: 入力値の制約チェック（違反はすべて返す） → ワードの存在・所有者チェック → 作品内の重複チェック（取得したワードの作品で、自身を除外） → `WordEntity.update` → 保存
 - `findWord` は word → work → book を INNER JOIN し、3テーブルの `delete_flg = false` と `book.user_id` で絞り込み、`WordEntity.reconstruct` で返す
 - 重複判定は作成 API の `WordTextUniquenessDomainService` をそのまま使う
+  - 2026-12-22 に変更済み: 判定を `WordAggregate` の `update` に移した（`docs/word-create/plan.md` を参照）
 
 ### 破綻ケース
 

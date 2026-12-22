@@ -1,8 +1,7 @@
 import { Hono } from "hono";
 import { UpdateWordUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { WordTextUniquenessDomainService } from "../../../../domain";
-import { UpdateWordRepository, WordTextUniquenessRepository } from "../../../../infrastructure";
+import { UpdateWordRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
 import { toInputErrorMessage } from "../../error-message";
@@ -24,8 +23,7 @@ const updateWord = new Hono<AppEnv>().put(
     const param = c.req.valid("param");
     const body = c.req.valid("json");
     const db = c.get('db');
-    const uniquenessService = new WordTextUniquenessDomainService(new WordTextUniquenessRepository(db));
-    const usecase = new UpdateWordUsecase(new UpdateWordRepository(db), uniquenessService);
+    const usecase = new UpdateWordUsecase(new UpdateWordRepository(db));
 
     const result = await usecase.execute({ userId: user.userId, wordId: param.wordId, body });
 
@@ -37,6 +35,7 @@ const updateWord = new Hono<AppEnv>().put(
             return c.json({ message: "入力エラー", data: error.errors.map((e) => ({ field: e.field, message: toInputErrorMessage(e.error) })) }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           // 他ユーザーの書籍の気になるワードの存在を推測させないため、存在しない場合と同じ応答にする
           case "NOT_FOUND":
+          case "WORD_NOT_FOUND":
             return c.json({ message: "気になるワードが見つかりませんでした。" }, HTTP_STATUS.NOT_FOUND);
           case "DUPLICATE_TEXT":
             return c.json({ message: "同じワードが既に登録されています。" }, HTTP_STATUS.CONFLICT);
