@@ -1,28 +1,22 @@
 import { err, ok, Result } from "neverthrow";
-import { WorkId, type CharacterAddError, type CharacterAgeError, type CharacterCharacteristicError, type CharacterMemoError, type CharacterNameError, type CharacterOccupationError, type GenderIdError, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
+import { WorkId, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
 import { CopyWorkContentResultDto } from "../../dto";
 
 /**
- * 登場人物作成の入力値の制約違反（field は入力値の項目名）
+ * 作品の内容コピーの失敗
+ * - NOT_FOUND: コピー先の作品が存在しない
+ * - NOT_FOUND_SOURCE_WORK: コピー元の作品が存在しない
+ * - SAME_SOURCE_WORK: コピー元にコピー先と同じ作品を指定した
  */
-export type CopyWorkContentInputError =
-  | { field: "name"; error: CharacterNameError }
-  | { field: "age"; error: CharacterAgeError }
-  | { field: "genderId"; error: GenderIdError }
-  | { field: "occupation"; error: CharacterOccupationError }
-  | { field: "characteristic"; error: CharacterCharacteristicError }
-  | { field: "memo"; error: CharacterMemoError };
-
 export type CopyWorkContentError =
-  | { type: "INVALID_INPUT"; errors: CopyWorkContentInputError[] }
   | { type: "NOT_FOUND" }
   | { type: "NOT_FOUND_SOURCE_WORK" }
-  | { type: "INVALID_GENDER" }
-  | CharacterAddError;
+  | { type: "SAME_SOURCE_WORK" };
 
 type CopyWorkContentBody = {
   sourceWorkId: string;
   isCopyCharacter: boolean;
+  isCopyWord: boolean;
 };
 
 type PropsType = {
@@ -32,41 +26,47 @@ type PropsType = {
 }
 
 /**
- * 登場人物作成ユースケース
+ * 作品の内容コピーユースケース
  */
 export class CopyWorkContentUsecase {
-  constructor(private readonly CopyWorkContentRepository: ICopyWorkContentRepository) { }
+  constructor(private readonly copyWorkContentRepository: ICopyWorkContentRepository) { }
 
   /**
-   * 登場人物作成
+   * 作品の内容コピー（コピー元の作品の、削除されていない登場人物・気になるワードのうち、指定した種類をコピー先の作品に追加する）
    * @param userId 書籍を所有するユーザーID
-   * @param workId 登場人物を追加する作品ID
-   * @param body 登場人物の登録内容
-   * @returns 成功時は作成した登場人物の DTO。
-   * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・作品が存在しない（他ユーザーの書籍の作品・作品または書籍が論理削除済みを含む）・
-   * 性別が無効・作品内に同名の登場人物が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_NAME）場合はエラー（いずれも保存しない）
-   * @throws workId が空の場合（DB は問い合わせない）
+   * @param workId コピー先の作品ID
+   * @param body コピー元の作品IDと、コピーする種類（登場人物・気になるワード）
+   * @returns 成功時はコピー結果の DTO。
+   * コピー元にコピー先と同じ作品を指定した（SAME_SOURCE_WORK。DB は問い合わせない）・
+   * コピー先の作品が存在しない（NOT_FOUND）・コピー元の作品が存在しない（NOT_FOUND_SOURCE_WORK）場合はエラー
+   * （NOT_FOUND・NOT_FOUND_SOURCE_WORK は他ユーザーの書籍の作品・作品または書籍が論理削除済みを含む。いずれも保存しない）
+   * @throws workId・sourceWorkId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, workId, body }: PropsType): Promise<Result<CopyWorkContentResultDto, CopyWorkContentError>> {
-    const { isCopyCharacter } = body;
+    const { isCopyCharacter, isCopyWord } = body;
     const id = WorkId.of(workId);
     const sourceWorkId = WorkId.of(body.sourceWorkId);
 
+    // 同じ作品の内容は自身にコピーできない
+    if (id.value === sourceWorkId.value) {
+      return err({ type: "SAME_SOURCE_WORK" });
+    }
+
     // 作品の存在・所有者チェック
-    if (!(await this.CopyWorkContentRepository.findWork(userId, id))) {
+    if (!(await this.copyWorkContentRepository.findWork(userId, id))) {
       return err({ type: "NOT_FOUND" });
     }
 
     // コピー元作品の存在・所有者チェック
-    if (!(await this.CopyWorkContentRepository.findSourceWork(userId, sourceWorkId))) {
+    if (!(await this.copyWorkContentRepository.findSourceWork(userId, sourceWorkId))) {
       return err({ type: "NOT_FOUND_SOURCE_WORK" });
     }
 
     // 人物をコピー
     if (isCopyCharacter) {
       const [characters, sourceCharacters] = await Promise.all([
-        this.CopyWorkContentRepository.findWorkCharacters(userId, id),
-        this.CopyWorkContentRepository.findSourceWorkCharacters(userId, sourceWorkId)
+        this.copyWorkContentRepository.findWorkCharacters(userId, id),
+        this.copyWorkContentRepository.findSourceWorkCharacters(userId, sourceWorkId)
       ]);
 
       characters.copy({
@@ -75,8 +75,26 @@ export class CopyWorkContentUsecase {
       });
     }
 
+    // ワードをコピー
+    if (isCopyWord) {
+      const [words, sourceWords] = await Promise.all([
+        this.copyWorkContentRepository.findWorkWords(userId, id),
+        this.copyWorkContentRepository.findSourceWorkWords(userId, sourceWorkId)
+      ]);
+
+      words.copy({
+        sourceWorkId: sourceWorkId,
+        words: sourceWords
+      });
+    }
+
+    // コピーした内容の保存と結果の返却は、保存処理（copyWorkContent）の形が決まってから実装する
     return ok(new CopyWorkContentResultDto({
       characters: {
+        copied: [],
+        skipped: []
+      },
+      words: {
         copied: [],
         skipped: []
       }

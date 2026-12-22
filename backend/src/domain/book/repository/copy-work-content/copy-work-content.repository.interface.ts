@@ -1,10 +1,10 @@
 import type { UserId } from "../../../shared";
-import type { CharacterAggregate } from "../../aggregate";
-import type { CharacterEntity } from "../../entity";
+import type { CharacterAggregate, WordAggregate } from "../../aggregate";
+import type { CharacterEntity, WordEntity } from "../../entity";
 import type { WorkId } from "../../value-object";
 
 /**
- * 登場人物作成リポジトリインターフェース
+ * 作品の内容コピーリポジトリインターフェース
  */
 export interface ICopyWorkContentRepository {
   /**
@@ -15,6 +15,12 @@ export interface ICopyWorkContentRepository {
    */
   findWork(userId: UserId, workId: WorkId): Promise<{ id: string } | null>;
 
+  /**
+   * コピー元の作品を1件取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品の ID（作品が存在しない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は null）
+   */
   findSourceWork(userId: UserId, workId: WorkId): Promise<{ id: string } | null>;
 
   /**
@@ -26,12 +32,28 @@ export interface ICopyWorkContentRepository {
   findWorkCharacters(userId: UserId, workId: WorkId): Promise<CharacterAggregate>;
 
   /**
-   * 作品内の登場人物を取得
+   * コピー元の作品内の登場人物を取得
    * @param userId 書籍を所有するユーザーID
-   * @param workId 作品ID
-   * @returns 作品に属する登場人物（削除済みを含む。登場人物がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は登場人物を持たない）
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない登場人物（登場人物がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
    */
   findSourceWorkCharacters(userId: UserId, workId: WorkId): Promise<CharacterEntity[]>;
+
+  /**
+   * 作品内の気になるワードを取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId 作品ID
+   * @returns 作品に属する気になるワード（削除済みを含む。気になるワードがない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は気になるワードを持たない）
+   */
+  findWorkWords(userId: UserId, workId: WorkId): Promise<WordAggregate>;
+
+  /**
+   * コピー元の作品内の気になるワードを取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない気になるワード（気になるワードがない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
+   */
+  findSourceWorkWords(userId: UserId, workId: WorkId): Promise<WordEntity[]>;
 
   /**
    * 登場人物作成

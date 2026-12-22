@@ -1,3 +1,4 @@
+export * from "./copy-work-content";
 export * from "./create-book";
 export * from "./create-character";
 export * from "./create-character-relation";

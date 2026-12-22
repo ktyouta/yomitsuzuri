@@ -1,10 +1,14 @@
-import type { CharacterEntity } from "../../../../domain";
+import type { CharacterEntity, WordEntity } from "../../../../domain";
 
 type CopyWorkContentResultParamType = {
   characters: {
     copied: CharacterEntity[];
     skipped: CharacterEntity[];
-  }
+  };
+  words: {
+    copied: WordEntity[];
+    skipped: WordEntity[];
+  };
 };
 
 export type CopyWorkContentResultType = {
@@ -25,18 +29,32 @@ export type CopyWorkContentResultType = {
       name: string;
     }[];
   };
+  words: {
+    copied: {
+      id: string;
+      workId: string;
+      text: string;
+      memo: string | null;
+      page: number | null;
+    }[];
+    // 同じワードがあったためコピーしなかった、コピー元の気になるワード
+    skipped: {
+      id: string;
+      text: string;
+    }[];
+  };
 };
 
 /**
  * 作品の内容コピー結果 DTO
  * 永続化したエンティティを唯一の情報源として組み立てる（DB の再取得はしない）。
- * コピーしなかった登場人物を画面で伝えられるよう、コピーしたものと分けて返す。
+ * コピーしなかった登場人物・気になるワードを画面で伝えられるよう、コピーしたものと分けて返す。
  */
 export class CopyWorkContentResultDto {
   private readonly _value: CopyWorkContentResultType;
 
   /**
-   * @param params コピーした登場人物・出来事と、コピーしなかった登場人物（いずれも渡した順で返す）
+   * @param params コピーした登場人物・気になるワードと、コピーしなかった登場人物・気になるワード（いずれも渡した順で返す）
    */
   constructor(params: CopyWorkContentResultParamType) {
     this._value = {
@@ -61,6 +79,27 @@ export class CopyWorkContentResultDto {
           return {
             id: snapshot.id,
             name: snapshot.name,
+          };
+        }),
+      },
+      words: {
+        copied: params.words.copied.map((word) => {
+          const snapshot = word.toSnapshot();
+
+          return {
+            id: snapshot.id,
+            workId: snapshot.workId,
+            text: snapshot.text,
+            memo: snapshot.memo,
+            page: snapshot.page,
+          };
+        }),
+        skipped: params.words.skipped.map((word) => {
+          const snapshot = word.toSnapshot();
+
+          return {
+            id: snapshot.id,
+            text: snapshot.text,
           };
         }),
       },

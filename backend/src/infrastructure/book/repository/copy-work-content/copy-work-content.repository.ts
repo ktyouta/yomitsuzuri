@@ -1,10 +1,10 @@
 import { and, eq } from "drizzle-orm";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, type ICopyWorkContentRepository, type UserId, type WorkId } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, type ICopyWorkContentRepository, type UserId, type WorkId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, characterTransaction, workTransaction } from "../../../db";
+import { bookTransaction, characterTransaction, wordTransaction, workTransaction } from "../../../db";
 
 /**
- * 登場人物作成リポジトリ実装
+ * 作品の内容コピーリポジトリ実装
  */
 export class CopyWorkContentRepository implements ICopyWorkContentRepository {
 
@@ -34,6 +34,12 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
     return work ?? null;
   }
 
+  /**
+   * コピー元の作品を1件取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品の ID（作品が存在しない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は null）
+   */
   async findSourceWork(userId: UserId, workId: WorkId): Promise<{ id: string } | null> {
     const [work] = await this.db
       .select({
@@ -138,6 +144,83 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
       characteristic: CharacterCharacteristic.of(character.characteristic),
       memo: CharacterMemo.of(character.memo),
       deleteFlg: character.deleteFlg,
+    }));
+  }
+
+  /**
+   * 作品内の気になるワードを取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId 作品ID
+   * @returns 作品に属する気になるワード（削除済みを含む。気になるワードがない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は気になるワードを持たない）
+   */
+  async findWorkWords(userId: UserId, workId: WorkId): Promise<WordAggregate> {
+    const words = await this.db
+      .select({
+        id: wordTransaction.id,
+        text: wordTransaction.text,
+        memo: wordTransaction.memo,
+        page: wordTransaction.page,
+        deleteFlg: wordTransaction.deleteFlg,
+      })
+      .from(wordTransaction)
+      // 所有者の確認を呼び出し順に頼らないため、作品・書籍側の条件でも絞り込む
+      .innerJoin(workTransaction, eq(wordTransaction.workId, workTransaction.id))
+      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      .where(and(
+        eq(wordTransaction.workId, workId.value),
+        eq(workTransaction.deleteFlg, false),
+        eq(bookTransaction.userId, userId.value),
+        eq(bookTransaction.deleteFlg, false),
+      ));
+
+    return WordAggregate.reconstruct({
+      workId,
+      words: words.map((word) => WordEntity.reconstruct({
+        id: WordId.of(word.id),
+        workId,
+        text: WordText.of(word.text),
+        memo: WordMemo.of(word.memo),
+        page: WordPage.of(word.page),
+        deleteFlg: word.deleteFlg,
+      })),
+    });
+  }
+
+  /**
+   * コピー元の作品内の気になるワードを取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない気になるワード（気になるワードがない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
+   */
+  async findSourceWorkWords(userId: UserId, workId: WorkId): Promise<WordEntity[]> {
+    const words = await this.db
+      .select({
+        id: wordTransaction.id,
+        text: wordTransaction.text,
+        memo: wordTransaction.memo,
+        page: wordTransaction.page,
+        deleteFlg: wordTransaction.deleteFlg,
+      })
+      .from(wordTransaction)
+      // 所有者の確認を呼び出し順に頼らないため、作品・書籍側の条件でも絞り込む
+      .innerJoin(workTransaction, eq(wordTransaction.workId, workTransaction.id))
+      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      .where(and(
+        eq(wordTransaction.workId, workId.value),
+        // 削除済みの気になるワードはコピーしない
+        eq(wordTransaction.deleteFlg, false),
+        eq(workTransaction.deleteFlg, false),
+        eq(bookTransaction.userId, userId.value),
+        eq(bookTransaction.deleteFlg, false),
+      ));
+
+    return words.map((word) => WordEntity.reconstruct({
+      id: WordId.of(word.id),
+      workId,
+      text: WordText.of(word.text),
+      memo: WordMemo.of(word.memo),
+      page: WordPage.of(word.page),
+      deleteFlg: word.deleteFlg,
     }));
   }
 
