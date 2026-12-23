@@ -339,4 +339,111 @@ describe("EventTimelineAggregate", () => {
       expect(timeline.toSnapshot()).toEqual(before);
     });
   });
+
+  describe("copy", () => {
+    const THIRD_WORK_ID = "01ARZ3NDEKTSV4RRFFQ69G5FB1";
+    const DELETED_EVENT_ID = "01ARZ3NDEKTSV4RRFFQ69G5FB2";
+    const SOURCE_EVENT_ID_1 = "01ARZ3NDEKTSV4RRFFQ69G5FB3";
+    const SOURCE_EVENT_ID_2 = "01ARZ3NDEKTSV4RRFFQ69G5FB4";
+
+    function createSourceEvent(id: string, sortOrder: number | null, deleteFlg = false) {
+      return createEvent(id, sortOrder, deleteFlg, OTHER_WORK_ID);
+    }
+
+    function copiedSnapshot(sortOrder: number) {
+      return {
+        ...createEvent(SOURCE_EVENT_ID_1, sortOrder).toSnapshot(),
+        id: expect.stringMatching(ULID_PATTERN),
+      };
+    }
+
+    it("コピー元の出来事を、自身の作品に属する削除されていない出来事としてコピー元と同じ時系列順で引数の順に先頭へ追加し、追加した出来事を返すこと", () => {
+      const timeline = EventTimelineAggregate.reconstruct({ workId: WorkId.of(WORK_ID), events: [createEvent(EVENT_ID_1, 1)] });
+
+      const copied = timeline.copy({
+        sourceWorkId: WorkId.of(OTHER_WORK_ID),
+        events: [createSourceEvent(SOURCE_EVENT_ID_1, 5), createSourceEvent(SOURCE_EVENT_ID_2, 2)],
+      });
+
+      expect(copied.map((event) => event.toSnapshot())).toEqual([copiedSnapshot(5), copiedSnapshot(2)]);
+      expect(timeline.toSnapshot().slice(0, 2)).toEqual(copied.map((event) => event.toSnapshot()));
+    });
+
+    it("追加した出来事の ID は、コピー元の ID と異なること", () => {
+      const timeline = EventTimelineAggregate.reconstruct({ workId: WorkId.of(WORK_ID), events: [] });
+
+      const [copied] = timeline.copy({
+        sourceWorkId: WorkId.of(OTHER_WORK_ID),
+        events: [createSourceEvent(SOURCE_EVENT_ID_1, 1)],
+      });
+
+      expect(copied?.id.value).toMatch(ULID_PATTERN);
+      expect(copied?.id.value).not.toBe(SOURCE_EVENT_ID_1);
+    });
+
+    it("削除されていない既存の出来事の時系列順にコピー元の最大値を足し、それ以外の値・削除済みの既存の出来事・保持する順番は変更しないこと", () => {
+      const timeline = EventTimelineAggregate.reconstruct({
+        workId: WorkId.of(WORK_ID),
+        events: [createEvent(EVENT_ID_1, 2), createEvent(DELETED_EVENT_ID, null, true), createEvent(EVENT_ID_2, 1)],
+      });
+
+      timeline.copy({
+        sourceWorkId: WorkId.of(OTHER_WORK_ID),
+        events: [createSourceEvent(SOURCE_EVENT_ID_1, 5), createSourceEvent(SOURCE_EVENT_ID_2, 2)],
+      });
+
+      expect(timeline.toSnapshot().slice(2)).toEqual([
+        createEvent(EVENT_ID_1, 7).toSnapshot(),
+        createEvent(DELETED_EVENT_ID, null, true).toSnapshot(),
+        createEvent(EVENT_ID_2, 6).toSnapshot(),
+      ]);
+    });
+
+    it("コピー元の出来事がない場合、空配列を返し、既存の出来事を変更しないこと", () => {
+      const timeline = EventTimelineAggregate.reconstruct({
+        workId: WorkId.of(WORK_ID),
+        events: [createEvent(EVENT_ID_1, 1), createEvent(EVENT_ID_2, 2)],
+      });
+      const before = timeline.toSnapshot();
+
+      expect(timeline.copy({ sourceWorkId: WorkId.of(OTHER_WORK_ID), events: [] })).toEqual([]);
+      expect(timeline.toSnapshot()).toEqual(before);
+    });
+
+    it.each([
+      {
+        name: "コピー元の作品が自身の作品の場合",
+        sourceWorkId: WORK_ID,
+        invalidEvent: createEvent(SOURCE_EVENT_ID_2, 2),
+        message: "同一の作品から出来事をコピーすることはできません。",
+      },
+      {
+        name: "コピー元の作品に属さない出来事が含まれる場合",
+        sourceWorkId: OTHER_WORK_ID,
+        invalidEvent: createEvent(SOURCE_EVENT_ID_2, 2, false, THIRD_WORK_ID),
+        message: "コピー元の作品に属さない出来事が含まれています。",
+      },
+      {
+        name: "コピー元に削除済みの出来事が含まれる場合",
+        sourceWorkId: OTHER_WORK_ID,
+        invalidEvent: createSourceEvent(SOURCE_EVENT_ID_2, 2, true),
+        message: "コピー元に削除済みの出来事が含まれています。",
+      },
+      {
+        name: "コピー元に時系列順を持たない出来事が含まれる場合",
+        sourceWorkId: OTHER_WORK_ID,
+        invalidEvent: createSourceEvent(SOURCE_EVENT_ID_2, null),
+        message: "時系列順を持たない出来事が含まれています。",
+      },
+    ])("$name は throw し、自身を変更しないこと", ({ sourceWorkId, invalidEvent, message }) => {
+      const timeline = EventTimelineAggregate.reconstruct({ workId: WorkId.of(WORK_ID), events: [createEvent(EVENT_ID_1, 1)] });
+      const before = timeline.toSnapshot();
+
+      expect(() => timeline.copy({
+        sourceWorkId: WorkId.of(sourceWorkId),
+        events: [createEvent(SOURCE_EVENT_ID_1, 1, false, sourceWorkId), invalidEvent],
+      })).toThrow(message);
+      expect(timeline.toSnapshot()).toEqual(before);
+    });
+  });
 });

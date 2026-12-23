@@ -29,6 +29,11 @@ type EventTimelineReconstructParamType = {
     events: EventEntity[];
 };
 
+type EventTimelineCopyParamType = {
+    sourceWorkId: WorkId;
+    events: EventEntity[];
+};
+
 type EventTimelineSnapshotType = {
     id: string;
     workId: string;
@@ -262,6 +267,75 @@ export class EventTimelineAggregate {
             .reduce((max, event) => Math.max(max, event.sortOrder.value ?? EventSortOrder.FIRST - 1), EventSortOrder.FIRST - 1);
 
         return EventSortOrder.of(maxSortOrder + 1);
+    }
+
+    /**
+     * 別の作品の出来事をコピーして先頭に追加する
+     *
+     * 事前条件（満たさない場合は throw。自身は変更しない）:
+     * - コピー元の作品が自身の作品ではないこと
+     * - コピー元の出来事がすべてコピー元の作品に属すること
+     * - コピー元の出来事がすべて削除されていないこと
+     * - コピー元の出来事がすべて時系列順を持つこと
+     *
+     * 事後条件:
+     * - コピー元の出来事を、自身の作品に属する削除されていない出来事として、新しい ID を採番して引数の順に先頭へ追加する
+     * - 追加した出来事の発生タイミング・内容・時系列順はコピー元と同じ値とする
+     * - 削除されていない既存の出来事の時系列順に、コピー元の時系列順の最大値を足す（コピー元の出来事がなければ変更しない）
+     * - 既存の出来事の時系列順以外の値・削除済みの既存の出来事・既存の出来事どうしの保持する順番は変更しない
+     * @param params コピー元の作品と、コピーする出来事
+     * @returns 追加した出来事（引数の順）
+     * @throws 事前条件を満たさない場合（呼び出し側の不具合）
+     */
+    copy(params: EventTimelineCopyParamType): EventEntity[] {
+        const { sourceWorkId, events } = params;
+        if (this._workId.value === sourceWorkId.value) {
+            throw new Error(`同一の作品から出来事をコピーすることはできません。sourceWorkId:${sourceWorkId.value}`);
+        }
+
+        const copied = events.map((event) => {
+            if (sourceWorkId.value !== event.workId.value) {
+                throw new Error(`コピー元の作品に属さない出来事が含まれています。sourceWorkId:${sourceWorkId.value} eventId:${event.id.value}`);
+            }
+
+            if (event.deleteFlg) {
+                throw new Error(`コピー元に削除済みの出来事が含まれています。eventId:${event.id.value}`);
+            }
+
+            EventTimelineAggregate.assertSortOrder(event);
+            return EventEntity.create({
+                workId: this._workId,
+                occurredTiming: event.occurredTiming,
+                content: event.content,
+                sortOrder: event.sortOrder,
+            });
+        });
+
+        const offset = copied.reduce((max, e) => Math.max(max, e.sortOrder.value ?? 0), 0);
+        // 既存行の順番を振りなおす
+        const shifted = this._events.map((event) => {
+            if (event.deleteFlg) {
+                return event;
+            }
+
+            const sortOrder = event.sortOrder.value;
+            if (!sortOrder) {
+                return event;
+            }
+
+            const nextSortOrder = EventSortOrder.of(offset + sortOrder);
+            return EventEntity.reconstruct({
+                id: event.id,
+                workId: event.workId,
+                occurredTiming: event.occurredTiming,
+                content: event.content,
+                sortOrder: nextSortOrder,
+                deleteFlg: event.deleteFlg,
+            });
+        });
+
+        this._events = [...copied, ...shifted];
+        return copied;
     }
 
     /**
