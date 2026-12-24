@@ -1,6 +1,6 @@
 import type { UserId } from "../../../shared";
-import type { CharacterAggregate, WordAggregate } from "../../aggregate";
-import type { CharacterEntity, WordEntity } from "../../entity";
+import type { CharacterAggregate, EventTimelineAggregate, WordAggregate } from "../../aggregate";
+import type { CharacterEntity, EventEntity, WordEntity } from "../../entity";
 import type { WorkId } from "../../value-object";
 
 /**
@@ -54,6 +54,22 @@ export interface ICopyWorkContentRepository {
    * @returns 作品に属する削除されていない気になるワード（気になるワードがない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
    */
   findSourceWorkWords(userId: UserId, workId: WorkId): Promise<WordEntity[]>;
+
+  /**
+   * 作品内の出来事を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId 作品ID
+   * @returns 作品に属する出来事（削除済みを含む。出来事がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は出来事を持たない）
+   */
+  findWorkEvents(userId: UserId, workId: WorkId): Promise<EventTimelineAggregate>;
+
+  /**
+   * コピー元の作品内の出来事を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない出来事（出来事がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
+   */
+  findSourceWorkEvents(userId: UserId, workId: WorkId): Promise<EventEntity[]>;
 
   /**
    * 登場人物作成

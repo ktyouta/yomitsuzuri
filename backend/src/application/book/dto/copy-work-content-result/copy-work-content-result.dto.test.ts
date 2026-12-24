@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CopyWorkContentResultDto } from "..";
-import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, GenderId, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId } from "../../../../domain";
 
 function createCharacter(id: string, workId: string, name: string) {
   return CharacterEntity.reconstruct({
@@ -27,7 +27,19 @@ function createWord(id: string, workId: string, text: string) {
   });
 }
 
+function createEvent(id: string, workId: string, content: string, sortOrder: number) {
+  return EventEntity.reconstruct({
+    id: EventId.of(id),
+    workId: WorkId.of(workId),
+    occurredTiming: EventOccurredTiming.of("3日目の夜"),
+    content: EventContent.of(content),
+    sortOrder: EventSortOrder.of(sortOrder),
+    deleteFlg: false,
+  });
+}
+
 const NO_WORDS = { copied: [], skipped: [] };
+const NO_EVENTS = { copied: [] };
 
 describe("CopyWorkContentResultDto", () => {
   it("コピーした登場人物と、コピーしなかった登場人物からDTOを生成できること", () => {
@@ -37,6 +49,7 @@ describe("CopyWorkContentResultDto", () => {
         skipped: [createCharacter("01BX5ZZKBKACTAV9WEVGEMMVT1", "01BX5ZZKBKACTAV9WEVGEMMVS1", "湯川学")],
       },
       words: NO_WORDS,
+      events: NO_EVENTS,
     });
 
     expect(dto.value).toEqual({
@@ -57,6 +70,7 @@ describe("CopyWorkContentResultDto", () => {
         }],
       },
       words: { copied: [], skipped: [] },
+      events: { copied: [] },
     });
   });
 
@@ -67,6 +81,7 @@ describe("CopyWorkContentResultDto", () => {
         copied: [createWord("01BX5ZZKBKACTAV9WEVGEMMVW0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "赤い手帳")],
         skipped: [createWord("01BX5ZZKBKACTAV9WEVGEMMVW1", "01BX5ZZKBKACTAV9WEVGEMMVS1", "青い封筒")],
       },
+      events: NO_EVENTS,
     });
 
     expect(dto.value).toEqual({
@@ -82,6 +97,31 @@ describe("CopyWorkContentResultDto", () => {
         skipped: [{
           id: "01BX5ZZKBKACTAV9WEVGEMMVW1",
           text: "青い封筒",
+        }],
+      },
+      events: { copied: [] },
+    });
+  });
+
+  it("コピーした出来事からDTOを生成できること", () => {
+    const dto = new CopyWorkContentResultDto({
+      characters: { copied: [], skipped: [] },
+      words: NO_WORDS,
+      events: {
+        copied: [createEvent("01BX5ZZKBKACTAV9WEVGEMMVX0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "死体が発見される", 1)],
+      },
+    });
+
+    expect(dto.value).toEqual({
+      characters: { copied: [], skipped: [] },
+      words: { copied: [], skipped: [] },
+      events: {
+        copied: [{
+          id: "01BX5ZZKBKACTAV9WEVGEMMVX0",
+          workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+          occurredTiming: "3日目の夜",
+          content: "死体が発見される",
+          sortOrder: 1,
         }],
       },
     });
@@ -109,23 +149,32 @@ describe("CopyWorkContentResultDto", () => {
           createWord("01BX5ZZKBKACTAV9WEVGEMMVW1", "01BX5ZZKBKACTAV9WEVGEMMVS1", "青い封筒"),
         ],
       },
+      events: {
+        copied: [
+          createEvent("01BX5ZZKBKACTAV9WEVGEMMVX1", "01BX5ZZKBKACTAV9WEVGEMMVS0", "犯人が自首する", 2),
+          createEvent("01BX5ZZKBKACTAV9WEVGEMMVX0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "死体が発見される", 1),
+        ],
+      },
     });
 
     expect(dto.value.characters.copied.map((character) => character.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVT2", "01BX5ZZKBKACTAV9WEVGEMMVT0"]);
     expect(dto.value.characters.skipped.map((character) => character.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVT3", "01BX5ZZKBKACTAV9WEVGEMMVT1"]);
     expect(dto.value.words.copied.map((word) => word.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVW2", "01BX5ZZKBKACTAV9WEVGEMMVW0"]);
     expect(dto.value.words.skipped.map((word) => word.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVW3", "01BX5ZZKBKACTAV9WEVGEMMVW1"]);
+    expect(dto.value.events.copied.map((event) => event.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVX1", "01BX5ZZKBKACTAV9WEVGEMMVX0"]);
   });
 
   it("コピーしたものがない場合、空の一覧を返すこと", () => {
     const dto = new CopyWorkContentResultDto({
       characters: { copied: [], skipped: [] },
       words: { copied: [], skipped: [] },
+      events: { copied: [] },
     });
 
     expect(dto.value).toEqual({
       characters: { copied: [], skipped: [] },
       words: { copied: [], skipped: [] },
+      events: { copied: [] },
     });
   });
 });

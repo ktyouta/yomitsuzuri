@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, type ICopyWorkContentRepository, type UserId, type WorkId } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, type ICopyWorkContentRepository, type UserId, type WorkId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, characterTransaction, wordTransaction, workTransaction } from "../../../db";
+import { bookTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction } from "../../../db";
 
 /**
  * 作品の内容コピーリポジトリ実装
@@ -221,6 +221,83 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
       memo: WordMemo.of(word.memo),
       page: WordPage.of(word.page),
       deleteFlg: word.deleteFlg,
+    }));
+  }
+
+  /**
+   * 作品内の出来事を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId 作品ID
+   * @returns 作品に属する出来事（削除済みを含む。出来事がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は出来事を持たない）
+   */
+  async findWorkEvents(userId: UserId, workId: WorkId): Promise<EventTimelineAggregate> {
+    const events = await this.db
+      .select({
+        id: eventTransaction.id,
+        occurredTiming: eventTransaction.occurredTiming,
+        content: eventTransaction.content,
+        sortOrder: eventTransaction.sortOrder,
+        deleteFlg: eventTransaction.deleteFlg,
+      })
+      .from(eventTransaction)
+      // 所有者の確認を呼び出し順に頼らないため、作品・書籍側の条件でも絞り込む
+      .innerJoin(workTransaction, eq(eventTransaction.workId, workTransaction.id))
+      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      .where(and(
+        eq(eventTransaction.workId, workId.value),
+        eq(workTransaction.deleteFlg, false),
+        eq(bookTransaction.userId, userId.value),
+        eq(bookTransaction.deleteFlg, false),
+      ));
+
+    return EventTimelineAggregate.reconstruct({
+      workId,
+      events: events.map((event) => EventEntity.reconstruct({
+        id: EventId.of(event.id),
+        workId,
+        occurredTiming: EventOccurredTiming.of(event.occurredTiming),
+        content: EventContent.of(event.content),
+        sortOrder: EventSortOrder.of(event.sortOrder),
+        deleteFlg: event.deleteFlg,
+      })),
+    });
+  }
+
+  /**
+   * コピー元の作品内の出来事を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない出来事（出来事がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
+   */
+  async findSourceWorkEvents(userId: UserId, workId: WorkId): Promise<EventEntity[]> {
+    const events = await this.db
+      .select({
+        id: eventTransaction.id,
+        occurredTiming: eventTransaction.occurredTiming,
+        content: eventTransaction.content,
+        sortOrder: eventTransaction.sortOrder,
+        deleteFlg: eventTransaction.deleteFlg,
+      })
+      .from(eventTransaction)
+      // 所有者の確認を呼び出し順に頼らないため、作品・書籍側の条件でも絞り込む
+      .innerJoin(workTransaction, eq(eventTransaction.workId, workTransaction.id))
+      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      .where(and(
+        eq(eventTransaction.workId, workId.value),
+        // 削除済みの出来事はコピーしない
+        eq(eventTransaction.deleteFlg, false),
+        eq(workTransaction.deleteFlg, false),
+        eq(bookTransaction.userId, userId.value),
+        eq(bookTransaction.deleteFlg, false),
+      ));
+
+    return events.map((event) => EventEntity.reconstruct({
+      id: EventId.of(event.id),
+      workId,
+      occurredTiming: EventOccurredTiming.of(event.occurredTiming),
+      content: EventContent.of(event.content),
+      sortOrder: EventSortOrder.of(event.sortOrder),
+      deleteFlg: event.deleteFlg,
     }));
   }
 

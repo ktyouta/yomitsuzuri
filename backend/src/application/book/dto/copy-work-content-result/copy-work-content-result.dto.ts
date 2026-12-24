@@ -1,4 +1,4 @@
-import type { CharacterEntity, WordEntity } from "../../../../domain";
+import type { CharacterEntity, EventEntity, WordEntity } from "../../../../domain";
 
 type CopyWorkContentResultParamType = {
   characters: {
@@ -8,6 +8,9 @@ type CopyWorkContentResultParamType = {
   words: {
     copied: WordEntity[];
     skipped: WordEntity[];
+  };
+  events: {
+    copied: EventEntity[];
   };
 };
 
@@ -43,6 +46,16 @@ export type CopyWorkContentResultType = {
       text: string;
     }[];
   };
+  // 出来事は重複を理由にコピーしないことがないため、コピーしたものだけを返す
+  events: {
+    copied: {
+      id: string;
+      workId: string;
+      occurredTiming: string | null;
+      content: string;
+      sortOrder: number | null;
+    }[];
+  };
 };
 
 /**
@@ -54,7 +67,7 @@ export class CopyWorkContentResultDto {
   private readonly _value: CopyWorkContentResultType;
 
   /**
-   * @param params コピーした登場人物・気になるワードと、コピーしなかった登場人物・気になるワード（いずれも渡した順で返す）
+   * @param params コピーした登場人物・気になるワード・出来事と、コピーしなかった登場人物・気になるワード（いずれも渡した順で返す）
    */
   constructor(params: CopyWorkContentResultParamType) {
     this._value = {
@@ -100,6 +113,19 @@ export class CopyWorkContentResultDto {
           return {
             id: snapshot.id,
             text: snapshot.text,
+          };
+        }),
+      },
+      events: {
+        copied: params.events.copied.map((event) => {
+          const snapshot = event.toSnapshot();
+
+          return {
+            id: snapshot.id,
+            workId: snapshot.workId,
+            occurredTiming: snapshot.occurredTiming,
+            content: snapshot.content,
+            sortOrder: snapshot.sortOrder,
           };
         }),
       },

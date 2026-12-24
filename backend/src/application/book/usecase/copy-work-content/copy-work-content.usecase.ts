@@ -17,6 +17,7 @@ type CopyWorkContentBody = {
   sourceWorkId: string;
   isCopyCharacter: boolean;
   isCopyWord: boolean;
+  isCopyEvent: boolean;
 };
 
 type PropsType = {
@@ -32,10 +33,10 @@ export class CopyWorkContentUsecase {
   constructor(private readonly copyWorkContentRepository: ICopyWorkContentRepository) { }
 
   /**
-   * 作品の内容コピー（コピー元の作品の、削除されていない登場人物・気になるワードのうち、指定した種類をコピー先の作品に追加する）
+   * 作品の内容コピー（コピー元の作品の、削除されていない登場人物・気になるワード・出来事のうち、指定した種類をコピー先の作品に追加する）
    * @param userId 書籍を所有するユーザーID
    * @param workId コピー先の作品ID
-   * @param body コピー元の作品IDと、コピーする種類（登場人物・気になるワード）
+   * @param body コピー元の作品IDと、コピーする種類（登場人物・気になるワード・出来事）
    * @returns 成功時はコピー結果の DTO。
    * コピー元にコピー先と同じ作品を指定した（SAME_SOURCE_WORK。DB は問い合わせない）・
    * コピー先の作品が存在しない（NOT_FOUND）・コピー元の作品が存在しない（NOT_FOUND_SOURCE_WORK）場合はエラー
@@ -43,7 +44,7 @@ export class CopyWorkContentUsecase {
    * @throws workId・sourceWorkId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, workId, body }: PropsType): Promise<Result<CopyWorkContentResultDto, CopyWorkContentError>> {
-    const { isCopyCharacter, isCopyWord } = body;
+    const { isCopyCharacter, isCopyWord, isCopyEvent } = body;
     const id = WorkId.of(workId);
     const sourceWorkId = WorkId.of(body.sourceWorkId);
 
@@ -88,6 +89,19 @@ export class CopyWorkContentUsecase {
       });
     }
 
+    // 出来事をコピー
+    if (isCopyEvent) {
+      const [eventTimeline, sourceEvents] = await Promise.all([
+        this.copyWorkContentRepository.findWorkEvents(userId, id),
+        this.copyWorkContentRepository.findSourceWorkEvents(userId, sourceWorkId)
+      ]);
+
+      eventTimeline.copy({
+        sourceWorkId: sourceWorkId,
+        events: sourceEvents
+      });
+    }
+
     // コピーした内容の保存と結果の返却は、保存処理（copyWorkContent）の形が決まってから実装する
     return ok(new CopyWorkContentResultDto({
       characters: {
@@ -97,6 +111,9 @@ export class CopyWorkContentUsecase {
       words: {
         copied: [],
         skipped: []
+      },
+      events: {
+        copied: []
       }
     }));
   }

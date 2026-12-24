@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { CopyWorkContentUsecase } from "..";
-import { CharacterAggregate, UserId, WordAggregate, WorkId, type ICopyWorkContentRepository } from "../../../../domain";
+import { CharacterAggregate, EventTimelineAggregate, UserId, WordAggregate, WorkId, type ICopyWorkContentRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
@@ -10,6 +10,7 @@ const BODY = {
   sourceWorkId: SOURCE_WORK_ID,
   isCopyCharacter: true,
   isCopyWord: true,
+  isCopyEvent: true,
 };
 
 type Options = {
@@ -25,6 +26,8 @@ function createUsecase({ workExists = true, sourceWorkExists = true }: Options =
     findSourceWorkCharacters: vi.fn<ICopyWorkContentRepository["findSourceWorkCharacters"]>().mockResolvedValue([]),
     findWorkWords: vi.fn<ICopyWorkContentRepository["findWorkWords"]>().mockImplementation(async () => WordAggregate.reconstruct({ workId: WorkId.of(WORK_ID), words: [] })),
     findSourceWorkWords: vi.fn<ICopyWorkContentRepository["findSourceWorkWords"]>().mockResolvedValue([]),
+    findWorkEvents: vi.fn<ICopyWorkContentRepository["findWorkEvents"]>().mockImplementation(async () => EventTimelineAggregate.reconstruct({ workId: WorkId.of(WORK_ID), events: [] })),
+    findSourceWorkEvents: vi.fn<ICopyWorkContentRepository["findSourceWorkEvents"]>().mockResolvedValue([]),
     copyWorkContent: vi.fn<ICopyWorkContentRepository["copyWorkContent"]>().mockResolvedValue(),
   } satisfies ICopyWorkContentRepository;
 
@@ -44,6 +47,7 @@ describe("CopyWorkContentUsecase", () => {
     expect(copyWorkContentRepository.findSourceWork).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findWorkWords).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findWorkEvents).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.copyWorkContent).not.toHaveBeenCalled();
   });
 
@@ -56,6 +60,7 @@ describe("CopyWorkContentUsecase", () => {
     expect(copyWorkContentRepository.findSourceWork).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findWorkWords).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findWorkEvents).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.copyWorkContent).not.toHaveBeenCalled();
   });
 
@@ -67,6 +72,7 @@ describe("CopyWorkContentUsecase", () => {
     expect(result._unsafeUnwrapErr()).toEqual({ type: "NOT_FOUND_SOURCE_WORK" });
     expect(copyWorkContentRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findWorkWords).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findWorkEvents).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.copyWorkContent).not.toHaveBeenCalled();
   });
 
@@ -86,7 +92,7 @@ describe("CopyWorkContentUsecase", () => {
   it("登場人物をコピーする場合、コピー先とコピー元の作品の登場人物を問い合わせること", async () => {
     const { usecase, copyWorkContentRepository } = createUsecase();
 
-    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, isCopyWord: false } });
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, isCopyWord: false, isCopyEvent: false } });
 
     expect(result.isOk()).toBe(true);
     const [workUserId, workId] = copyWorkContentRepository.findWorkCharacters.mock.calls[0] ?? [];
@@ -97,12 +103,14 @@ describe("CopyWorkContentUsecase", () => {
     expect(sourceWorkId?.value).toBe(SOURCE_WORK_ID);
     expect(copyWorkContentRepository.findWorkWords).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findSourceWorkWords).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findWorkEvents).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findSourceWorkEvents).not.toHaveBeenCalled();
   });
 
   it("気になるワードをコピーする場合、コピー先とコピー元の作品の気になるワードを問い合わせること", async () => {
     const { usecase, copyWorkContentRepository } = createUsecase();
 
-    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, isCopyCharacter: false } });
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, isCopyCharacter: false, isCopyEvent: false } });
 
     expect(result.isOk()).toBe(true);
     const [workUserId, workId] = copyWorkContentRepository.findWorkWords.mock.calls[0] ?? [];
@@ -113,6 +121,26 @@ describe("CopyWorkContentUsecase", () => {
     expect(sourceWorkId?.value).toBe(SOURCE_WORK_ID);
     expect(copyWorkContentRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findSourceWorkCharacters).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findWorkEvents).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findSourceWorkEvents).not.toHaveBeenCalled();
+  });
+
+  it("出来事をコピーする場合、コピー先とコピー元の作品の出来事を問い合わせること", async () => {
+    const { usecase, copyWorkContentRepository } = createUsecase();
+
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, isCopyCharacter: false, isCopyWord: false } });
+
+    expect(result.isOk()).toBe(true);
+    const [workUserId, workId] = copyWorkContentRepository.findWorkEvents.mock.calls[0] ?? [];
+    expect(workUserId).toBe(USER_ID);
+    expect(workId?.value).toBe(WORK_ID);
+    const [sourceUserId, sourceWorkId] = copyWorkContentRepository.findSourceWorkEvents.mock.calls[0] ?? [];
+    expect(sourceUserId).toBe(USER_ID);
+    expect(sourceWorkId?.value).toBe(SOURCE_WORK_ID);
+    expect(copyWorkContentRepository.findWorkCharacters).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findSourceWorkCharacters).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findWorkWords).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findSourceWorkWords).not.toHaveBeenCalled();
   });
 
   it("作品IDが空の場合、例外になり、DB を問い合わせないこと", async () => {
