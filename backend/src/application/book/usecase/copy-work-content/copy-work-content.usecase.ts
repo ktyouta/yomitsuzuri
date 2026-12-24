@@ -4,11 +4,13 @@ import { CopyWorkContentResultDto } from "../../dto";
 
 /**
  * 作品の内容コピーの失敗
+ * - NO_COPY_TARGET: コピーする種類を1つも指定していない
  * - NOT_FOUND: コピー先の作品が存在しない
  * - NOT_FOUND_SOURCE_WORK: コピー元の作品が存在しない
  * - SAME_SOURCE_WORK: コピー元にコピー先と同じ作品を指定した
  */
 export type CopyWorkContentError =
+  | { type: "NO_COPY_TARGET" }
   | { type: "NOT_FOUND" }
   | { type: "NOT_FOUND_SOURCE_WORK" }
   | { type: "SAME_SOURCE_WORK" };
@@ -38,6 +40,7 @@ export class CopyWorkContentUsecase {
    * @param workId コピー先の作品ID
    * @param body コピー元の作品IDと、コピーする種類（登場人物・気になるワード・出来事）
    * @returns 成功時はコピー結果の DTO。
+   * コピーする種類を1つも指定していない（NO_COPY_TARGET。DB は問い合わせない）・
    * コピー元にコピー先と同じ作品を指定した（SAME_SOURCE_WORK。DB は問い合わせない）・
    * コピー先の作品が存在しない（NOT_FOUND）・コピー元の作品が存在しない（NOT_FOUND_SOURCE_WORK）場合はエラー
    * （NOT_FOUND・NOT_FOUND_SOURCE_WORK は他ユーザーの書籍の作品・作品または書籍が論理削除済みを含む。いずれも保存しない）
@@ -47,6 +50,11 @@ export class CopyWorkContentUsecase {
     const { isCopyCharacter, isCopyWord, isCopyEvent } = body;
     const id = WorkId.of(workId);
     const sourceWorkId = WorkId.of(body.sourceWorkId);
+
+    // コピーする種類の指定がなければコピーできない
+    if (!isCopyCharacter && !isCopyWord && !isCopyEvent) {
+      return err({ type: "NO_COPY_TARGET" });
+    }
 
     // 同じ作品の内容は自身にコピーできない
     if (id.value === sourceWorkId.value) {

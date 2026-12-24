@@ -37,6 +37,17 @@ function createUsecase({ workExists = true, sourceWorkExists = true }: Options =
 }
 
 describe("CopyWorkContentUsecase", () => {
+  it("コピーする種類を1つも指定しない場合、NO_COPY_TARGET を返し、DB を問い合わせず保存しないこと", async () => {
+    const { usecase, copyWorkContentRepository } = createUsecase();
+
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, isCopyCharacter: false, isCopyWord: false, isCopyEvent: false } });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "NO_COPY_TARGET" });
+    expect(copyWorkContentRepository.findWork).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.findSourceWork).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.copyWorkContent).not.toHaveBeenCalled();
+  });
+
   it("コピー元にコピー先と同じ作品を指定した場合、SAME_SOURCE_WORK を返し、DB を問い合わせず保存しないこと", async () => {
     const { usecase, copyWorkContentRepository } = createUsecase();
 
