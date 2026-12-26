@@ -23,7 +23,7 @@ type UpdateCharacterRelationParamType = {
     relationName: CharacterRelationName;
 }
 
-type CharacterRelationSnapshotType = {
+export type CharacterRelationSnapshotType = {
     id: string;
     workId: string;
     characterId: string;
