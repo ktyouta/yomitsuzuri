@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { CharacterId, CharacterRelationId, CharacterRelationName, CharacterRelationUniquenessDomainService, CharacterValidityDomainService, UserId, type CharacterField, type CharacterIdError, type CharacterRelationNameError, type CharacterRelationUniquenessError, type IUpdateCharacterRelationRepository } from "../../../../domain";
+import { CharacterId, CharacterRelationId, CharacterRelationName, CharacterValidityDomainService, UserId, type CharacterField, type CharacterIdError, type CharacterRelationNameError, type CharacterRelationUpdateError, type IUpdateCharacterRelationRepository } from "../../../../domain";
 import { UpdateCharacterRelationResultDto } from "../../dto";
 
 /**
@@ -13,9 +13,8 @@ export type UpdateCharacterRelationInputError =
 export type UpdateCharacterRelationError =
   | { type: "INVALID_INPUT"; errors: UpdateCharacterRelationInputError[] }
   | { type: "NOT_FOUND" }
-  | { type: "CHARACTER_RELATION_SELF" }
   | { type: "INVALID_CHARACTER"; fields: CharacterField[] }
-  | CharacterRelationUniquenessError;
+  | CharacterRelationUpdateError;
 
 type UpdateCharacterRelationBody = {
   characterId: string;
@@ -35,7 +34,6 @@ type PropsType = {
 export class UpdateCharacterRelationUsecase {
   constructor(private readonly updateCharacterRelationRepository: IUpdateCharacterRelationRepository,
     private readonly characterValidityDomainService: CharacterValidityDomainService,
-    private readonly characterRelationUniquenessDomainService: CharacterRelationUniquenessDomainService,
   ) { }
 
   /**
@@ -45,7 +43,9 @@ export class UpdateCharacterRelationUsecase {
    * @param body 更新後の登場人物関係の内容
    * @returns 成功時は更新した登場人物関係の DTO。
    * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・登場人物関係が存在しない（他ユーザーの書籍の登場人物関係・登場人物関係、変更前の人物または相手、作品、書籍が論理削除済みを含む）・
-   * 変更後の人物と相手が同じ・変更後の人物または相手がその作品の削除されていない登場人物ではない・変更後の2人の間（向きを問わない）に同じ関係名の別の関係が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_RELATION）場合はエラー（いずれも保存しない）
+   * 変更後の人物と相手が同じ・変更後の人物または相手がその作品の削除されていない登場人物ではない・変更後の2人の間（向きを問わない）に同じ関係名の別の関係が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_RELATION）場合はエラー（いずれも保存しない）。
+   * 変更後の人物または相手が無効な場合は、変更後の人物と相手が同じ・重複する場合でも INVALID_CHARACTER を返す。
+   * 取得した作品内の登場人物関係に、更新対象の削除されていない登場人物関係がない場合は CHARACTER_RELATION_NOT_FOUND を返す（保存しない）
    * @throws characterRelationId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, characterRelationId, body }: PropsType): Promise<Result<UpdateCharacterRelationResultDto, UpdateCharacterRelationError>> {
@@ -63,40 +63,34 @@ export class UpdateCharacterRelationUsecase {
     const [characterId, targetCharacterId, relationName] = input.value;
 
     // 登場人物関係の存在・所有者チェック
-    const characterRelation = await this.updateCharacterRelationRepository.findCharacterRelation(userId, id);
-    if (!characterRelation) {
+    const relationAggregate = await this.updateCharacterRelationRepository.findWorkCharacterRelations(userId, id);
+    if (!relationAggregate) {
       return err({ type: "NOT_FOUND" });
     }
 
-    const updateResult = characterRelation.update({
+    // 変更後の人物・相手がその作品の削除されていない登場人物か（重複より先に判定し、削除済みの登場人物を指定した場合に重複のエラーを返さないようにする）
+    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, {
+      workId: relationAggregate.workId,
       characterId,
       targetCharacterId,
-      relationName
-    });
-
-    // 人物と相手が同じ登場人物かを判定
-    if (updateResult.isErr()) {
-      return err({ type: "CHARACTER_RELATION_SELF" });
-    }
-
-    // 人物・相手がその作品の削除されていない登場人物か
-    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, {
-      workId: characterRelation.workId,
-      characterId: characterRelation.characterId,
-      targetCharacterId: characterRelation.targetCharacterId,
     });
     if (invalidFields.length > 0) {
       return err({ type: "INVALID_CHARACTER", fields: invalidFields });
     }
 
-    // 同じ2人の間（向きを問わない）の関係名の重複
-    const uniqueness = await this.characterRelationUniquenessDomainService.validate(userId, characterRelation);
-    if (uniqueness.isErr()) {
-      return err(uniqueness.error);
+    // 作品内の人物関係で更新（人物と相手が同じ・重複する場合は更新されない。重複の判定では自身を除外する）
+    const relationUpdateResult = relationAggregate.update({
+      characterRelationId: id,
+      characterId,
+      targetCharacterId,
+      relationName,
+    });
+    if (relationUpdateResult.isErr()) {
+      return err(relationUpdateResult.error);
     }
 
-    await this.updateCharacterRelationRepository.updateCharacterRelation(characterRelation);
-
-    return ok(new UpdateCharacterRelationResultDto(characterRelation));
+    const updatedRelation = relationUpdateResult.value;
+    await this.updateCharacterRelationRepository.updateCharacterRelation(updatedRelation);
+    return ok(new UpdateCharacterRelationResultDto(updatedRelation));
   }
 }

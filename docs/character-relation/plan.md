@@ -21,7 +21,7 @@
   - 例: 「A → B：兄」がある状態で、「A → B：兄」「B → A：兄」はどちらも登録できない。「B → A：弟」は登録できる
   - DB: 部分一意インデックス `character_relation_transaction_pair_relation_name_unique` を `schema.ts` に追加済み（`min(character_id, target_character_id)`・`max(character_id, target_character_id)`・`relation_name`。`delete_flg = 0` の行が対象）
   - ドメインでも判定する（登録・更新時に、(人物, 相手, 関係) または (相手, 人物, 関係) に一致する未削除の行があれば err。更新では自身の行を除外する）。画面からもまったく同じ関係は登録できないようにする
-  - 2026-11-07 に変更済み: `docs/delete-restore/plan.md` の U11 により、削除済みの関係も含めて判定し、一意インデックスの `delete_flg = 0` の条件を外した（マイグレーションは 2026-12-05 に生成済み）。判定は、更新ではドメインサービスの `validate`（Result）で行う。登録では、作品内の人物関係の集約（`CharacterRelationAggregate.add`）で行う（2026-12-27）。削除されていない関係と重複した場合は `DUPLICATE_RELATION`、削除済みの関係とだけ重複した場合は `DUPLICATE_DELETED_RELATION`（409「同じ関係が既に登録されています（削除済み）。復元するか、別の関係名にしてください。」。文言は Claude の提案をユーザーが承認）
+  - 2026-11-07 に変更済み: `docs/delete-restore/plan.md` の U11 により、削除済みの関係も含めて判定し、一意インデックスの `delete_flg = 0` の条件を外した（マイグレーションは 2026-12-05 に生成済み）。判定は、登録・更新とも、作品内の人物関係の集約（`CharacterRelationAggregate` の `add`・`update`）で行う（2026-12-27）。削除されていない関係と重複した場合は `DUPLICATE_RELATION`、削除済みの関係とだけ重複した場合は `DUPLICATE_DELETED_RELATION`（409「同じ関係が既に登録されています（削除済み）。復元するか、別の関係名にしてください。」。文言は Claude の提案をユーザーが承認）
     - 関係の復元 API・操作場所は未定のため、現時点では文言の「復元」を行う手段がない
 - U2: 関係は、関係する両方の人物の画面に表示する
 - U3: マイグレーションは今回は生成・適用しない
@@ -33,7 +33,7 @@
 - U7: 関係の一覧では、人物または相手が論理削除されている関係を除外する（2026-11-02）
   - 当初の理由（Claude からの提案）は、関係の行を変更しない（`docs/delete-restore/plan.md` P2）ため、人物を復元すると関係も一覧に戻ること。U12 により、削除済みの人物には関係が残らない想定になったため、この理由は当てはまらなくなった
 - U8: 人物・相手が同じ作品の削除されていない人物かの確認は、作成用の Repository に追加せず、ドメインサービス（`CharacterValidityDomainService`）に置く（2026-11-03）
-  - 理由（Claude からの提案）: U6 で更新でも同じ確認が必要なため、登録と更新で同じルールを1か所にまとめる。既存の `GenderValidityDomainService`・`CharacterRelationUniquenessDomainService` と同じ置き方
+  - 理由（Claude からの提案）: U6 で更新でも同じ確認が必要なため、登録と更新で同じルールを1か所にまとめる。既存の `GenderValidityDomainService` と同じ置き方
   - 名前は、既存の「判定する対象 + Validity」にそろえた（Character が重複していた当初の名前をユーザーが指摘し、Claude が提案した `CharacterValidity` をユーザーが了承した。`Valid` ではなく `Validity` にする点も含む）
   - 決定時点では更新の Usecase は未実装で、利用者は登録だけだった（現在は登録・更新の両方が利用する）。Claude はこの案を「U6 を維持する場合の推奨」として提示した
   - 更新時にエンティティの取得で登場人物テーブルと join する案は、確認の代わりにならない。join で確認できるのは変更前の人物で、U6 で確認するのは変更後の人物のため（ユーザーも検討のうえ、ドメインサービスを選択）

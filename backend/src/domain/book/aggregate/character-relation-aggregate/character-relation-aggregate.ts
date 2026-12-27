@@ -81,6 +81,10 @@ export class CharacterRelationAggregate {
         }
     }
 
+    get workId() {
+        return this._workId;
+    }
+
     /**
      * 永続化済みの値から作品内の人物関係を復元する
      *

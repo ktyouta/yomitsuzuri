@@ -1,5 +1,4 @@
 export * from "./book-title-uniqueness";
-export * from "./character-relation-uniqueness";
 export * from "./character-validity";
 export * from "./copy-work-content";
 export * from "./create-book";

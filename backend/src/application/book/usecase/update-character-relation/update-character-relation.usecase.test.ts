@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { UpdateCharacterRelationUsecase } from "..";
-import { CharacterId, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, CharacterRelationUniquenessDomainService, CharacterValidityDomainService, UserId, WorkId, type ICharacterRelationUniquenessRepository, type ICharacterValidityRepository, type IUpdateCharacterRelationRepository } from "../../../../domain";
+import { CharacterId, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, CharacterValidityDomainService, UserId, WorkId, type ICharacterValidityRepository, type IUpdateCharacterRelationRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const CHARACTER_RELATION_ID = "01BX5ZZKBKACTAV9WEVGEMMVR0";
+const OTHER_CHARACTER_RELATION_ID = "01BX5ZZKBKACTAV9WEVGEMMVR1";
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
 const CHARACTER_ID = "01BX5ZZKBKACTAV9WEVGEMMVC0";
 const TARGET_CHARACTER_ID = "01BX5ZZKBKACTAV9WEVGEMMVC1";
@@ -19,7 +20,7 @@ const BODY = {
 type Options = {
   relationExists?: boolean;
   validCharacterIds?: string[];
-  duplicatedIds?: { id: string, deleteFlg: boolean }[];
+  relations?: CharacterRelationEntity[];
 };
 
 function createCharacterRelation() {
@@ -33,25 +34,37 @@ function createCharacterRelation() {
   });
 }
 
-function createUsecase({ relationExists = true, validCharacterIds = [NEW_CHARACTER_ID, NEW_TARGET_CHARACTER_ID], duplicatedIds = [] }: Options = {}) {
+/**
+ * 作品にもともとある、更新後（BODY）と同じ人物・相手・関係名の別の登場人物関係
+ * @param deleteFlg 削除済みか
+ */
+function createSameRelation(deleteFlg: boolean) {
+  return CharacterRelationEntity.reconstruct({
+    id: CharacterRelationId.of(OTHER_CHARACTER_RELATION_ID),
+    workId: WorkId.of(WORK_ID),
+    characterId: CharacterId.of(NEW_CHARACTER_ID),
+    targetCharacterId: CharacterId.of(NEW_TARGET_CHARACTER_ID),
+    relationName: CharacterRelationName.of(BODY.relationName),
+    deleteFlg,
+  });
+}
+
+function createUsecase({ relationExists = true, validCharacterIds = [NEW_CHARACTER_ID, NEW_TARGET_CHARACTER_ID], relations = [createCharacterRelation()] }: Options = {}) {
   const updateCharacterRelationRepository = {
-    findCharacterRelation: vi.fn<IUpdateCharacterRelationRepository["findCharacterRelation"]>().mockResolvedValue(relationExists ? createCharacterRelation() : null),
+    findWorkCharacterRelations: vi.fn<IUpdateCharacterRelationRepository["findWorkCharacterRelations"]>()
+      .mockResolvedValue(relationExists ? CharacterRelationAggregate.reconstruct({ workId: WorkId.of(WORK_ID), relations }) : null),
     updateCharacterRelation: vi.fn<IUpdateCharacterRelationRepository["updateCharacterRelation"]>().mockResolvedValue(),
   } satisfies IUpdateCharacterRelationRepository;
   const characterValidityRepository = {
     findCharacters: vi.fn<ICharacterValidityRepository["findCharacters"]>().mockResolvedValue(validCharacterIds.map((id) => ({ id }))),
   } satisfies ICharacterValidityRepository;
-  const uniquenessRepository = {
-    findCharacterRelation: vi.fn<ICharacterRelationUniquenessRepository["findCharacterRelation"]>().mockResolvedValue(duplicatedIds),
-  } satisfies ICharacterRelationUniquenessRepository;
 
   const usecase = new UpdateCharacterRelationUsecase(
     updateCharacterRelationRepository,
     new CharacterValidityDomainService(characterValidityRepository),
-    new CharacterRelationUniquenessDomainService(uniquenessRepository),
   );
 
-  return { usecase, updateCharacterRelationRepository, characterValidityRepository, uniquenessRepository };
+  return { usecase, updateCharacterRelationRepository, characterValidityRepository };
 }
 
 describe("UpdateCharacterRelationUsecase", () => {
@@ -80,20 +93,30 @@ describe("UpdateCharacterRelationUsecase", () => {
     });
   });
 
-  it("人物の有効性と重複を、変更後の値で判定すること", async () => {
-    const { usecase, characterValidityRepository, uniquenessRepository } = createUsecase();
+  it("対象の関係の作品と、変更後の人物・相手で、登場人物の有効性を判定すること", async () => {
+    const { usecase, characterValidityRepository } = createUsecase();
 
     await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body: BODY });
 
-    const validated = characterValidityRepository.findCharacters.mock.calls[0]?.[1];
+    const [validatedUserId, validated] = characterValidityRepository.findCharacters.mock.calls[0] ?? [];
+    expect(validatedUserId).toBe(USER_ID);
+    expect(validated?.workId.value).toBe(WORK_ID);
     expect(validated?.characterId.value).toBe(NEW_CHARACTER_ID);
     expect(validated?.targetCharacterId.value).toBe(NEW_TARGET_CHARACTER_ID);
-    const checked = uniquenessRepository.findCharacterRelation.mock.calls[0]?.[1];
-    expect(checked?.relationName.value).toBe("弟");
+  });
+
+  it("指定したユーザー・IDで、作品内の登場人物関係を取得すること", async () => {
+    const { usecase, updateCharacterRelationRepository } = createUsecase();
+
+    await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body: BODY });
+
+    const [userId, characterRelationId] = updateCharacterRelationRepository.findWorkCharacterRelations.mock.calls[0] ?? [];
+    expect(userId).toBe(USER_ID);
+    expect(characterRelationId?.value).toBe(CHARACTER_RELATION_ID);
   });
 
   it("入力値の違反をすべて項目名付きで返し、DB を問い合わせないこと", async () => {
-    const { usecase, updateCharacterRelationRepository, characterValidityRepository, uniquenessRepository } = createUsecase();
+    const { usecase, updateCharacterRelationRepository, characterValidityRepository } = createUsecase();
 
     const result = await usecase.execute({
       userId: USER_ID,
@@ -109,9 +132,8 @@ describe("UpdateCharacterRelationUsecase", () => {
         { field: "relationName", error: { type: "CHARACTER_RELATION_NAME_EMPTY" } },
       ],
     });
-    expect(updateCharacterRelationRepository.findCharacterRelation).not.toHaveBeenCalled();
+    expect(updateCharacterRelationRepository.findWorkCharacterRelations).not.toHaveBeenCalled();
     expect(characterValidityRepository.findCharacters).not.toHaveBeenCalled();
-    expect(uniquenessRepository.findCharacterRelation).not.toHaveBeenCalled();
     expect(updateCharacterRelationRepository.updateCharacterRelation).not.toHaveBeenCalled();
   });
 
@@ -121,6 +143,15 @@ describe("UpdateCharacterRelationUsecase", () => {
     const result = await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body: BODY });
 
     expect(result._unsafeUnwrapErr()).toEqual({ type: "NOT_FOUND" });
+    expect(updateCharacterRelationRepository.updateCharacterRelation).not.toHaveBeenCalled();
+  });
+
+  it("作品内の登場人物関係に更新対象がない場合、CHARACTER_RELATION_NOT_FOUND を返し、保存しないこと", async () => {
+    const { usecase, updateCharacterRelationRepository } = createUsecase({ relations: [] });
+
+    const result = await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body: BODY });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "CHARACTER_RELATION_NOT_FOUND" });
     expect(updateCharacterRelationRepository.updateCharacterRelation).not.toHaveBeenCalled();
   });
 
@@ -150,8 +181,21 @@ describe("UpdateCharacterRelationUsecase", () => {
     expect(updateCharacterRelationRepository.updateCharacterRelation).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { label: "削除されていない関係と重複", relations: [createCharacterRelation(), createSameRelation(false)], body: BODY },
+    { label: "削除済みの関係と重複", relations: [createCharacterRelation(), createSameRelation(true)], body: BODY },
+    { label: "人物と相手が同じ", relations: [createCharacterRelation()], body: { ...BODY, targetCharacterId: NEW_CHARACTER_ID } },
+  ])("変更後の人物・相手が無効な場合、他のエラーにも当てはまっても INVALID_CHARACTER を返し、保存しないこと（$label）", async ({ relations, body }) => {
+    const { usecase, updateCharacterRelationRepository } = createUsecase({ validCharacterIds: [], relations });
+
+    const result = await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_CHARACTER", fields: ["characterId", "targetCharacterId"] });
+    expect(updateCharacterRelationRepository.updateCharacterRelation).not.toHaveBeenCalled();
+  });
+
   it("同じ2人の間に削除されていない同じ関係名の関係がある場合、DUPLICATE_RELATION を返し、保存しないこと", async () => {
-    const { usecase, updateCharacterRelationRepository } = createUsecase({ duplicatedIds: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVR1", deleteFlg: false }] });
+    const { usecase, updateCharacterRelationRepository } = createUsecase({ relations: [createCharacterRelation(), createSameRelation(false)] });
 
     const result = await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body: BODY });
 
@@ -160,7 +204,7 @@ describe("UpdateCharacterRelationUsecase", () => {
   });
 
   it("同じ2人の間に同じ関係名の関係が削除済みのものだけある場合、DUPLICATE_DELETED_RELATION を返し、保存しないこと", async () => {
-    const { usecase, updateCharacterRelationRepository } = createUsecase({ duplicatedIds: [{ id: "01BX5ZZKBKACTAV9WEVGEMMVR1", deleteFlg: true }] });
+    const { usecase, updateCharacterRelationRepository } = createUsecase({ relations: [createCharacterRelation(), createSameRelation(true)] });
 
     const result = await usecase.execute({ userId: USER_ID, characterRelationId: CHARACTER_RELATION_ID, body: BODY });
 
@@ -172,6 +216,6 @@ describe("UpdateCharacterRelationUsecase", () => {
     const { usecase, updateCharacterRelationRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, characterRelationId: "", body: BODY })).rejects.toThrow("登場人物関係IDが設定されていません。");
-    expect(updateCharacterRelationRepository.findCharacterRelation).not.toHaveBeenCalled();
+    expect(updateCharacterRelationRepository.findWorkCharacterRelations).not.toHaveBeenCalled();
   });
 });
