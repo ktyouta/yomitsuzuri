@@ -104,6 +104,13 @@ function addParams(characterId: string, targetCharacterId: string, relationName:
   };
 }
 
+function updateParams(relationId: string, characterId: string, targetCharacterId: string, relationName: string) {
+  return {
+    characterRelationId: CharacterRelationId.of(relationId),
+    ...addParams(characterId, targetCharacterId, relationName),
+  };
+}
+
 describe("CharacterRelationAggregate", () => {
   describe("reconstruct", () => {
     it("渡した人物関係（削除済みを含む）をそのまま保持すること", () => {
@@ -490,6 +497,85 @@ describe("CharacterRelationAggregate", () => {
         const before = aggregate.toSnapshot();
 
         const result = aggregate.add(addParams(CHARACTER_ID_1, CHARACTER_ID_1, "兄"));
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "CHARACTER_RELATION_SELF" });
+        expect(aggregate.toSnapshot()).toEqual(before);
+      });
+    });
+  });
+
+  describe("update", () => {
+    describe("更新する人物関係", () => {
+      it("更新対象の人物・相手・関係名だけを置き換えて返し、他の人物関係は変更しないこと", () => {
+        const target = createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄");
+        const other = createRelation(RELATION_ID_2, CHARACTER_ID_1, CHARACTER_ID_2, "同僚", true);
+        const otherBefore = other.toSnapshot();
+        const aggregate = createAggregate([target, other]);
+
+        const updated = aggregate.update(updateParams(RELATION_ID_1, CHARACTER_ID_3, CHARACTER_ID_4, "友人"))._unsafeUnwrap();
+
+        const expected = {
+          id: RELATION_ID_1,
+          workId: WORK_ID,
+          characterId: CHARACTER_ID_3,
+          targetCharacterId: CHARACTER_ID_4,
+          relationName: "友人",
+          deleteFlg: false,
+        };
+        expect(updated.toSnapshot()).toEqual(expected);
+        expect(aggregate.toSnapshot()).toEqual({ workId: WORK_ID, relations: [expected, otherBefore] });
+      });
+
+      it.each([
+        { label: "変更なし", characterId: CHARACTER_ID_1, targetCharacterId: CHARACTER_ID_2 },
+        { label: "人物と相手の入れ替え", characterId: CHARACTER_ID_2, targetCharacterId: CHARACTER_ID_1 },
+      ])("更新対象自身とは重複とせず、更新すること（$label）", ({ characterId, targetCharacterId }) => {
+        const aggregate = createAggregate([createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "友人")]);
+
+        const updated = aggregate.update(updateParams(RELATION_ID_1, characterId, targetCharacterId, "友人"))._unsafeUnwrap();
+
+        expect(updated.characterId.value).toBe(characterId);
+        expect(updated.targetCharacterId.value).toBe(targetCharacterId);
+      });
+    });
+
+    describe("更新しない場合", () => {
+      it.each([
+        { label: "保持していない", relations: [] },
+        { label: "削除済み", relations: [createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄", true)] },
+      ])("更新対象が$label 場合は CHARACTER_RELATION_NOT_FOUND を返し、自身を変更しないこと", ({ relations }) => {
+        const aggregate = createAggregate(relations);
+        const before = aggregate.toSnapshot();
+
+        const result = aggregate.update(updateParams(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "友人"));
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "CHARACTER_RELATION_NOT_FOUND" });
+        expect(aggregate.toSnapshot()).toEqual(before);
+      });
+
+      it.each([
+        { label: "同じ向き", characterId: CHARACTER_ID_1, targetCharacterId: CHARACTER_ID_2, deleteFlg: false, type: "DUPLICATE_RELATION" },
+        { label: "逆向き", characterId: CHARACTER_ID_2, targetCharacterId: CHARACTER_ID_1, deleteFlg: false, type: "DUPLICATE_RELATION" },
+        { label: "削除済みで同じ向き", characterId: CHARACTER_ID_1, targetCharacterId: CHARACTER_ID_2, deleteFlg: true, type: "DUPLICATE_DELETED_RELATION" },
+        { label: "削除済みで逆向き", characterId: CHARACTER_ID_2, targetCharacterId: CHARACTER_ID_1, deleteFlg: true, type: "DUPLICATE_DELETED_RELATION" },
+      ])("更新後と同じ関係が他にある場合は $type を返し、自身を変更しないこと（他の関係: $label）", ({ characterId, targetCharacterId, deleteFlg, type }) => {
+        const aggregate = createAggregate([
+          createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "同僚"),
+          createRelation(RELATION_ID_2, characterId, targetCharacterId, "兄", deleteFlg),
+        ]);
+        const before = aggregate.toSnapshot();
+
+        const result = aggregate.update(updateParams(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄"));
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type });
+        expect(aggregate.toSnapshot()).toEqual(before);
+      });
+
+      it("更新後の人物と相手が同じ場合は CHARACTER_RELATION_SELF を返し、自身を変更しないこと", () => {
+        const aggregate = createAggregate([createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄")]);
+        const before = aggregate.toSnapshot();
+
+        const result = aggregate.update(updateParams(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_1, "友人"));
 
         expect(result._unsafeUnwrapErr()).toEqual({ type: "CHARACTER_RELATION_SELF" });
         expect(aggregate.toSnapshot()).toEqual(before);

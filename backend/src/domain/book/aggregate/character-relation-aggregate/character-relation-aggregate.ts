@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "neverthrow";
 import { CharacterRelationEntity, type CharacterEntity, type CharacterRelationError, type CharacterRelationSnapshotType } from "../../entity";
-import type { CharacterId, CharacterName, CharacterRelationName, WorkId } from "../../value-object";
+import type { CharacterId, CharacterName, CharacterRelationId, CharacterRelationName, WorkId } from "../../value-object";
 
 type CharacterRelationReconstructParamType = {
     workId: WorkId;
@@ -8,6 +8,13 @@ type CharacterRelationReconstructParamType = {
 }
 
 type CharacterRelationAddParamType = {
+    characterId: CharacterId;
+    targetCharacterId: CharacterId;
+    relationName: CharacterRelationName;
+}
+
+type CharacterRelationUpdateParamType = {
+    characterRelationId: CharacterRelationId;
     characterId: CharacterId;
     targetCharacterId: CharacterId;
     relationName: CharacterRelationName;
@@ -23,6 +30,19 @@ export type CharacterRelationAddError =
     | CharacterRelationError
     | { type: "DUPLICATE_RELATION" }
     | { type: "DUPLICATE_DELETED_RELATION" };
+
+/**
+ * 人物関係の更新の失敗
+ * - CHARACTER_RELATION_NOT_FOUND: 更新対象の人物関係が作品に存在しない、または削除済み
+ * - CHARACTER_RELATION_SELF: 更新後の人物と相手が同じ
+ * - DUPLICATE_RELATION: 更新対象以外に、削除されていない同じ関係がある
+ * - DUPLICATE_DELETED_RELATION: 更新対象以外に、削除済みの同じ関係だけがある（復元するか、別の関係にする必要がある）
+ */
+export type CharacterRelationUpdateError =
+    | { type: "CHARACTER_RELATION_NOT_FOUND" }
+    | { type: "DUPLICATE_RELATION" }
+    | { type: "DUPLICATE_DELETED_RELATION" }
+    | CharacterRelationError;
 
 type CharacterRelationCopyParamType = {
     sourceWorkId: WorkId;
@@ -230,16 +250,9 @@ export class CharacterRelationAggregate {
      * @returns 成功時は追加した人物関係。追加しない場合はその理由
      */
     add(params: CharacterRelationAddParamType): Result<CharacterRelationEntity, CharacterRelationAddError> {
-        const duplicateRelations = this._relations.filter((relation) => {
-            const isMatchRelation = relation.characterId.value === params.characterId.value && relation.targetCharacterId.value === params.targetCharacterId.value;
-            const isMatchReverseRelation = relation.targetCharacterId.value === params.characterId.value && relation.characterId.value === params.targetCharacterId.value;
-            return (isMatchRelation || isMatchReverseRelation) && relation.relationName.value === params.relationName.value;
-        });
-        if (duplicateRelations.some((relation) => !relation.deleteFlg)) {
-            return err({ type: "DUPLICATE_RELATION" });
-        }
-        if (duplicateRelations.length > 0) {
-            return err({ type: "DUPLICATE_DELETED_RELATION" });
+        const duplicate = this.validateDuplicate(params.characterId, params.targetCharacterId, params.relationName, null);
+        if (duplicate.isErr()) {
+            return err(duplicate.error);
         }
 
         const relationResult = CharacterRelationEntity.create({
@@ -256,6 +269,73 @@ export class CharacterRelationAggregate {
         const newRelation = relationResult.value;
         this._relations = [...this._relations, newRelation];
         return ok(newRelation);
+    }
+
+    /**
+     * 人物関係を更新する（人物・相手・関係名を置き換える。ID・作品・削除フラグは変えない）
+     *
+     * 事前条件（自身は登場人物を保持しないため、ここでは判定しない。呼び出し側で確認する）:
+     * - 更新後の人物・相手が、自身の作品の削除されていない登場人物であること
+     *
+     * err の条件（上から順に判定し、該当した時点で返す。自身は変更しない）:
+     * - CHARACTER_RELATION_NOT_FOUND: 更新対象の人物関係を保持していない、または削除済みであること
+     * - DUPLICATE_RELATION: 更新対象以外に、更新後と同じ2人の間（向きを問わない）で関係名が同じ、削除されていない人物関係があること（削除済みの同じ関係もある場合を含む）
+     * - DUPLICATE_DELETED_RELATION: 更新対象以外に、更新後と同じ2人の間（向きを問わない）で関係名が同じ、削除済みの人物関係だけがあること
+     * - CHARACTER_RELATION_SELF: 更新後の人物と相手が同じであること
+     *
+     * 事後条件:
+     * - ok の場合: 更新対象の人物・相手・関係名を引数の内容に置き換える（他の人物関係は変更しない）
+     * @param params 更新対象の人物関係の ID と、更新後の人物・相手・関係名
+     * @returns 成功時は更新後の人物関係。更新しない場合はその理由
+     */
+    update(params: CharacterRelationUpdateParamType): Result<CharacterRelationEntity, CharacterRelationUpdateError> {
+        const { characterRelationId, characterId, targetCharacterId, relationName } = params;
+        const characterRelation = this._relations.find((relation) => relation.id.value === characterRelationId.value && !relation.deleteFlg);
+        if (!characterRelation) {
+            return err({ type: "CHARACTER_RELATION_NOT_FOUND" });
+        }
+
+        const duplicate = this.validateDuplicate(characterId, targetCharacterId, relationName, characterRelation.id);
+        if (duplicate.isErr()) {
+            return err(duplicate.error);
+        }
+
+        const updateResult = characterRelation.update({
+            characterId,
+            targetCharacterId,
+            relationName,
+        });
+        // 人物と相手が同じ登場人物かを判定
+        if (updateResult.isErr()) {
+            return err(updateResult.error);
+        }
+
+        return ok(characterRelation);
+    }
+
+    /**
+     * 作品内で人物関係が重複しないことを確認する（削除済みの人物関係も対象にする。復元したときに重複させないため）
+     * 同じ2人の間（向きを問わない）で、関係名が同じものを重複とする
+     * @param characterId 人物の ID
+     * @param targetCharacterId 相手の ID
+     * @param relationName 関係名
+     * @param excludeId 判定から除外する人物関係の ID（更新対象の自身。追加時は null）
+     * @returns 重複しなければ ok、重複すればその内容を持つ Result
+     */
+    private validateDuplicate(characterId: CharacterId, targetCharacterId: CharacterId, relationName: CharacterRelationName, excludeId: CharacterRelationId | null): Result<undefined, { type: "DUPLICATE_RELATION" } | { type: "DUPLICATE_DELETED_RELATION" }> {
+        const duplicateRelations = this._relations.filter((relation) => {
+            const isMatchRelation = relation.characterId.value === characterId.value && relation.targetCharacterId.value === targetCharacterId.value;
+            const isMatchReverseRelation = relation.targetCharacterId.value === characterId.value && relation.characterId.value === targetCharacterId.value;
+            return relation.id.value !== excludeId?.value && (isMatchRelation || isMatchReverseRelation) && relation.relationName.value === relationName.value;
+        });
+        if (duplicateRelations.some((relation) => !relation.deleteFlg)) {
+            return err({ type: "DUPLICATE_RELATION" });
+        }
+        if (duplicateRelations.length > 0) {
+            return err({ type: "DUPLICATE_DELETED_RELATION" });
+        }
+
+        return ok(undefined);
     }
 
     /**
