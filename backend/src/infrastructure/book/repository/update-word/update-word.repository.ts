@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type IUpdateWordRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
 import { bookTransaction, wordTransaction, workTransaction } from "../../../db";
@@ -11,13 +11,22 @@ export class UpdateWordRepository implements IUpdateWordRepository {
   constructor(private readonly db: Database) { }
 
   /**
-   * ユーザーの気になるワードを1件取得
+   * 気になるワードが属する作品の、作品内の気になるワードを取得
    * @param userId 書籍を所有するユーザーID
    * @param wordId 気になるワードID
-   * @returns 気になるワード（気になるワードが存在しない・他ユーザーの書籍の気になるワード・気になるワード、作品または書籍が論理削除済みの場合は null）
+   * @returns 気になるワードが属する作品の、論理削除済みを含む気になるワード（指定した気になるワードが存在しない・他ユーザーの書籍の気になるワード・気になるワード、作品または書籍が論理削除済みの場合は null）
    */
-  async findWord(userId: UserId, wordId: WordId): Promise<WordEntity | null> {
-    const [word] = await this.db
+  async findWorkWords(userId: UserId, wordId: WordId): Promise<WordAggregate | null> {
+    const targetWork = this.db
+      .select({ workId: wordTransaction.workId })
+      .from(wordTransaction)
+      .where(and(
+        eq(wordTransaction.id, wordId.value),
+        // 論理削除された気になるワードは更新の対象にしない
+        eq(wordTransaction.deleteFlg, false),
+      ));
+
+    const words = await this.db
       .select({
         id: wordTransaction.id,
         workId: wordTransaction.workId,
@@ -31,58 +40,23 @@ export class UpdateWordRepository implements IUpdateWordRepository {
       .innerJoin(workTransaction, eq(wordTransaction.workId, workTransaction.id))
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
       .where(and(
-        eq(wordTransaction.id, wordId.value),
-        eq(wordTransaction.deleteFlg, false),
+        inArray(wordTransaction.workId, targetWork),
         eq(workTransaction.deleteFlg, false),
         eq(bookTransaction.userId, userId.value),
         eq(bookTransaction.deleteFlg, false),
       ));
 
-    if (!word) {
+    // 対象の気になるワードは、取得できる場合は必ず結果に含まれるため、含まれなければ取得できない気になるワードとして扱う
+    const target = words.find((word) => word.id === wordId.value);
+    if (!target) {
       return null;
     }
 
-    return WordEntity.reconstruct({
-      id: WordId.of(word.id),
-      workId: WorkId.of(word.workId),
-      text: WordText.of(word.text),
-      memo: WordMemo.of(word.memo),
-      page: WordPage.of(word.page),
-      deleteFlg: word.deleteFlg,
-    });
-  }
-
-  /**
-   * 作品内の気になるワードを取得
-   * @param userId 書籍を所有するユーザーID
-   * @param workId 作品ID
-   * @returns 作品に属する気になるワード（削除済みを含む。気になるワードがない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は気になるワードを持たない）
-   */
-  async findWorkWords(userId: UserId, workId: WorkId): Promise<WordAggregate> {
-    const words = await this.db
-      .select({
-        id: wordTransaction.id,
-        text: wordTransaction.text,
-        memo: wordTransaction.memo,
-        page: wordTransaction.page,
-        deleteFlg: wordTransaction.deleteFlg,
-      })
-      .from(wordTransaction)
-      // 所有者の確認を呼び出し順に頼らないため、作品・書籍側の条件でも絞り込む
-      .innerJoin(workTransaction, eq(wordTransaction.workId, workTransaction.id))
-      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
-      .where(and(
-        eq(wordTransaction.workId, workId.value),
-        eq(workTransaction.deleteFlg, false),
-        eq(bookTransaction.userId, userId.value),
-        eq(bookTransaction.deleteFlg, false),
-      ));
-
     return WordAggregate.reconstruct({
-      workId,
+      workId: WorkId.of(target.workId),
       words: words.map((word) => WordEntity.reconstruct({
         id: WordId.of(word.id),
-        workId,
+        workId: WorkId.of(word.workId),
         text: WordText.of(word.text),
         memo: WordMemo.of(word.memo),
         page: WordPage.of(word.page),

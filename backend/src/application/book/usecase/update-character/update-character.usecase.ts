@@ -49,7 +49,7 @@ export class UpdateCharacterUsecase {
    * @param body 登場人物の更新内容
    * @returns 成功時は更新した登場人物の DTO。
    * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・登場人物が存在しない（他ユーザーの書籍の登場人物・登場人物、作品または書籍が論理削除済みを含む）・
-   * 性別が無効・登場人物の取得後に他の操作で削除された（CHARACTER_NOT_FOUND）・作品内に自身以外の同名の登場人物が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_NAME）場合はエラー（いずれも保存しない）
+   * 性別が無効・取得した作品内の登場人物に、更新対象の削除されていない登場人物がない（CHARACTER_NOT_FOUND）・作品内に自身以外の同名の登場人物が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_NAME）場合はエラー（いずれも保存しない）
    * @throws characterId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, characterId, body }: PropsType): Promise<Result<UpdateCharacterResultDto, UpdateCharacterError>> {
@@ -70,8 +70,8 @@ export class UpdateCharacterUsecase {
     const [name, age, genderId, occupation, characteristic, memo] = input.value;
 
     // 登場人物の存在・所有者チェック
-    const character = await this.updateCharacterRepository.findCharacter(userId, id);
-    if (!character) {
+    const workCharacters = await this.updateCharacterRepository.findWorkCharacters(userId, id);
+    if (!workCharacters) {
       return err({ type: "NOT_FOUND" });
     }
 
@@ -81,8 +81,7 @@ export class UpdateCharacterUsecase {
     }
 
     // 作品内の登場人物で更新（名前重複は集約で判定する。自身は除外する）
-    const workCharacters = await this.updateCharacterRepository.findWorkCharacters(userId, character.workId);
-    const updated = workCharacters.update({ id: character.id, name, age, genderId, occupation, characteristic, memo });
+    const updated = workCharacters.update({ id, name, age, genderId, occupation, characteristic, memo });
     if (updated.isErr()) {
       return err(updated.error);
     }

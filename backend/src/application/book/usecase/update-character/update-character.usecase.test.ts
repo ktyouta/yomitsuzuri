@@ -20,7 +20,7 @@ type Options = {
   characterExists?: boolean;
   genderExists?: boolean;
   otherCharacter?: { name: string, deleteFlg: boolean };
-  deletedBeforeUpdate?: boolean;
+  targetDeleted?: boolean;
 };
 
 /**
@@ -45,7 +45,7 @@ function createStoredCharacter(deleteFlg = false) {
 /**
  * 作品内の登場人物（更新前の登場人物と、指定があれば他の登場人物1件）を作成する
  * @param otherCharacter 他の登場人物の名前と削除フラグ
- * @param storedDeleted 更新前の登場人物を削除済みにするか（登場人物の取得後に他の操作で削除された状態）
+ * @param storedDeleted 更新前の登場人物を削除済みにするか
  * @returns 作品内の登場人物
  */
 function createWorkCharacters(otherCharacter: { name: string, deleteFlg: boolean } | undefined, storedDeleted: boolean) {
@@ -67,10 +67,9 @@ function createWorkCharacters(otherCharacter: { name: string, deleteFlg: boolean
   });
 }
 
-function createUsecase({ characterExists = true, genderExists = true, otherCharacter, deletedBeforeUpdate = false }: Options = {}) {
+function createUsecase({ characterExists = true, genderExists = true, otherCharacter, targetDeleted = false }: Options = {}) {
   const updateCharacterRepository = {
-    findCharacter: vi.fn<IUpdateCharacterRepository["findCharacter"]>().mockResolvedValue(characterExists ? createStoredCharacter() : null),
-    findWorkCharacters: vi.fn<IUpdateCharacterRepository["findWorkCharacters"]>().mockImplementation(async () => createWorkCharacters(otherCharacter, deletedBeforeUpdate)),
+    findWorkCharacters: vi.fn<IUpdateCharacterRepository["findWorkCharacters"]>().mockImplementation(async () => characterExists ? createWorkCharacters(otherCharacter, targetDeleted) : null),
     updateCharacter: vi.fn<IUpdateCharacterRepository["updateCharacter"]>().mockResolvedValue(),
   } satisfies IUpdateCharacterRepository;
   const genderValidityRepository = {
@@ -132,17 +131,14 @@ describe("UpdateCharacterUsecase", () => {
     expect(genderValidityRepository.exists).not.toHaveBeenCalled();
   });
 
-  it("指定したユーザー・登場人物IDで登場人物を問い合わせ、登場人物の作品で作品内の登場人物を問い合わせること", async () => {
+  it("指定したユーザー・登場人物IDで、作品内の登場人物を問い合わせること", async () => {
     const { usecase, updateCharacterRepository } = createUsecase();
 
     await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID, body: BODY });
 
-    const [characterUserId, characterId] = updateCharacterRepository.findCharacter.mock.calls[0] ?? [];
-    expect(characterUserId).toBe(USER_ID);
-    expect(characterId?.value).toBe(CHARACTER_ID);
-    const [charactersUserId, charactersWorkId] = updateCharacterRepository.findWorkCharacters.mock.calls[0] ?? [];
-    expect(charactersUserId).toBe(USER_ID);
-    expect(charactersWorkId?.value).toBe(WORK_ID);
+    const [findUserId, findCharacterId] = updateCharacterRepository.findWorkCharacters.mock.calls[0] ?? [];
+    expect(findUserId).toBe(USER_ID);
+    expect(findCharacterId?.value).toBe(CHARACTER_ID);
   });
 
   it("自身と同じ名前のまま更新できること（重複の判定から自身を除外する）", async () => {
@@ -190,8 +186,8 @@ describe("UpdateCharacterUsecase", () => {
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
   });
 
-  it("登場人物の取得後に他の操作で削除された場合、CHARACTER_NOT_FOUND を返し、保存しないこと", async () => {
-    const { usecase, updateCharacterRepository } = createUsecase({ deletedBeforeUpdate: true });
+  it("取得した作品内の登場人物で、更新対象が削除済みの場合、CHARACTER_NOT_FOUND を返し、保存しないこと", async () => {
+    const { usecase, updateCharacterRepository } = createUsecase({ targetDeleted: true });
 
     const result = await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID, body: BODY });
 
@@ -235,7 +231,6 @@ describe("UpdateCharacterUsecase", () => {
         { field: "memo", error: { type: "CHARACTER_MEMO_TOO_LONG", max: 2000 } },
       ],
     });
-    expect(updateCharacterRepository.findCharacter).not.toHaveBeenCalled();
     expect(genderValidityRepository.exists).not.toHaveBeenCalled();
     expect(updateCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
@@ -256,7 +251,6 @@ describe("UpdateCharacterUsecase", () => {
     const { usecase, updateCharacterRepository, genderValidityRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, characterId: "", body: BODY })).rejects.toThrow("登場人物IDが設定されていません。");
-    expect(updateCharacterRepository.findCharacter).not.toHaveBeenCalled();
     expect(genderValidityRepository.exists).not.toHaveBeenCalled();
     expect(updateCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();

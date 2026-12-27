@@ -32,13 +32,13 @@ function createWord(deleteFlg = false) {
 type Options = {
   wordExists?: boolean;
   otherWord?: { text: string, deleteFlg: boolean };
-  deletedBeforeUpdate?: boolean;
+  targetDeleted?: boolean;
 };
 
 /**
  * 作品内の気になるワード（更新前の気になるワードと、指定があれば他の気になるワード1件）を作成する
  * @param otherWord 他の気になるワードのワードと削除フラグ
- * @param storedDeleted 更新前の気になるワードを削除済みにするか（気になるワードの取得後に他の操作で削除された状態）
+ * @param storedDeleted 更新前の気になるワードを削除済みにするか
  * @returns 作品内の気になるワード
  */
 function createWorkWords(otherWord: { text: string, deleteFlg: boolean } | undefined, storedDeleted: boolean) {
@@ -57,10 +57,9 @@ function createWorkWords(otherWord: { text: string, deleteFlg: boolean } | undef
   });
 }
 
-function createUsecase({ wordExists = true, otherWord, deletedBeforeUpdate = false }: Options = {}) {
+function createUsecase({ wordExists = true, otherWord, targetDeleted = false }: Options = {}) {
   const updateWordRepository = {
-    findWord: vi.fn<IUpdateWordRepository["findWord"]>().mockResolvedValue(wordExists ? createWord() : null),
-    findWorkWords: vi.fn<IUpdateWordRepository["findWorkWords"]>().mockImplementation(async () => createWorkWords(otherWord, deletedBeforeUpdate)),
+    findWorkWords: vi.fn<IUpdateWordRepository["findWorkWords"]>().mockImplementation(async () => wordExists ? createWorkWords(otherWord, targetDeleted) : null),
     updateWord: vi.fn<IUpdateWordRepository["updateWord"]>().mockResolvedValue(),
   } satisfies IUpdateWordRepository;
 
@@ -105,17 +104,14 @@ describe("UpdateWordUsecase", () => {
     expect(snapshot?.page).toBeNull();
   });
 
-  it("指定したユーザー・IDで気になるワードを問い合わせ、気になるワードの作品で作品内の気になるワードを問い合わせること", async () => {
+  it("指定したユーザー・気になるワードIDで、作品内の気になるワードを問い合わせること", async () => {
     const { usecase, updateWordRepository } = createUsecase();
 
     await usecase.execute({ userId: USER_ID, wordId: WORD_ID, body: BODY });
 
-    const [findUserId, findWordId] = updateWordRepository.findWord.mock.calls[0] ?? [];
+    const [findUserId, findWordId] = updateWordRepository.findWorkWords.mock.calls[0] ?? [];
     expect(findUserId).toBe(USER_ID);
     expect(findWordId?.value).toBe(WORD_ID);
-    const [wordsUserId, wordsWorkId] = updateWordRepository.findWorkWords.mock.calls[0] ?? [];
-    expect(wordsUserId).toBe(USER_ID);
-    expect(wordsWorkId?.value).toBe(WORK_ID);
   });
 
   it("自身と同じワードのまま更新できること（重複の判定から自身を除外する）", async () => {
@@ -154,8 +150,8 @@ describe("UpdateWordUsecase", () => {
     expect(updateWordRepository.updateWord).not.toHaveBeenCalled();
   });
 
-  it("気になるワードの取得後に他の操作で削除された場合、WORD_NOT_FOUND を返し、保存しないこと", async () => {
-    const { usecase, updateWordRepository } = createUsecase({ deletedBeforeUpdate: true });
+  it("取得した作品内の気になるワードで、更新対象が削除済みの場合、WORD_NOT_FOUND を返し、保存しないこと", async () => {
+    const { usecase, updateWordRepository } = createUsecase({ targetDeleted: true });
 
     const result = await usecase.execute({ userId: USER_ID, wordId: WORD_ID, body: BODY });
 
@@ -193,7 +189,6 @@ describe("UpdateWordUsecase", () => {
         { field: "page", error: { type: "WORD_PAGE_INVALID", min: 1 } },
       ],
     });
-    expect(updateWordRepository.findWord).not.toHaveBeenCalled();
     expect(updateWordRepository.findWorkWords).not.toHaveBeenCalled();
     expect(updateWordRepository.updateWord).not.toHaveBeenCalled();
   });
@@ -213,7 +208,6 @@ describe("UpdateWordUsecase", () => {
     const { usecase, updateWordRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, wordId: "", body: BODY })).rejects.toThrow("気になるワードIDが設定されていません。");
-    expect(updateWordRepository.findWord).not.toHaveBeenCalled();
     expect(updateWordRepository.findWorkWords).not.toHaveBeenCalled();
     expect(updateWordRepository.updateWord).not.toHaveBeenCalled();
   });
