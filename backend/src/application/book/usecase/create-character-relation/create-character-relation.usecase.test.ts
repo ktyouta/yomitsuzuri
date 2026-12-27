@@ -139,6 +139,31 @@ describe("CreateCharacterRelationUsecase", () => {
     expect(createCharacterRelationRepository.createCharacterRelation).not.toHaveBeenCalled();
   });
 
+  it("指定した作品・人物・相手で、登場人物の有効性を判定すること", async () => {
+    const { usecase, characterValidityRepository } = createUsecase();
+
+    await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
+
+    const [validatedUserId, validated] = characterValidityRepository.findCharacters.mock.calls[0] ?? [];
+    expect(validatedUserId).toBe(USER_ID);
+    expect(validated?.workId.value).toBe(WORK_ID);
+    expect(validated?.characterId.value).toBe(CHARACTER_ID);
+    expect(validated?.targetCharacterId.value).toBe(TARGET_CHARACTER_ID);
+  });
+
+  it.each([
+    { label: "削除されていない関係と重複", relations: [createSameRelation(false)], body: BODY },
+    { label: "削除済みの関係と重複", relations: [createSameRelation(true)], body: BODY },
+    { label: "人物と相手が同じ", relations: [], body: { ...BODY, targetCharacterId: CHARACTER_ID } },
+  ])("人物・相手が無効な場合、他のエラーにも当てはまっても INVALID_CHARACTER を返し、保存しないこと（$label）", async ({ relations, body }) => {
+    const { usecase, createCharacterRelationRepository } = createUsecase({ validCharacterIds: [], relations });
+
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_CHARACTER", fields: ["characterId", "targetCharacterId"] });
+    expect(createCharacterRelationRepository.createCharacterRelation).not.toHaveBeenCalled();
+  });
+
   it("同じ2人の間に削除されていない同じ関係名の関係がある場合、DUPLICATE_RELATION を返し、保存しないこと", async () => {
     const { usecase, createCharacterRelationRepository } = createUsecase({ relations: [createSameRelation(false)] });
 

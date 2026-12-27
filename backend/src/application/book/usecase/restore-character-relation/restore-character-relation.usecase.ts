@@ -40,7 +40,11 @@ export class RestoreCharacterRelationUsecase {
     }
 
     // 削除された登場人物との関係を復元させない
-    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, characterRelation);
+    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, {
+      workId: characterRelation.workId,
+      characterId: characterRelation.characterId,
+      targetCharacterId: characterRelation.targetCharacterId,
+    });
     if (invalidFields.length > 0) {
       return err({ type: "DELETED_CHARACTER" });
     }

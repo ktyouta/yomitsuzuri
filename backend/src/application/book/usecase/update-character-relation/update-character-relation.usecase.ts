@@ -80,7 +80,11 @@ export class UpdateCharacterRelationUsecase {
     }
 
     // 人物・相手がその作品の削除されていない登場人物か
-    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, characterRelation);
+    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, {
+      workId: characterRelation.workId,
+      characterId: characterRelation.characterId,
+      targetCharacterId: characterRelation.targetCharacterId,
+    });
     if (invalidFields.length > 0) {
       return err({ type: "INVALID_CHARACTER", fields: invalidFields });
     }

@@ -43,7 +43,8 @@ export class CreateCharacterRelationUsecase {
    * @param body 登場人物関係の登録内容
    * @returns 成功時は作成した登場人物関係の DTO。
    * 入力値が制約を満たさない（違反はすべて返し、DB は問い合わせない）・作品が存在しない（他ユーザーの書籍の作品・作品または書籍が論理削除済みを含む）・
-   * 人物と相手が同じ・人物または相手がその作品の削除されていない登場人物ではない・同じ2人の間（向きを問わない）に同じ関係名の関係が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_RELATION）場合はエラー（いずれも保存しない）
+   * 人物と相手が同じ・人物または相手がその作品の削除されていない登場人物ではない・同じ2人の間（向きを問わない）に同じ関係名の関係が存在する（削除済みを含む。削除済みだけの場合は DUPLICATE_DELETED_RELATION）場合はエラー（いずれも保存しない）。
+   * 人物または相手が無効な場合は、人物と相手が同じ・重複する場合でも INVALID_CHARACTER を返す
    * @throws workId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, workId, body }: PropsType): Promise<Result<CreateCharacterRelationResultDto, CreateCharacterRelationError>> {
@@ -65,6 +66,16 @@ export class CreateCharacterRelationUsecase {
       return err({ type: "NOT_FOUND" });
     }
 
+    // 人物・相手がその作品の削除されていない登場人物か（重複より先に判定し、削除済みの登場人物を指定した場合に重複のエラーを返さないようにする）
+    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, {
+      workId: id,
+      characterId,
+      targetCharacterId,
+    });
+    if (invalidFields.length > 0) {
+      return err({ type: "INVALID_CHARACTER", fields: invalidFields });
+    }
+
     // 作品内の人物関係に追加（人物と相手が同じ・重複する場合は追加されない）
     const relationAggregate = await this.createCharacterRelationRepository.findWorkCharacterRelations(userId, id);
     const relationAddResult = relationAggregate.add({
@@ -77,11 +88,6 @@ export class CreateCharacterRelationUsecase {
     }
 
     const characterRelation = relationAddResult.value;
-    // 人物・相手がその作品の削除されていない登場人物か
-    const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, characterRelation);
-    if (invalidFields.length > 0) {
-      return err({ type: "INVALID_CHARACTER", fields: invalidFields });
-    }
 
     await this.createCharacterRelationRepository.createCharacterRelation(characterRelation);
 
