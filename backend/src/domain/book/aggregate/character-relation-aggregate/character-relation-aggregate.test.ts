@@ -96,6 +96,14 @@ function bothExistingParams(relations: CharacterRelationEntity[]) {
   };
 }
 
+function addParams(characterId: string, targetCharacterId: string, relationName: string) {
+  return {
+    characterId: CharacterId.of(characterId),
+    targetCharacterId: CharacterId.of(targetCharacterId),
+    relationName: CharacterRelationName.of(relationName),
+  };
+}
+
 describe("CharacterRelationAggregate", () => {
   describe("reconstruct", () => {
     it("渡した人物関係（削除済みを含む）をそのまま保持すること", () => {
@@ -398,6 +406,92 @@ describe("CharacterRelationAggregate", () => {
 
         expect(() => aggregate.copy(bothExistingParams([valid, invalid]))).toThrow();
 
+        expect(aggregate.toSnapshot()).toEqual(before);
+      });
+    });
+  });
+
+  describe("add", () => {
+    describe("追加する人物関係", () => {
+      it("渡した人物・相手・関係名で、自身の作品に属する削除されていない人物関係を、新しい ID を採番して返すこと", () => {
+        const added = createAggregate().add(addParams(CHARACTER_ID_1, CHARACTER_ID_2, "兄"))._unsafeUnwrap();
+
+        expect(added.toSnapshot()).toEqual({
+          id: expect.stringMatching(ULID_PATTERN),
+          workId: WORK_ID,
+          characterId: CHARACTER_ID_1,
+          targetCharacterId: CHARACTER_ID_2,
+          relationName: "兄",
+          deleteFlg: false,
+        });
+      });
+
+      it("既存の人物関係（削除済みを含む）を変更せず、その末尾に追加すること", () => {
+        const existing = createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "同僚");
+        const deleted = createRelation(RELATION_ID_2, CHARACTER_ID_1, CHARACTER_ID_2, "友人", true);
+        const before = [existing.toSnapshot(), deleted.toSnapshot()];
+        const aggregate = createAggregate([existing, deleted]);
+
+        const added = aggregate.add(addParams(CHARACTER_ID_1, CHARACTER_ID_2, "兄"))._unsafeUnwrap();
+
+        expect(aggregate.toSnapshot()).toEqual({
+          workId: WORK_ID,
+          relations: [...before, added.toSnapshot()],
+        });
+      });
+
+      it.each([
+        { label: "人物が別", characterId: CHARACTER_ID_3, targetCharacterId: CHARACTER_ID_2 },
+        { label: "相手が別", characterId: CHARACTER_ID_1, targetCharacterId: CHARACTER_ID_3 },
+      ])("関係名が同じでも、別の2人の関係は重複とせず追加すること（$label）", ({ characterId, targetCharacterId }) => {
+        const aggregate = createAggregate([createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄")]);
+
+        expect(aggregate.add(addParams(characterId, targetCharacterId, "兄")).isOk()).toBe(true);
+      });
+    });
+
+    describe("追加しない場合", () => {
+      it.each([
+        { label: "同じ向き", characterId: CHARACTER_ID_1, targetCharacterId: CHARACTER_ID_2, deleteFlg: false, type: "DUPLICATE_RELATION" },
+        { label: "逆向き", characterId: CHARACTER_ID_2, targetCharacterId: CHARACTER_ID_1, deleteFlg: false, type: "DUPLICATE_RELATION" },
+        { label: "削除済みで同じ向き", characterId: CHARACTER_ID_1, targetCharacterId: CHARACTER_ID_2, deleteFlg: true, type: "DUPLICATE_DELETED_RELATION" },
+        { label: "削除済みで逆向き", characterId: CHARACTER_ID_2, targetCharacterId: CHARACTER_ID_1, deleteFlg: true, type: "DUPLICATE_DELETED_RELATION" },
+      ])("同じ2人の間に同じ関係名の既存の関係がある場合は $type を返し、自身を変更しないこと（既存の関係: $label）", ({ characterId, targetCharacterId, deleteFlg, type }) => {
+        const aggregate = createAggregate([createRelation(RELATION_ID_1, characterId, targetCharacterId, "兄", deleteFlg)]);
+        const before = aggregate.toSnapshot();
+
+        const result = aggregate.add(addParams(CHARACTER_ID_1, CHARACTER_ID_2, "兄"));
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type });
+        expect(aggregate.toSnapshot()).toEqual(before);
+      });
+
+      it("削除済みのものと削除されていないものの両方と重複する場合は、DUPLICATE_RELATION を返すこと", () => {
+        const aggregate = createAggregate([
+          createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄", true),
+          createRelation(RELATION_ID_2, CHARACTER_ID_2, CHARACTER_ID_1, "兄"),
+        ]);
+
+        const result = aggregate.add(addParams(CHARACTER_ID_1, CHARACTER_ID_2, "兄"));
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_RELATION" });
+      });
+
+      it("追加した人物関係と同じものをもう一度追加しようとした場合は、DUPLICATE_RELATION を返すこと", () => {
+        const aggregate = createAggregate();
+        const params = addParams(CHARACTER_ID_1, CHARACTER_ID_2, "兄");
+
+        expect(aggregate.add(params).isOk()).toBe(true);
+        expect(aggregate.add(params)._unsafeUnwrapErr()).toEqual({ type: "DUPLICATE_RELATION" });
+      });
+
+      it("人物と相手が同じ場合は CHARACTER_RELATION_SELF を返し、自身を変更しないこと", () => {
+        const aggregate = createAggregate([createRelation(RELATION_ID_1, CHARACTER_ID_1, CHARACTER_ID_2, "兄")]);
+        const before = aggregate.toSnapshot();
+
+        const result = aggregate.add(addParams(CHARACTER_ID_1, CHARACTER_ID_1, "兄"));
+
+        expect(result._unsafeUnwrapErr()).toEqual({ type: "CHARACTER_RELATION_SELF" });
         expect(aggregate.toSnapshot()).toEqual(before);
       });
     });

@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { CharacterId, CharacterRelationEntity, CharacterRelationName, CharacterRelationUniquenessDomainService, CharacterValidityDomainService, UserId, WorkId, type CharacterField, type CharacterIdError, type CharacterRelationNameError, type CharacterRelationUniquenessError, type ICreateCharacterRelationRepository } from "../../../../domain";
+import { CharacterId, CharacterRelationName, CharacterValidityDomainService, UserId, WorkId, type CharacterField, type CharacterIdError, type CharacterRelationAddError, type CharacterRelationNameError, type ICreateCharacterRelationRepository } from "../../../../domain";
 import { CreateCharacterRelationResultDto } from "../../dto";
 
 /**
@@ -13,9 +13,8 @@ export type CreateCharacterRelationInputError =
 export type CreateCharacterRelationError =
   | { type: "INVALID_INPUT"; errors: CreateCharacterRelationInputError[] }
   | { type: "NOT_FOUND" }
-  | { type: "CHARACTER_RELATION_SELF" }
   | { type: "INVALID_CHARACTER"; fields: CharacterField[] }
-  | CharacterRelationUniquenessError;
+  | CharacterRelationAddError;
 
 type CreateCharacterRelationBody = {
   characterId: string;
@@ -35,7 +34,6 @@ type PropsType = {
 export class CreateCharacterRelationUsecase {
   constructor(private readonly createCharacterRelationRepository: ICreateCharacterRelationRepository,
     private readonly characterValidityDomainService: CharacterValidityDomainService,
-    private readonly characterRelationUniquenessDomainService: CharacterRelationUniquenessDomainService,
   ) { }
 
   /**
@@ -67,29 +65,22 @@ export class CreateCharacterRelationUsecase {
       return err({ type: "NOT_FOUND" });
     }
 
-    const characterRelationResult = CharacterRelationEntity.create({
-      workId: id,
+    // 作品内の人物関係に追加（人物と相手が同じ・重複する場合は追加されない）
+    const relationAggregate = await this.createCharacterRelationRepository.findWorkCharacterRelations(userId, id);
+    const relationAddResult = relationAggregate.add({
       characterId,
       targetCharacterId,
-      relationName
+      relationName,
     });
-
-    // 人物と相手が同じ登場人物かを判定
-    if (characterRelationResult.isErr()) {
-      return err({ type: "CHARACTER_RELATION_SELF" });
+    if (relationAddResult.isErr()) {
+      return err(relationAddResult.error);
     }
 
-    const characterRelation = characterRelationResult.value;
+    const characterRelation = relationAddResult.value;
     // 人物・相手がその作品の削除されていない登場人物か
     const invalidFields = await this.characterValidityDomainService.findInvalidFields(userId, characterRelation);
     if (invalidFields.length > 0) {
       return err({ type: "INVALID_CHARACTER", fields: invalidFields });
-    }
-
-    // 同じ2人の間（向きを問わない）の関係名の重複
-    const uniqueness = await this.characterRelationUniquenessDomainService.validate(userId, characterRelation);
-    if (uniqueness.isErr()) {
-      return err(uniqueness.error);
     }
 
     await this.createCharacterRelationRepository.createCharacterRelation(characterRelation);

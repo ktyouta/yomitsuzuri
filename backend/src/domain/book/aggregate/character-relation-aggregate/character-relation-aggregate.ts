@@ -1,10 +1,28 @@
-import { CharacterRelationEntity, type CharacterEntity, type CharacterRelationSnapshotType } from "../../entity";
+import { err, ok, type Result } from "neverthrow";
+import { CharacterRelationEntity, type CharacterEntity, type CharacterRelationError, type CharacterRelationSnapshotType } from "../../entity";
 import type { CharacterId, CharacterName, CharacterRelationName, WorkId } from "../../value-object";
 
 type CharacterRelationReconstructParamType = {
     workId: WorkId;
     relations: CharacterRelationEntity[];
 }
+
+type CharacterRelationAddParamType = {
+    characterId: CharacterId;
+    targetCharacterId: CharacterId;
+    relationName: CharacterRelationName;
+}
+
+/**
+ * 人物関係の追加の失敗
+ * - CHARACTER_RELATION_SELF: 人物と相手が同じ
+ * - DUPLICATE_RELATION: 削除されていない同じ関係がある
+ * - DUPLICATE_DELETED_RELATION: 削除済みの同じ関係だけがある（復元するか、別の関係にする必要がある）
+ */
+export type CharacterRelationAddError =
+    | CharacterRelationError
+    | { type: "DUPLICATE_RELATION" }
+    | { type: "DUPLICATE_DELETED_RELATION" };
 
 type CharacterRelationCopyParamType = {
     sourceWorkId: WorkId;
@@ -48,6 +66,9 @@ export class CharacterRelationAggregate {
      *
      * 事前条件（満たさない場合は throw）:
      * - 人物関係がすべて渡した作品に属すること
+     *
+     * 呼び出し側の責務（集約では確認できない）:
+     * - 作品に属する人物関係を、削除済みを含めてすべて渡すこと（人物関係の重複を正しく判定するため）
      * @param params 作品と、作品に属する人物関係（削除済みを含む）
      * @returns 渡した値をそのまま保持する作品内の人物関係
      * @throws 事前条件を満たさない場合（取得処理の不具合）
@@ -190,6 +211,51 @@ export class CharacterRelationAggregate {
 
         this._relations = [...this._relations, ...copied];
         return copied;
+    }
+
+    /**
+     * 人物関係を追加する
+     *
+     * 事前条件（自身は登場人物を保持しないため、ここでは判定しない。呼び出し側で確認する）:
+     * - 人物・相手が、自身の作品の削除されていない登場人物であること
+     *
+     * 事後条件:
+     * - 同じ2人の間（向きを問わない）で関係名が同じものを重複とし、保持する人物関係と重複する場合は追加しない
+     *   - 削除されていないものと重複する場合は DUPLICATE_RELATION を返す（削除済みのものとも重複する場合を含む）
+     *   - 削除済みのものだけと重複する場合は DUPLICATE_DELETED_RELATION を返す
+     * - 人物と相手が同じ場合は CHARACTER_RELATION_SELF を返し、追加しない
+     * - それ以外は、自身の作品に属する削除されていない人物関係として、新しい ID を採番して末尾へ追加する
+     * - 既存の人物関係は変更しない
+     * @param params 追加する人物関係の人物・相手・関係名
+     * @returns 成功時は追加した人物関係。追加しない場合はその理由
+     */
+    add(params: CharacterRelationAddParamType): Result<CharacterRelationEntity, CharacterRelationAddError> {
+        const duplicateRelations = this._relations.filter((relation) => {
+            const isMatchRelation = relation.characterId.value === params.characterId.value && relation.targetCharacterId.value === params.targetCharacterId.value;
+            const isMatchReverseRelation = relation.targetCharacterId.value === params.characterId.value && relation.characterId.value === params.targetCharacterId.value;
+            return (isMatchRelation || isMatchReverseRelation) && relation.relationName.value === params.relationName.value;
+        });
+        if (duplicateRelations.some((relation) => !relation.deleteFlg)) {
+            return err({ type: "DUPLICATE_RELATION" });
+        }
+        if (duplicateRelations.length > 0) {
+            return err({ type: "DUPLICATE_DELETED_RELATION" });
+        }
+
+        const relationResult = CharacterRelationEntity.create({
+            workId: this._workId,
+            characterId: params.characterId,
+            targetCharacterId: params.targetCharacterId,
+            relationName: params.relationName,
+        });
+        // 人物と相手が同じ登場人物かを判定
+        if (relationResult.isErr()) {
+            return err(relationResult.error);
+        }
+
+        const newRelation = relationResult.value;
+        this._relations = [...this._relations, newRelation];
+        return ok(newRelation);
     }
 
     /**

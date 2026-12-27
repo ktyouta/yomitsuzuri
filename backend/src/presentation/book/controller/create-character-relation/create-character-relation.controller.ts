@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { CreateCharacterRelationUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { CharacterRelationUniquenessDomainService, CharacterValidityDomainService } from "../../../../domain";
-import { CharacterRelationUniquenessRepository, CharacterValidityRepository, CreateCharacterRelationRepository } from "../../../../infrastructure";
+import { CharacterValidityDomainService } from "../../../../domain";
+import { CharacterValidityRepository, CreateCharacterRelationRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
 import { toInputErrorMessage } from "../../error-message";
@@ -25,8 +25,7 @@ const createCharacterRelation = new Hono<AppEnv>().post(
     const body = c.req.valid("json");
     const db = c.get('db');
     const characterValidityService = new CharacterValidityDomainService(new CharacterValidityRepository(db));
-    const uniquenessService = new CharacterRelationUniquenessDomainService(new CharacterRelationUniquenessRepository(db));
-    const usecase = new CreateCharacterRelationUsecase(new CreateCharacterRelationRepository(db), characterValidityService, uniquenessService);
+    const usecase = new CreateCharacterRelationUsecase(new CreateCharacterRelationRepository(db), characterValidityService);
 
     const result = await usecase.execute({ userId: user.userId, workId: param.workId, body });
 
