@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CopyWorkContentResultDto } from "..";
-import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, GenderId, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, GenderId, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId } from "../../../../domain";
 
 function createCharacter(id: string, workId: string, name: string) {
   return CharacterEntity.reconstruct({
@@ -12,6 +12,17 @@ function createCharacter(id: string, workId: string, name: string) {
     occupation: CharacterOccupation.of("数学教師"),
     characteristic: CharacterCharacteristic.of(null),
     memo: CharacterMemo.of("メモ"),
+    deleteFlg: false,
+  });
+}
+
+function createCharacterRelation(id: string, workId: string, relationName: string) {
+  return CharacterRelationEntity.reconstruct({
+    id: CharacterRelationId.of(id),
+    workId: WorkId.of(workId),
+    characterId: CharacterId.of("01BX5ZZKBKACTAV9WEVGEMMVT0"),
+    targetCharacterId: CharacterId.of("01BX5ZZKBKACTAV9WEVGEMMVT2"),
+    relationName: CharacterRelationName.of(relationName),
     deleteFlg: false,
   });
 }
@@ -48,6 +59,7 @@ describe("CopyWorkContentResultDto", () => {
         copied: [createCharacter("01BX5ZZKBKACTAV9WEVGEMMVT0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "石神哲哉")],
         skipped: [createCharacter("01BX5ZZKBKACTAV9WEVGEMMVT1", "01BX5ZZKBKACTAV9WEVGEMMVS1", "湯川学")],
       },
+      characterRelations: { copied: [] },
       words: NO_WORDS,
       events: NO_EVENTS,
     });
@@ -69,6 +81,33 @@ describe("CopyWorkContentResultDto", () => {
           name: "湯川学",
         }],
       },
+      characterRelations: { copied: [] },
+      words: { copied: [], skipped: [] },
+      events: { copied: [] },
+    });
+  });
+
+  it("コピーした人物関係からDTOを生成できること", () => {
+    const dto = new CopyWorkContentResultDto({
+      characters: { copied: [], skipped: [] },
+      characterRelations: {
+        copied: [createCharacterRelation("01BX5ZZKBKACTAV9WEVGEMMVR0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "隣人")],
+      },
+      words: NO_WORDS,
+      events: NO_EVENTS,
+    });
+
+    expect(dto.value).toEqual({
+      characters: { copied: [], skipped: [] },
+      characterRelations: {
+        copied: [{
+          id: "01BX5ZZKBKACTAV9WEVGEMMVR0",
+          workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
+          characterId: "01BX5ZZKBKACTAV9WEVGEMMVT0",
+          targetCharacterId: "01BX5ZZKBKACTAV9WEVGEMMVT2",
+          relationName: "隣人",
+        }],
+      },
       words: { copied: [], skipped: [] },
       events: { copied: [] },
     });
@@ -77,6 +116,7 @@ describe("CopyWorkContentResultDto", () => {
   it("コピーした気になるワードと、コピーしなかった気になるワードからDTOを生成できること", () => {
     const dto = new CopyWorkContentResultDto({
       characters: { copied: [], skipped: [] },
+      characterRelations: { copied: [] },
       words: {
         copied: [createWord("01BX5ZZKBKACTAV9WEVGEMMVW0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "赤い手帳")],
         skipped: [createWord("01BX5ZZKBKACTAV9WEVGEMMVW1", "01BX5ZZKBKACTAV9WEVGEMMVS1", "青い封筒")],
@@ -86,6 +126,7 @@ describe("CopyWorkContentResultDto", () => {
 
     expect(dto.value).toEqual({
       characters: { copied: [], skipped: [] },
+      characterRelations: { copied: [] },
       words: {
         copied: [{
           id: "01BX5ZZKBKACTAV9WEVGEMMVW0",
@@ -106,6 +147,7 @@ describe("CopyWorkContentResultDto", () => {
   it("コピーした出来事からDTOを生成できること", () => {
     const dto = new CopyWorkContentResultDto({
       characters: { copied: [], skipped: [] },
+      characterRelations: { copied: [] },
       words: NO_WORDS,
       events: {
         copied: [createEvent("01BX5ZZKBKACTAV9WEVGEMMVX0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "死体が発見される", 1)],
@@ -114,6 +156,7 @@ describe("CopyWorkContentResultDto", () => {
 
     expect(dto.value).toEqual({
       characters: { copied: [], skipped: [] },
+      characterRelations: { copied: [] },
       words: { copied: [], skipped: [] },
       events: {
         copied: [{
@@ -139,6 +182,12 @@ describe("CopyWorkContentResultDto", () => {
           createCharacter("01BX5ZZKBKACTAV9WEVGEMMVT1", "01BX5ZZKBKACTAV9WEVGEMMVS1", "湯川学"),
         ],
       },
+      characterRelations: {
+        copied: [
+          createCharacterRelation("01BX5ZZKBKACTAV9WEVGEMMVR1", "01BX5ZZKBKACTAV9WEVGEMMVS0", "協力者"),
+          createCharacterRelation("01BX5ZZKBKACTAV9WEVGEMMVR0", "01BX5ZZKBKACTAV9WEVGEMMVS0", "隣人"),
+        ],
+      },
       words: {
         copied: [
           createWord("01BX5ZZKBKACTAV9WEVGEMMVW2", "01BX5ZZKBKACTAV9WEVGEMMVS0", "毒薬"),
@@ -159,6 +208,7 @@ describe("CopyWorkContentResultDto", () => {
 
     expect(dto.value.characters.copied.map((character) => character.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVT2", "01BX5ZZKBKACTAV9WEVGEMMVT0"]);
     expect(dto.value.characters.skipped.map((character) => character.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVT3", "01BX5ZZKBKACTAV9WEVGEMMVT1"]);
+    expect(dto.value.characterRelations.copied.map((characterRelation) => characterRelation.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVR1", "01BX5ZZKBKACTAV9WEVGEMMVR0"]);
     expect(dto.value.words.copied.map((word) => word.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVW2", "01BX5ZZKBKACTAV9WEVGEMMVW0"]);
     expect(dto.value.words.skipped.map((word) => word.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVW3", "01BX5ZZKBKACTAV9WEVGEMMVW1"]);
     expect(dto.value.events.copied.map((event) => event.id)).toEqual(["01BX5ZZKBKACTAV9WEVGEMMVX1", "01BX5ZZKBKACTAV9WEVGEMMVX0"]);
@@ -167,12 +217,14 @@ describe("CopyWorkContentResultDto", () => {
   it("コピーしたものがない場合、空の一覧を返すこと", () => {
     const dto = new CopyWorkContentResultDto({
       characters: { copied: [], skipped: [] },
+      characterRelations: { copied: [] },
       words: { copied: [], skipped: [] },
       events: { copied: [] },
     });
 
     expect(dto.value).toEqual({
       characters: { copied: [], skipped: [] },
+      characterRelations: { copied: [] },
       words: { copied: [], skipped: [] },
       events: { copied: [] },
     });

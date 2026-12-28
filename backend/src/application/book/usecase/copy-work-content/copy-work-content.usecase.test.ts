@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { CopyWorkContentUsecase } from "..";
-import { CharacterAggregate, EventTimelineAggregate, UserId, WordAggregate, WorkId, type ICopyWorkContentRepository } from "../../../../domain";
+import { CharacterAggregate, CharacterRelationAggregate, EventTimelineAggregate, UserId, WordAggregate, WorkId, type ICopyWorkContentRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
@@ -9,6 +9,7 @@ const SOURCE_WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS1";
 const BODY = {
   sourceWorkId: SOURCE_WORK_ID,
   isCopyCharacter: true,
+  isCopyCharacterRelation: false,
   isCopyWord: true,
   isCopyEvent: true,
 };
@@ -24,6 +25,8 @@ function createUsecase({ workExists = true, sourceWorkExists = true }: Options =
     findSourceWork: vi.fn<ICopyWorkContentRepository["findSourceWork"]>().mockResolvedValue(sourceWorkExists ? { id: SOURCE_WORK_ID } : null),
     findWorkCharacters: vi.fn<ICopyWorkContentRepository["findWorkCharacters"]>().mockImplementation(async () => CharacterAggregate.reconstruct({ workId: WorkId.of(WORK_ID), characters: [] })),
     findSourceWorkCharacters: vi.fn<ICopyWorkContentRepository["findSourceWorkCharacters"]>().mockResolvedValue([]),
+    findWorkCharacterRelations: vi.fn<ICopyWorkContentRepository["findWorkCharacterRelations"]>().mockImplementation(async () => CharacterRelationAggregate.reconstruct({ workId: WorkId.of(WORK_ID), relations: [] })),
+    findSourceWorkCharacterRelations: vi.fn<ICopyWorkContentRepository["findSourceWorkCharacterRelations"]>().mockResolvedValue([]),
     findWorkWords: vi.fn<ICopyWorkContentRepository["findWorkWords"]>().mockImplementation(async () => WordAggregate.reconstruct({ workId: WorkId.of(WORK_ID), words: [] })),
     findSourceWorkWords: vi.fn<ICopyWorkContentRepository["findSourceWorkWords"]>().mockResolvedValue([]),
     findWorkEvents: vi.fn<ICopyWorkContentRepository["findWorkEvents"]>().mockImplementation(async () => EventTimelineAggregate.reconstruct({ workId: WorkId.of(WORK_ID), events: [] })),

@@ -1,7 +1,11 @@
 import { and, eq } from "drizzle-orm";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, type ICopyWorkContentRepository, type UserId, type WorkId } from "../../../../domain";
+import { alias } from "drizzle-orm/sqlite-core";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction } from "../../../db";
+import { bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction } from "../../../db";
+
+// 関係の相手側の登場人物として、同じテーブルをもう一度 JOIN するための別名
+const targetCharacterTransaction = alias(characterTransaction, "target_character_transaction");
 
 /**
  * 作品の内容コピーリポジトリ実装
@@ -144,6 +148,92 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
       characteristic: CharacterCharacteristic.of(character.characteristic),
       memo: CharacterMemo.of(character.memo),
       deleteFlg: character.deleteFlg,
+    }));
+  }
+
+  /**
+   * 作品内の人物関係を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId 作品ID
+   * @returns 作品に属する人物関係（削除済みを含む。人物関係がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は人物関係を持たない）
+   */
+  async findWorkCharacterRelations(userId: UserId, workId: WorkId): Promise<CharacterRelationAggregate> {
+    const characterRelations = await this.db
+      .select({
+        id: characterRelationTransaction.id,
+        workId: characterRelationTransaction.workId,
+        characterId: characterRelationTransaction.characterId,
+        targetCharacterId: characterRelationTransaction.targetCharacterId,
+        relationName: characterRelationTransaction.relationName,
+        deleteFlg: characterRelationTransaction.deleteFlg,
+      })
+      .from(characterRelationTransaction)
+      .innerJoin(characterTransaction, eq(characterRelationTransaction.characterId, characterTransaction.id))
+      .innerJoin(targetCharacterTransaction, eq(characterRelationTransaction.targetCharacterId, targetCharacterTransaction.id))
+      .innerJoin(workTransaction, eq(characterRelationTransaction.workId, workTransaction.id))
+      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      .where(and(
+        eq(characterRelationTransaction.workId, workId.value),
+        eq(workTransaction.deleteFlg, false),
+        eq(bookTransaction.userId, userId.value),
+        eq(bookTransaction.deleteFlg, false),
+      ));
+
+    return CharacterRelationAggregate.reconstruct({
+      workId,
+      relations: characterRelations.map((characterRelation) => {
+        return CharacterRelationEntity.reconstruct({
+          id: CharacterRelationId.of(characterRelation.id),
+          workId: WorkId.of(characterRelation.workId),
+          characterId: CharacterId.of(characterRelation.characterId),
+          targetCharacterId: CharacterId.of(characterRelation.targetCharacterId),
+          relationName: CharacterRelationName.of(characterRelation.relationName),
+          deleteFlg: characterRelation.deleteFlg,
+        });
+      })
+    });
+  }
+
+  /**
+   * コピー元の作品内の人物関係を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない人物関係（人物または相手が削除済みのものは含まない。人物関係がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
+   */
+  async findSourceWorkCharacterRelations(userId: UserId, workId: WorkId): Promise<CharacterRelationEntity[]> {
+    const characterRelations = await this.db
+      .select({
+        id: characterRelationTransaction.id,
+        workId: characterRelationTransaction.workId,
+        characterId: characterRelationTransaction.characterId,
+        targetCharacterId: characterRelationTransaction.targetCharacterId,
+        relationName: characterRelationTransaction.relationName,
+        deleteFlg: characterRelationTransaction.deleteFlg,
+      })
+      .from(characterRelationTransaction)
+      .innerJoin(characterTransaction, eq(characterRelationTransaction.characterId, characterTransaction.id))
+      .innerJoin(targetCharacterTransaction, eq(characterRelationTransaction.targetCharacterId, targetCharacterTransaction.id))
+      .innerJoin(workTransaction, eq(characterRelationTransaction.workId, workTransaction.id))
+      .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      .where(and(
+        eq(characterRelationTransaction.workId, workId.value),
+        // 削除済みの人物関係はコピーしない
+        eq(characterRelationTransaction.deleteFlg, false),
+        // コピー元の登場人物は削除済みを除いて取得するため、削除済みの登場人物が関わる人物関係も除く
+        eq(characterTransaction.deleteFlg, false),
+        eq(targetCharacterTransaction.deleteFlg, false),
+        eq(workTransaction.deleteFlg, false),
+        eq(bookTransaction.userId, userId.value),
+        eq(bookTransaction.deleteFlg, false),
+      ));
+
+    return characterRelations.map((characterRelation) => CharacterRelationEntity.reconstruct({
+      id: CharacterRelationId.of(characterRelation.id),
+      workId,
+      characterId: CharacterId.of(characterRelation.characterId),
+      targetCharacterId: CharacterId.of(characterRelation.targetCharacterId),
+      relationName: CharacterRelationName.of(characterRelation.relationName),
+      deleteFlg: characterRelation.deleteFlg,
     }));
   }
 

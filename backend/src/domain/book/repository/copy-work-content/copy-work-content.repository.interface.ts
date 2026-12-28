@@ -1,6 +1,6 @@
 import type { UserId } from "../../../shared";
-import type { CharacterAggregate, EventTimelineAggregate, WordAggregate } from "../../aggregate";
-import type { CharacterEntity, EventEntity, WordEntity } from "../../entity";
+import type { CharacterAggregate, CharacterRelationAggregate, EventTimelineAggregate, WordAggregate } from "../../aggregate";
+import type { CharacterEntity, CharacterRelationEntity, EventEntity, WordEntity } from "../../entity";
 import type { WorkId } from "../../value-object";
 
 /**
@@ -30,6 +30,22 @@ export interface ICopyWorkContentRepository {
    * @returns 作品に属する登場人物（削除済みを含む。登場人物がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は登場人物を持たない）
    */
   findWorkCharacters(userId: UserId, workId: WorkId): Promise<CharacterAggregate>;
+
+  /**
+   * コピー元の作品内の人物関係を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId コピー元の作品ID
+   * @returns 作品に属する削除されていない人物関係（人物または相手が削除済みのものは含まない。人物関係がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は空）
+   */
+  findSourceWorkCharacterRelations(userId: UserId, workId: WorkId): Promise<CharacterRelationEntity[]>;
+
+  /**
+   * 作品内の人物関係を取得
+   * @param userId 書籍を所有するユーザーID
+   * @param workId 作品ID
+   * @returns 作品に属する人物関係（削除済みを含む。人物関係がない・他ユーザーの書籍の作品・作品または書籍が論理削除済みの場合は人物関係を持たない）
+   */
+  findWorkCharacterRelations(userId: UserId, workId: WorkId): Promise<CharacterRelationAggregate>;
 
   /**
    * コピー元の作品内の登場人物を取得

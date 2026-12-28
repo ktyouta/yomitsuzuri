@@ -1,9 +1,12 @@
-import type { CharacterEntity, EventEntity, WordEntity } from "../../../../domain";
+import type { CharacterEntity, CharacterRelationEntity, EventEntity, WordEntity } from "../../../../domain";
 
 type CopyWorkContentResultParamType = {
   characters: {
     copied: CharacterEntity[];
     skipped: CharacterEntity[];
+  };
+  characterRelations: {
+    copied: CharacterRelationEntity[];
   };
   words: {
     copied: WordEntity[];
@@ -30,6 +33,16 @@ export type CopyWorkContentResultType = {
     skipped: {
       id: string;
       name: string;
+    }[];
+  };
+  // 人物関係のコピー（CharacterRelationAggregate の copy）が返す、追加した人物関係だけを返す
+  characterRelations: {
+    copied: {
+      id: string;
+      workId: string;
+      characterId: string;
+      targetCharacterId: string;
+      relationName: string;
     }[];
   };
   words: {
@@ -67,7 +80,7 @@ export class CopyWorkContentResultDto {
   private readonly _value: CopyWorkContentResultType;
 
   /**
-   * @param params コピーした登場人物・気になるワード・出来事と、コピーしなかった登場人物・気になるワード（いずれも渡した順で返す）
+   * @param params コピーした登場人物・人物関係・気になるワード・出来事と、コピーしなかった登場人物・気になるワード（いずれも渡した順で返す）
    */
   constructor(params: CopyWorkContentResultParamType) {
     this._value = {
@@ -92,6 +105,19 @@ export class CopyWorkContentResultDto {
           return {
             id: snapshot.id,
             name: snapshot.name,
+          };
+        }),
+      },
+      characterRelations: {
+        copied: params.characterRelations.copied.map((characterRelation) => {
+          const snapshot = characterRelation.toSnapshot();
+
+          return {
+            id: snapshot.id,
+            workId: snapshot.workId,
+            characterId: snapshot.characterId,
+            targetCharacterId: snapshot.targetCharacterId,
+            relationName: snapshot.relationName,
           };
         }),
       },
