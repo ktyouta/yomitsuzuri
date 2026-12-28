@@ -47,8 +47,8 @@ export type CharacterRelationUpdateError =
 type CharacterRelationCopyParamType = {
     sourceWorkId: WorkId;
     characters: {
-        character: CharacterEntity;
         oldCharacterId: CharacterId;
+        character: CharacterEntity;
     }[];
     skippedCharacters: CharacterEntity[];
     relations: CharacterRelationEntity[];

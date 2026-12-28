@@ -54,6 +54,10 @@ type CharacterCopyParamType = {
 type CharacterCopyResultType = {
     copied: CharacterEntity[];
     skipped: CharacterEntity[];
+    characters: {
+        oldCharacterId: CharacterId;
+        character: CharacterEntity;
+    }[];
 }
 
 type CharacterAggregateSnapshotType = {
@@ -207,7 +211,11 @@ export class CharacterAggregate {
      * - 名前が重複するコピー元の登場人物は追加しない
      * - 既存の登場人物は変更しない
      * @param params コピー元の作品と、コピーする登場人物
-     * @returns copied: 追加した登場人物（引数の順）、skipped: 名前が重複したため追加しなかったコピー元の登場人物（引数の順）
+     * @returns コピーの結果
+     * - copied: 追加した登場人物（引数の順）
+     * - skipped: 名前が重複したため追加しなかったコピー元の登場人物（引数の順）
+     * - characters: コピー後に保持するすべての登場人物（削除済みを含む。保持する順に1件ずつ）。
+     *   oldCharacterId は、追加した登場人物ではコピー元の登場人物の ID、もともといる登場人物では自身の ID
      * @throws 事前条件を満たさない場合（呼び出し側の不具合）
      */
     copy(params: CharacterCopyParamType): CharacterCopyResultType {
@@ -229,6 +237,7 @@ export class CharacterAggregate {
         const characterNameSet = new Set(this._characters.map((character) => character.name.value));
         const copied: CharacterEntity[] = [];
         const skipped: CharacterEntity[] = [];
+        const copiedCharacters: { oldCharacterId: CharacterId; character: CharacterEntity; }[] = [];
         for (const character of characters) {
             // 既存の登場人物（削除済みを含む）と名前が重複する登場人物はスキップ
             if (characterNameSet.has(character.name.value)) {
@@ -236,7 +245,7 @@ export class CharacterAggregate {
                 continue;
             }
 
-            copied.push(CharacterEntity.create({
+            const newCharacter = CharacterEntity.create({
                 workId: this._workId,
                 name: character.name,
                 age: character.age,
@@ -244,11 +253,23 @@ export class CharacterAggregate {
                 occupation: character.occupation,
                 characteristic: character.characteristic,
                 memo: character.memo
-            }));
+            });
+            copied.push(newCharacter);
+
+            copiedCharacters.push({
+                oldCharacterId: character.id,
+                character: newCharacter,
+            });
         }
 
+        const allCharacters = [...this._characters.map((character) => {
+            return {
+                oldCharacterId: character.id,
+                character,
+            }
+        }), ...copiedCharacters];
         this._characters = [...this._characters, ...copied];
-        return { copied, skipped };
+        return { copied, skipped, characters: allCharacters };
     }
 
     /**
