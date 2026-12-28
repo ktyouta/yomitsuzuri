@@ -34,6 +34,11 @@ type EventTimelineCopyParamType = {
     events: EventEntity[];
 };
 
+type EventTimelineCopyResultType = {
+    copied: EventEntity[];
+    shifted: EventEntity[];
+};
+
 type EventTimelineSnapshotType = {
     id: string;
     workId: string;
@@ -284,10 +289,12 @@ export class EventTimelineAggregate {
      * - 削除されていない既存の出来事の時系列順に、コピー元の時系列順の最大値を足す（コピー元の出来事がなければ変更しない）
      * - 既存の出来事の時系列順以外の値・削除済みの既存の出来事・既存の出来事どうしの保持する順番は変更しない
      * @param params コピー元の作品と、コピーする出来事
-     * @returns 追加した出来事（引数の順）
+     * @returns コピーの結果
+     * - copied: 追加した出来事（引数の順）
+     * - shifted: 時系列順をずらした、削除されていない既存の出来事（保持する順。コピー元の出来事がなければ空）
      * @throws 事前条件を満たさない場合（呼び出し側の不具合）
      */
-    copy(params: EventTimelineCopyParamType): EventEntity[] {
+    copy(params: EventTimelineCopyParamType): EventTimelineCopyResultType {
         const { sourceWorkId, events } = params;
         if (this._workId.value === sourceWorkId.value) {
             throw new Error(`同一の作品から出来事をコピーすることはできません。sourceWorkId:${sourceWorkId.value}`);
@@ -335,7 +342,11 @@ export class EventTimelineAggregate {
         });
 
         this._events = [...copied, ...shifted];
-        return copied;
+        return {
+            copied,
+            // コピー元の出来事がなければ、既存の出来事の時系列順は変わらない
+            shifted: copied.length > 0 ? shifted.filter((event) => !event.deleteFlg) : [],
+        };
     }
 
     /**

@@ -1,5 +1,5 @@
 import { err, ok, Result } from "neverthrow";
-import { WorkId, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
+import { WorkId, type CharacterEntity, type CopyContentParamType, type ICopyWorkContentRepository, type UserId, type WordEntity } from "../../../../domain";
 import { CopyWorkContentResultDto } from "../../dto";
 
 /**
@@ -42,8 +42,8 @@ export class CopyWorkContentUsecase {
    * @param userId 書籍を所有するユーザーID
    * @param workId コピー先の作品ID
    * @param body コピー元の作品IDと、コピーする種類（登場人物・人物関係・気になるワード・出来事。人物関係は登場人物と一緒に指定する）
-   * @returns 成功時はコピー結果の DTO。
-   * コピーする種類を1つも指定していない（NO_COPY_TARGET。人物関係だけを指定した場合を含む。DB は問い合わせない）・
+   * @returns 成功時は、コピーした内容をまとめて保存し、コピーしたものと、重複のためコピーしなかった登場人物・気になるワードを持つコピー結果の DTO（指定していない種類は空）。
+   * コピーする種類を1つも指定していない（NO_COPY_TARGET。DB は問い合わせない）・
    * 人物関係のコピーを指定したが、登場人物のコピーを指定していない（CHARACTER_COPY_REQUIRED。DB は問い合わせない）・
    * コピー元にコピー先と同じ作品を指定した（SAME_SOURCE_WORK。DB は問い合わせない）・
    * コピー先の作品が存在しない（NOT_FOUND）・コピー元の作品が存在しない（NOT_FOUND_SOURCE_WORK）場合はエラー
@@ -80,6 +80,11 @@ export class CopyWorkContentUsecase {
       return err({ type: "NOT_FOUND_SOURCE_WORK" });
     }
 
+    const copyContent: CopyContentParamType = {};
+    // 重複のためコピーしなかったもの（保存はせず、結果として返す）
+    let skippedCharacters: CharacterEntity[] = [];
+    let skippedWords: WordEntity[] = [];
+
     // 人物をコピー
     if (isCopyCharacter) {
       const [characters, sourceCharacters] = await Promise.all([
@@ -91,6 +96,8 @@ export class CopyWorkContentUsecase {
         sourceWorkId: sourceWorkId,
         characters: sourceCharacters
       });
+      copyContent.characterCopied = copied;
+      skippedCharacters = skipped;
 
       // 人物関係をコピー
       if (isCopyCharacterRelation) {
@@ -99,12 +106,13 @@ export class CopyWorkContentUsecase {
           this.copyWorkContentRepository.findSourceWorkCharacterRelations(userId, sourceWorkId)
         ]);
 
-        characterRelations.copy({
+        const copied = characterRelations.copy({
           sourceWorkId: sourceWorkId,
           characters: allCharacters,
           skippedCharacters: skipped,
           relations: sourceCharacterRelations
         });
+        copyContent.characterRelationCopied = copied;
       }
     }
 
@@ -115,10 +123,12 @@ export class CopyWorkContentUsecase {
         this.copyWorkContentRepository.findSourceWorkWords(userId, sourceWorkId)
       ]);
 
-      words.copy({
+      const { copied, skipped } = words.copy({
         sourceWorkId: sourceWorkId,
         words: sourceWords
       });
+      copyContent.wordCopied = copied;
+      skippedWords = skipped;
     }
 
     // 出来事をコピー
@@ -128,27 +138,31 @@ export class CopyWorkContentUsecase {
         this.copyWorkContentRepository.findSourceWorkEvents(userId, sourceWorkId)
       ]);
 
-      eventTimeline.copy({
+      const { copied, shifted } = eventTimeline.copy({
         sourceWorkId: sourceWorkId,
         events: sourceEvents
       });
+      copyContent.eventCopied = copied;
+      copyContent.eventShifted = shifted;
     }
 
-    // コピーした内容の保存と結果の返却は、保存処理（copyWorkContent）の形が決まってから実装する
+    // コピーした内容を保存
+    await this.copyWorkContentRepository.copyWorkContent(copyContent);
+
     return ok(new CopyWorkContentResultDto({
       characters: {
-        copied: [],
-        skipped: []
+        copied: copyContent.characterCopied ?? [],
+        skipped: skippedCharacters
       },
       characterRelations: {
-        copied: []
+        copied: copyContent.characterRelationCopied ?? []
       },
       words: {
-        copied: [],
-        skipped: []
+        copied: copyContent.wordCopied ?? [],
+        skipped: skippedWords
       },
       events: {
-        copied: []
+        copied: copyContent.eventCopied ?? []
       }
     }));
   }

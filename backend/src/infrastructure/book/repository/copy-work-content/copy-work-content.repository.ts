@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type CopyContentParamType, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
 import { bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction } from "../../../db";
 
@@ -392,10 +392,99 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
   }
 
   /**
-   * 登場人物作成
-   * @param character 作成する登場人物（作品内の登場人物に追加したもの）
+   * 作品の内容コピーで追加・変更した内容をまとめて保存する（一部だけが保存されることはない）
+   * 追加した登場人物・人物関係・気になるワード・出来事を登録し、出来事を追加した場合は、コピー先にもともとある出来事の時系列順も更新する（更新日時は変えない）。
+   * @param params 保存する内容（コピーしていない種類は指定しない。保存するものがなければ何もしない）
    */
-  async copyWorkContent(): Promise<void> {
+  async copyWorkContent(params: CopyContentParamType): Promise<void> {
+    const { characterCopied = [], characterRelationCopied = [], eventCopied = [], eventShifted = [], wordCopied = [] } = params;
+    const now = new Date().toISOString();
 
+    // 1件ずつの文にするのは、D1 の1文あたりのパラメータ数の上限を件数に関係なく超えないようにするため
+    const [first, ...rest] = [
+      // 人物関係が登場人物を参照するため、登場人物を先に登録する
+      ...characterCopied.map((e) => {
+        const snapshot = e.toSnapshot();
+
+        return this.db.insert(characterTransaction).values({
+          id: snapshot.id,
+          workId: snapshot.workId,
+          name: snapshot.name,
+          age: snapshot.age,
+          genderId: snapshot.genderId,
+          occupation: snapshot.occupation,
+          characteristic: snapshot.characteristic,
+          memo: snapshot.memo,
+          deleteFlg: snapshot.deleteFlg,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }),
+      ...characterRelationCopied.map((e) => {
+        const snapshot = e.toSnapshot();
+
+        return this.db.insert(characterRelationTransaction).values({
+          id: snapshot.id,
+          workId: snapshot.workId,
+          characterId: snapshot.characterId,
+          targetCharacterId: snapshot.targetCharacterId,
+          relationName: snapshot.relationName,
+          deleteFlg: snapshot.deleteFlg,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }),
+      ...wordCopied.map((e) => {
+        const snapshot = e.toSnapshot();
+
+        return this.db.insert(wordTransaction).values({
+          id: snapshot.id,
+          workId: snapshot.workId,
+          text: snapshot.text,
+          memo: snapshot.memo,
+          page: snapshot.page,
+          deleteFlg: snapshot.deleteFlg,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }),
+      ...eventShifted.map((e) => {
+        const snapshot = e.toSnapshot();
+
+        return this.db
+          .update(eventTransaction)
+          // 更新日時は、出来事の内容を変えた日として出来事詳細に出すため、時系列順の変更では書き換えない
+          .set({
+            sortOrder: snapshot.sortOrder,
+          })
+          .where(and(
+            eq(eventTransaction.id, snapshot.id),
+            eq(eventTransaction.workId, snapshot.workId),
+            eq(eventTransaction.deleteFlg, false),
+          ));
+      }),
+      ...eventCopied.map((e) => {
+        const snapshot = e.toSnapshot();
+
+        return this.db.insert(eventTransaction).values({
+          id: snapshot.id,
+          workId: snapshot.workId,
+          occurredTiming: snapshot.occurredTiming,
+          content: snapshot.content,
+          sortOrder: snapshot.sortOrder,
+          deleteFlg: snapshot.deleteFlg,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }),
+    ];
+
+    // db.batch は空の配列を受け付けないため、保存するものがない場合は何もしない
+    if (!first) {
+      return;
+    }
+
+    // 一部の種類だけが保存されることや、出来事の時系列順が重複することを防ぐため、batch で1トランザクションにする
+    await this.db.batch([first, ...rest]);
   }
 }

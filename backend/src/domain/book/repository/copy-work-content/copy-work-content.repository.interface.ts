@@ -4,6 +4,22 @@ import type { CharacterEntity, CharacterRelationEntity, EventEntity, WordEntity 
 import type { WorkId } from "../../value-object";
 
 /**
+ * 作品の内容コピーで保存する内容（コピーしていない種類は指定しない）
+ * - characterCopied: 追加した登場人物
+ * - characterRelationCopied: 追加した人物関係
+ * - eventCopied: 追加した出来事
+ * - eventShifted: 出来事の追加によって時系列順をずらした、コピー先にもともとある出来事（eventCopied と一緒に指定する）
+ * - wordCopied: 追加した気になるワード
+ */
+export type CopyContentParamType = {
+  characterCopied?: CharacterEntity[];
+  characterRelationCopied?: CharacterRelationEntity[];
+  eventCopied?: EventEntity[];
+  eventShifted?: EventEntity[];
+  wordCopied?: WordEntity[];
+}
+
+/**
  * 作品の内容コピーリポジトリインターフェース
  */
 export interface ICopyWorkContentRepository {
@@ -88,8 +104,9 @@ export interface ICopyWorkContentRepository {
   findSourceWorkEvents(userId: UserId, workId: WorkId): Promise<EventEntity[]>;
 
   /**
-   * 登場人物作成
-   * @param character 作成する登場人物（作品内の登場人物に追加したもの）
+   * 作品の内容コピーで追加・変更した内容をまとめて保存する（一部だけが保存されることはない）
+   * 追加した登場人物・人物関係・気になるワード・出来事を登録し、出来事を追加した場合は、コピー先にもともとある出来事の時系列順も更新する（更新日時は変えない）。
+   * @param params 保存する内容（コピーしていない種類は指定しない。保存するものがなければ何もしない）
    */
-  copyWorkContent(): Promise<void>;
+  copyWorkContent(params: CopyContentParamType): Promise<void>;
 }
