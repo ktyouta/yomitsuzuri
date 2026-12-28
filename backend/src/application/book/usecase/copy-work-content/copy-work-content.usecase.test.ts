@@ -332,11 +332,14 @@ describe("CopyWorkContentUsecase", () => {
     expect(copyWorkContentRepository.findSourceWork).not.toHaveBeenCalled();
   });
 
-  it("コピー元の作品IDが空の場合、例外になり、DB を問い合わせないこと", async () => {
+  it("コピー元の作品IDが空の場合、INVALID_INPUT を返し、DB を問い合わせず保存しないこと", async () => {
     const { usecase, copyWorkContentRepository } = createUsecase();
 
-    await expect(usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, sourceWorkId: "" } })).rejects.toThrow("作品IDが設定されていません。");
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { ...BODY, sourceWorkId: "" } });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_INPUT", errors: [{ field: "sourceWorkId", error: { type: "WORK_ID_EMPTY" } }] });
     expect(copyWorkContentRepository.findWork).not.toHaveBeenCalled();
     expect(copyWorkContentRepository.findSourceWork).not.toHaveBeenCalled();
+    expect(copyWorkContentRepository.copyWorkContent).not.toHaveBeenCalled();
   });
 });

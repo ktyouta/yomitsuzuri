@@ -1,9 +1,15 @@
 import { err, ok, Result } from "neverthrow";
-import { WorkId, type CharacterEntity, type CopyContentParamType, type ICopyWorkContentRepository, type UserId, type WordEntity } from "../../../../domain";
+import { WorkId, type CharacterEntity, type CopyContentParamType, type ICopyWorkContentRepository, type UserId, type WordEntity, type WorkIdError } from "../../../../domain";
 import { CopyWorkContentResultDto } from "../../dto";
 
 /**
+ * 作品の内容コピーの入力値の制約違反（field は入力値の項目名）
+ */
+export type CopyWorkContentInputError = { field: "sourceWorkId"; error: WorkIdError };
+
+/**
  * 作品の内容コピーの失敗
+ * - INVALID_INPUT: 入力値が制約を満たさない（コピー元の作品IDが空）
  * - NO_COPY_TARGET: コピーする種類を1つも指定していない
  * - CHARACTER_COPY_REQUIRED: 人物関係のコピーを指定したが、登場人物のコピーを指定していない
  * - NOT_FOUND: コピー先の作品が存在しない
@@ -11,6 +17,7 @@ import { CopyWorkContentResultDto } from "../../dto";
  * - SAME_SOURCE_WORK: コピー元にコピー先と同じ作品を指定した
  */
 export type CopyWorkContentError =
+  | { type: "INVALID_INPUT"; errors: CopyWorkContentInputError[] }
   | { type: "NO_COPY_TARGET" }
   | { type: "CHARACTER_COPY_REQUIRED" }
   | { type: "NOT_FOUND" }
@@ -43,17 +50,24 @@ export class CopyWorkContentUsecase {
    * @param workId コピー先の作品ID
    * @param body コピー元の作品IDと、コピーする種類（登場人物・人物関係・気になるワード・出来事。人物関係は登場人物と一緒に指定する）
    * @returns 成功時は、コピーした内容をまとめて保存し、コピーしたものと、重複のためコピーしなかった登場人物・気になるワードを持つコピー結果の DTO（指定していない種類は空）。
+   * コピー元の作品IDが空（INVALID_INPUT。DB は問い合わせない）・
    * コピーする種類を1つも指定していない（NO_COPY_TARGET。DB は問い合わせない）・
    * 人物関係のコピーを指定したが、登場人物のコピーを指定していない（CHARACTER_COPY_REQUIRED。DB は問い合わせない）・
    * コピー元にコピー先と同じ作品を指定した（SAME_SOURCE_WORK。DB は問い合わせない）・
    * コピー先の作品が存在しない（NOT_FOUND）・コピー元の作品が存在しない（NOT_FOUND_SOURCE_WORK）場合はエラー
    * （NOT_FOUND・NOT_FOUND_SOURCE_WORK は他ユーザーの書籍の作品・作品または書籍が論理削除済みを含む。いずれも保存しない）
-   * @throws workId・sourceWorkId が空の場合（DB は問い合わせない）
+   * @throws workId が空の場合（DB は問い合わせない）
    */
   async execute({ userId, workId, body }: PropsType): Promise<Result<CopyWorkContentResultDto, CopyWorkContentError>> {
     const { isCopyCharacter, isCopyCharacterRelation, isCopyWord, isCopyEvent } = body;
     const id = WorkId.of(workId);
-    const sourceWorkId = WorkId.of(body.sourceWorkId);
+
+    // 入力値の制約チェック
+    const sourceWorkIdResult = WorkId.fromInput(body.sourceWorkId);
+    if (sourceWorkIdResult.isErr()) {
+      return err({ type: "INVALID_INPUT", errors: [{ field: "sourceWorkId", error: sourceWorkIdResult.error }] });
+    }
+    const sourceWorkId = sourceWorkIdResult.value;
 
     // コピーする種類の指定がなければコピーできない
     if (!isCopyCharacter && !isCopyCharacterRelation && !isCopyWord && !isCopyEvent) {

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../../../types";
+import { copyWorkContent } from "../copy-work-content";
 import { createBook } from "../create-book";
 import { createCharacter } from "../create-character";
 import { createCharacterRelation } from "../create-character-relation";
@@ -65,6 +66,7 @@ const book = new Hono<AppEnv>()
     .route("/", deleteWork)
     .route("/", restoreWork)
     .route("/", hardDeleteWork)
+    .route("/", copyWorkContent)
     .route("/", getListCharacter)
     .route("/", getCharacter)
     .route("/", getListCharacterRelation)

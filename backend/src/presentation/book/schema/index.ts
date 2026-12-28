@@ -1,6 +1,7 @@
 export * from "./book-id-param";
 export * from "./character-id-param";
 export * from "./character-relation-id-param";
+export * from "./copy-work-content";
 export * from "./create-book";
 export * from "./create-character";
 export * from "./create-character-relation";
