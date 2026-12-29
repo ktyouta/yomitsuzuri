@@ -18,6 +18,7 @@ import { getCharacter } from "../get-character";
 import { getDeletedBook } from "../get-deleted-book";
 import { getEvent } from "../get-event";
 import { getListBook } from "../get-list-book";
+import { getListContentCopySource } from "../get-list-content-copy-source";
 import { getListDeletedBook } from "../get-list-deleted-book";
 import { getListBookTag } from "../get-list-book-tag";
 import { getListDeletedBookTag } from "../get-list-deleted-book-tag";
@@ -67,6 +68,7 @@ const book = new Hono<AppEnv>()
     .route("/", restoreWork)
     .route("/", hardDeleteWork)
     .route("/", copyWorkContent)
+    .route("/", getListContentCopySource)
     .route("/", getListCharacter)
     .route("/", getCharacter)
     .route("/", getListCharacterRelation)

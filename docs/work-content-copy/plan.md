@@ -1,7 +1,7 @@
 # 作品の内容コピー
 
 - コピーAPI: `POST /api/v1/works/:workId/content-copy`（実装済み）
-- コピー元の作品一覧API: `GET /api/v1/works/:workId/content-copy-sources`（設計のみ確定。未実装）
+- コピー元の作品一覧API: `GET /api/v1/works/:workId/content-copy-sources`（実装済み）
 
 ## 概要
 
@@ -189,14 +189,14 @@ DB の変更はない。
 - [x] zod スキーマ `CopyWorkContentSchema` とテスト
 - [x] Controller `copyWorkContent` を作成し、集約ルーター `book` に登録する
 
-コピー元の作品一覧API（未着手）
+コピー元の作品一覧API
 
-- [ ] ページ番号の値オブジェクト `ContentCopySourceListPagination` とテスト
-- [ ] Repository interface `IGetListContentCopySourceRepository` と実装 `GetListContentCopySourceRepository`
-- [ ] DTO `GetListContentCopySourceResultDto`
-- [ ] Usecase `GetListContentCopySourceUsecase` と契約テスト
-- [ ] zod スキーマ `GetListContentCopySourceQuerySchema`
-- [ ] Controller `getListContentCopySource` を作成し、集約ルーター `book` に登録する
+- [x] ページ番号の値オブジェクト `ContentCopySourceListPagination` とテスト
+- [x] Repository interface `IGetListContentCopySourceRepository` と実装 `GetListContentCopySourceRepository`
+- [x] DTO `GetListContentCopySourceResultDto`
+- [x] Usecase `GetListContentCopySourceUsecase` と契約テスト
+- [x] zod スキーマ `GetListContentCopySourceQuerySchema`
+- [x] Controller `getListContentCopySource` を作成し、集約ルーター `book` に登録する
 
 ### フロントエンド
 
@@ -212,7 +212,7 @@ DB の変更はない。
 |---|---|---|---|
 | execute({ userId, workId, body }) | workId が空でない（Error。違反時は DB を問い合わせない） | 次の順に判定し、該当した時点でエラーを返す（いずれも保存しない）: `sourceWorkId` が空なら `INVALID_INPUT` / 種類の指定がなければ `NO_COPY_TARGET` / 人物関係を指定して登場人物を指定していなければ `CHARACTER_COPY_REQUIRED` / コピー元とコピー先が同じなら `SAME_SOURCE_WORK`（ここまで DB を問い合わせない） / コピー先が取得できなければ `NOT_FOUND` / コピー元が取得できなければ `NOT_FOUND_SOURCE_WORK`。それ以外は、指定した種類をコピーしてまとめて保存し、コピー結果の DTO を返す（指定していない種類は保存せず、空で返す） | ID の採番（各 Entity の `create`） |
 
-### GetListContentCopySourceUsecase（Usecase。未実装）
+### GetListContentCopySourceUsecase（Usecase）
 
 クラス名は Claude の案（既存の一覧取得の命名に合わせたもの。個別の承認なし）。
 
@@ -220,7 +220,7 @@ DB の変更はない。
 |---|---|---|---|
 | execute({ userId, workId, query }) | workId が空でない（Error。違反時は DB を問い合わせない） | コピー先が取得できなければ `NOT_FOUND`（一覧・件数は問い合わせない）。それ以外は、検索条件に合うコピー元の候補の指定ページの一覧（最大30件）・全件数・総ページ数（全件数 ÷ 30 の切り上げ）の DTO を返す。不正なページ番号は1ページ目として扱う | なし |
 
-### ContentCopySourceListPagination（値オブジェクト。未実装）
+### ContentCopySourceListPagination（値オブジェクト）
 
 `BookListPagination` は名前・エラーの種類とも書籍一覧用のため、別に作る。
 

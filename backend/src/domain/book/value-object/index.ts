@@ -15,6 +15,7 @@ export * from "./character-name";
 export * from "./character-occupation";
 export * from "./character-relation-id";
 export * from "./character-relation-name";
+export * from "./content-copy-source-list-pagination";
 export * from "./current-page";
 export * from "./event-content";
 export * from "./event-id";

@@ -20,6 +20,7 @@ export * from "./get-word";
 export * from "./get-list-book";
 export * from "./get-list-character";
 export * from "./get-list-character-relation";
+export * from "./get-list-content-copy-source";
 export * from "./get-list-deleted-book";
 export * from "./get-list-book-tag";
 export * from "./get-list-deleted-book-tag";

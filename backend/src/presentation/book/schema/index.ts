@@ -12,6 +12,7 @@ export * from "./delete-book";
 export * from "./delete-work";
 export * from "./event-id-param";
 export * from "./get-list-book";
+export * from "./get-list-content-copy-source";
 export * from "./get-list-deleted-book";
 export * from "./hard-delete-book";
 export * from "./hard-delete-work";

@@ -14,6 +14,7 @@ export * from "./get-word-result";
 export * from "./get-list-book-result";
 export * from "./get-list-character-relation-result";
 export * from "./get-list-character-result";
+export * from "./get-list-content-copy-source-result";
 export * from "./get-list-deleted-book-result";
 export * from "./get-list-book-tag-result";
 export * from "./get-list-deleted-book-tag-result";
