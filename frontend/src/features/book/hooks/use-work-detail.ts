@@ -35,6 +35,8 @@ export function useWorkDetail() {
     const [mode, setMode] = useState<ModeType>('view');
     // エラーメッセージ
     const [errMessage, setErrMessage] = useState(``);
+    // 別の作品からコピーするダイアログの開閉
+    const contentCopyDialog = useSwitch();
     // 削除確認ダイアログの開閉
     const deleteDialog = useSwitch();
     // 復元の確認ダイアログの開閉
@@ -188,6 +190,9 @@ export function useWorkDetail() {
         errMessage,
         isLoading: deleteMutation.isPending || restoreMutation.isPending || hardDeleteMutation.isPending,
         onBack: goBack,
+        isContentCopyDialogOpen: contentCopyDialog.flag,
+        onClickContentCopy: contentCopyDialog.on,
+        onCloseContentCopy: contentCopyDialog.off,
         isDeleteDialogOpen: deleteDialog.flag,
         onClickDelete: clickDelete,
         onCancelDelete: deleteDialog.off,

@@ -1,7 +1,8 @@
 import { Button, Dialog, ErrorAlert, LoadingOverlay, UpdatedDateBadge } from '@/components';
 import { cn } from '@/utils/cn';
 import { type ReactNode } from 'react';
-import { HiArrowLeft, HiOutlineChevronLeft, HiOutlineTrash } from 'react-icons/hi2';
+import { HiArrowLeft, HiOutlineChevronLeft, HiOutlineDocumentDuplicate, HiOutlineTrash } from 'react-icons/hi2';
+import { WorkContentCopyDialogContainer } from './work-content-copy-dialog-container';
 import { WorkDetailTabs } from './work-detail-tabs';
 
 type PropsType = {
@@ -15,6 +16,9 @@ type PropsType = {
     isLoading: boolean;
     onBack: () => void;
     onStartEdit: () => void;
+    isContentCopyDialogOpen: boolean;
+    onClickContentCopy: () => void;
+    onCloseContentCopy: () => void;
     isDeleteDialogOpen: boolean;
     onClickDelete: () => void;
     onCancelDelete: () => void;
@@ -45,8 +49,8 @@ const ACTION_AREA_CLASS = "flex flex-col gap-4 rounded-lg border-2 p-5 sm:flex-r
 const ACTION_BUTTON_CLASS = "shrink-0 px-8";
 
 /**
- * 作品詳細の共通レイアウト（書籍へ戻る・見出し・更新日・削除ボタン・編集ボタン・タブと、選択中のタブの内容）
- * 削除ボタン・編集ボタンは作品そのものを操作するもので、どのタブを開いていても同じため、見出しに置く
+ * 作品詳細の共通レイアウト（書籍へ戻る・見出し・更新日・コピーボタン・削除ボタン・編集ボタン・タブと、選択中のタブの内容）
+ * コピーボタン・削除ボタン・編集ボタンは作品そのものを操作するもので、どのタブを開いていても同じため、見出しに置く
  * 削除済みの作品は、画面下部に復元・完全削除を置く
  */
 export function WorkDetailLayout(props: PropsType) {
@@ -106,17 +110,30 @@ export function WorkDetailLayout(props: PropsType) {
                     </div>
                     <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:gap-5">
                         <UpdatedDateBadge updatedAt={props.updatedAt} className="sm:hidden" />
-                        {/* 削除済みの作品は削除・編集できないため、ボタンを出さない */}
+                        {/* 削除済みの作品はコピー・削除・編集できないため、ボタンを出さない */}
                         {!props.isDeleted && (
                             <>
                                 <button
                                     type="button"
                                     onClick={props.onClickDelete}
-                                    className={cn(ROUND_BUTTON_CLASS, "bg-danger/15 text-danger")}
+                                    className={cn(ROUND_BUTTON_CLASS, "ml-auto bg-danger/15 text-danger")}
                                     aria-label="作品を削除"
                                 >
                                     <HiOutlineTrash className={ROUND_ICON_CLASS} />
                                 </button>
+                                {/* 別の作品からのコピー（768px 未満は幅が足りないため、アイコンだけにする） */}
+                                <button
+                                    type="button"
+                                    onClick={props.onClickContentCopy}
+                                    className={cn(ROUND_BUTTON_CLASS, "bg-tint text-accent md:hidden")}
+                                    aria-label="別の作品からコピー"
+                                >
+                                    <HiOutlineDocumentDuplicate className={ROUND_ICON_CLASS} />
+                                </button>
+                                <Button variant="secondary" onClick={props.onClickContentCopy} className={cn(EDIT_BUTTON_CLASS, "hidden md:inline-flex")}>
+                                    <HiOutlineDocumentDuplicate className="size-5 shrink-0" aria-hidden="true" />
+                                    別の作品からコピー
+                                </Button>
                                 <Button variant="primary" onClick={props.onStartEdit} className={cn(EDIT_BUTTON_CLASS, "hidden md:inline-flex")}>
                                     編集
                                 </Button>
@@ -164,6 +181,14 @@ export function WorkDetailLayout(props: PropsType) {
                     )}
                 </div>
             </div>
+            {/* 開いている間だけ表示する（開くたびに、検索条件と選択を初めからにするため） */}
+            {props.isContentCopyDialogOpen && (
+                <WorkContentCopyDialogContainer
+                    workId={props.workId}
+                    workTitle={props.title}
+                    onClose={props.onCloseContentCopy}
+                />
+            )}
             <Dialog
                 isOpen={props.isRestoreDialogOpen}
                 onClose={props.onCancelRestore}

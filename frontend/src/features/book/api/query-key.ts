@@ -1,5 +1,6 @@
 import { bookKeys as sharedBookKeys } from '@/app/api/query-key';
 import type { BookListQueryType } from './get-books';
+import type { ContentCopySourceListQueryType } from './get-content-copy-sources';
 
 // 書籍の一覧・詳細取得用のキー（検索条件ごとの一覧のキーは、書籍一覧 API の型を使うため、この機能の中に置く）
 export const bookKeys = {
@@ -10,6 +11,11 @@ export const bookKeys = {
 // 作品詳細の取得用のキー
 export const workKeys = {
     detail: (workId: string) => ['work', 'detail', workId] as const,
+};
+
+// 作品の内容コピーで、コピー元に選べる作品の一覧取得用のキー
+export const contentCopySourceKeys = {
+    list: (workId: string, query: ContentCopySourceListQueryType) => ['content-copy-source', 'list', workId, query] as const,
 };
 
 // 作品の登場人物の一覧・登場人物詳細の取得用のキー
