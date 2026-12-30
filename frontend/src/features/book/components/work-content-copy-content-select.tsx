@@ -25,7 +25,7 @@ export function WorkContentCopyContentSelect(props: PropsType) {
     const { source, selection, isCopying, onChangeSelection } = props;
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 md:gap-7">
             {props.error && (
                 <ErrorAlert>
                     <p>{props.error.message}</p>
@@ -59,7 +59,7 @@ export function WorkContentCopyContentSelect(props: PropsType) {
             </div>
 
             <fieldset>
-                <legend className="mb-1 text-base font-semibold text-ink">コピーする内容</legend>
+                <legend className="mb-2 text-base font-semibold text-ink">コピーする内容</legend>
                 <ContentCheckbox
                     label="登場人物"
                     checked={selection.character}
