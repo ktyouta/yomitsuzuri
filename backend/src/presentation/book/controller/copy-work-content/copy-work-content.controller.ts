@@ -32,9 +32,9 @@ const copyWorkContent = new Hono<AppEnv>().post(
         switch (error.type) {
           case "INVALID_INPUT":
             return c.json({ message: "入力エラー", data: error.errors.map((e) => ({ field: e.field, message: toInputErrorMessage(e.error) })) }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
-          // 特定の項目の誤りではないため、項目エラーにしない
+          // 特定の項目の誤りではないため、明細は空にする（省くと、ほかの 422 の明細も応答の型に現れなくなる）
           case "NO_COPY_TARGET":
-            return c.json({ message: "コピーする内容を1つ以上選択してください。" }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+            return c.json({ message: "コピーする内容を1つ以上選択してください。", data: [] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           case "CHARACTER_COPY_REQUIRED":
             return c.json({ message: "入力エラー", data: [{ field: "isCopyCharacter", message: "人物関係をコピーする場合は、登場人物も選択してください。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           case "SAME_SOURCE_WORK":

@@ -1,7 +1,6 @@
 import { Dialog } from '@/components';
 import { type KeyboardEvent } from 'react';
-import { type ContentCopySourceViewType } from '../hooks/use-content-copy-sources';
-import { type ContentCopySelectionType } from '../hooks/use-work-content-copy-dialog';
+import { type ContentCopyErrorType, type ContentCopySelectionType, type ContentCopySourceViewType } from '../hooks/use-work-content-copy-dialog';
 import { WorkContentCopyContentSelect } from './work-content-copy-content-select';
 import { WorkContentCopySourceSelect } from './work-content-copy-source-select';
 
@@ -30,8 +29,11 @@ type PropsType = {
     targetTitle: string;
     selection: ContentCopySelectionType;
     canCopy: boolean;
+    error: ContentCopyErrorType | null;
+    isCopying: boolean;
     onChangeSelection: (kind: keyof ContentCopySelectionType, isSelected: boolean) => void;
     onBackToSource: () => void;
+    onCopy: () => void;
     onClose: () => void;
 };
 
@@ -54,8 +56,11 @@ export function WorkContentCopyDialog(props: PropsType) {
                     targetTitle={props.targetTitle}
                     selection={props.selection}
                     canCopy={props.canCopy}
+                    error={props.error}
+                    isCopying={props.isCopying}
                     onChangeSelection={props.onChangeSelection}
                     onBack={props.onBackToSource}
+                    onCopy={props.onCopy}
                 />
             ) : (
                 <WorkContentCopySourceSelect

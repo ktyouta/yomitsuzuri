@@ -40,8 +40,11 @@ const meta: Meta<typeof WorkContentCopyDialog> = {
         targetTitle: '水車館の殺人',
         selection: { character: false, characterRelation: false, event: false, word: false },
         canCopy: false,
+        error: null,
+        isCopying: false,
         onChangeSelection: () => undefined,
         onBackToSource: () => undefined,
+        onCopy: () => undefined,
         onClose: () => undefined,
     },
 };
@@ -88,5 +91,23 @@ export const ContentSelected: Story = {
         step: 'content',
         selection: { character: true, characterRelation: true, event: false, word: true },
         canCopy: true,
+    },
+};
+
+// コピーの実行中（操作できない）
+export const ContentCopying: Story = {
+    args: { ...ContentSelected.args, isCopying: true },
+};
+
+// コピーに失敗した
+export const ContentError: Story = {
+    args: { ...ContentSelected.args, error: { message: 'コピー元の作品が見つかりませんでした。', violations: [] } },
+};
+
+// コピーに失敗した（入力エラーの明細あり）
+export const ContentErrorWithViolations: Story = {
+    args: {
+        ...ContentSelected.args,
+        error: { message: '入力エラー', violations: [{ field: 'sourceWorkId', message: 'コピー元には別の作品を指定してください。' }] },
     },
 };

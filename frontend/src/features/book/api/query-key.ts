@@ -13,9 +13,10 @@ export const workKeys = {
     detail: (workId: string) => ['work', 'detail', workId] as const,
 };
 
-// 作品の内容コピーで、コピー元に選べる作品の一覧取得用のキー
+// 作品の内容コピーで、コピー元に選べる作品の一覧取得用のキー（lists は、検索条件に関わらずまとめて取り直すときに使う）
 export const contentCopySourceKeys = {
-    list: (workId: string, query: ContentCopySourceListQueryType) => ['content-copy-source', 'list', workId, query] as const,
+    lists: (workId: string) => ['content-copy-source', 'list', workId] as const,
+    list: (workId: string, query: ContentCopySourceListQueryType) => [...contentCopySourceKeys.lists(workId), query] as const,
 };
 
 // 作品の登場人物の一覧・登場人物詳細の取得用のキー

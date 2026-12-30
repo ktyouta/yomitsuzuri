@@ -1,5 +1,5 @@
 import { HiOutlineArrowRight } from 'react-icons/hi2';
-import { type ContentCopySourceViewType } from '../hooks/use-content-copy-sources';
+import { type ContentCopySourceViewType } from '../hooks/use-work-content-copy-dialog';
 
 type PropsType = {
     source: ContentCopySourceViewType;

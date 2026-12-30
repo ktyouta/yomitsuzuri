@@ -2,7 +2,7 @@ import { Button, Pagination, Spinner, Textbox } from '@/components';
 import { cn } from '@/utils/cn';
 import { type KeyboardEvent } from 'react';
 import { HiOutlineMagnifyingGlass } from 'react-icons/hi2';
-import { type ContentCopySourceViewType } from '../hooks/use-content-copy-sources';
+import { type ContentCopySourceViewType } from '../hooks/use-work-content-copy-dialog';
 import { WorkContentCopySourceRow } from './work-content-copy-source-row';
 
 type PropsType = {

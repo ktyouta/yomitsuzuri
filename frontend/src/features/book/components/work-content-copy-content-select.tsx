@@ -1,15 +1,17 @@
-import { Button, Checkbox } from '@/components';
+import { Button, Checkbox, ErrorAlert } from '@/components';
 import { cn } from '@/utils/cn';
-import { type ContentCopySourceViewType } from '../hooks/use-content-copy-sources';
-import { type ContentCopySelectionType } from '../hooks/use-work-content-copy-dialog';
+import { type ContentCopyErrorType, type ContentCopySelectionType, type ContentCopySourceViewType } from '../hooks/use-work-content-copy-dialog';
 
 type PropsType = {
     source: ContentCopySourceViewType;
     targetTitle: string;
     selection: ContentCopySelectionType;
     canCopy: boolean;
+    error: ContentCopyErrorType | null;
+    isCopying: boolean;
     onChangeSelection: (kind: keyof ContentCopySelectionType, isSelected: boolean) => void;
     onBack: () => void;
+    onCopy: () => void;
 };
 
 // ダイアログの中のボタンの大きさ（関係の追加・編集ダイアログと同じ）
@@ -20,10 +22,25 @@ const DIALOG_BUTTON_CLASS = "h-10 px-5 sm:px-6";
  */
 export function WorkContentCopyContentSelect(props: PropsType) {
 
-    const { source, selection, onChangeSelection } = props;
+    const { source, selection, isCopying, onChangeSelection } = props;
 
     return (
         <div className="flex flex-col gap-6">
+            {props.error && (
+                <ErrorAlert>
+                    <p>{props.error.message}</p>
+                    {props.error.violations.length > 0 && (
+                        <ul className="mt-2 list-disc pl-5">
+                            {props.error.violations.map((violation) => (
+                                <li key={`${violation.field}-${violation.message}`}>
+                                    {violation.message}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </ErrorAlert>
+            )}
+
             <div className="flex items-start gap-3">
                 <span
                     className="flex size-10 shrink-0 items-center justify-center rounded-md bg-tint text-xl leading-none"
@@ -46,33 +63,36 @@ export function WorkContentCopyContentSelect(props: PropsType) {
                 <ContentCheckbox
                     label="登場人物"
                     checked={selection.character}
+                    disabled={isCopying}
                     onChange={(checked) => onChangeSelection('character', checked)}
                 />
                 <ContentCheckbox
                     label="人物関係"
                     note="登場人物を選ぶと選べます"
                     checked={selection.characterRelation}
-                    disabled={!selection.character}
+                    disabled={!selection.character || isCopying}
                     onChange={(checked) => onChangeSelection('characterRelation', checked)}
                 />
                 <ContentCheckbox
                     label="出来事"
                     note="重複は確認せず、すべて追加します"
                     checked={selection.event}
+                    disabled={isCopying}
                     onChange={(checked) => onChangeSelection('event', checked)}
                 />
                 <ContentCheckbox
                     label="気になるワード"
                     checked={selection.word}
+                    disabled={isCopying}
                     onChange={(checked) => onChangeSelection('word', checked)}
                 />
             </fieldset>
 
             <div className="flex justify-end gap-3">
-                <Button variant="secondary" onClick={props.onBack} className={DIALOG_BUTTON_CLASS}>
+                <Button variant="secondary" onClick={props.onBack} disabled={isCopying} className={DIALOG_BUTTON_CLASS}>
                     戻る
                 </Button>
-                <Button variant="primary" disabled={!props.canCopy} className={DIALOG_BUTTON_CLASS}>
+                <Button variant="primary" onClick={props.onCopy} disabled={!props.canCopy || isCopying} className={DIALOG_BUTTON_CLASS}>
                     コピー
                 </Button>
             </div>
