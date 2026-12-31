@@ -47,6 +47,11 @@ export const wordKeys = {
     detail: (wordId: string) => ['word', 'detail', wordId] as const,
 };
 
+// 人物アイコンの一覧取得用のキー
+export const characterIconKeys = {
+    all: ['character-icons'] as const,
+};
+
 // 性別の一覧取得用のキー
 export const genderKeys = {
     all: ['genders'] as const,

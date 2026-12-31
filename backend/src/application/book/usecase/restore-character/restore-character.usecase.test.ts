@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { RestoreCharacterUsecase } from "..";
-import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, UserId, WorkId, type IRestoreCharacterRepository } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, UserId, WorkId, type IRestoreCharacterRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
@@ -14,6 +14,7 @@ function createDeletedCharacter() {
     id: CharacterId.of(CHARACTER_ID),
     workId: WorkId.of(WORK_ID),
     name: CharacterName.of("石神哲哉"),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of("40代"),
     genderId: GenderId.of(1),
     occupation: CharacterOccupation.of("数学教師"),
@@ -42,6 +43,7 @@ const EXPECTED_VALUE = {
   id: CHARACTER_ID,
   workId: WORK_ID,
   name: "石神哲哉",
+  iconId: 2,
   age: "40代",
   genderId: 1,
   occupation: "数学教師",

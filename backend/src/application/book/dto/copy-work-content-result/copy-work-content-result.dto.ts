@@ -23,6 +23,7 @@ export type CopyWorkContentResultType = {
       id: string;
       workId: string;
       name: string;
+      iconId: number;
       age: string | null;
       genderId: number | null;
       occupation: string | null;
@@ -92,6 +93,7 @@ export class CopyWorkContentResultDto {
             id: snapshot.id,
             workId: snapshot.workId,
             name: snapshot.name,
+            iconId: snapshot.iconId,
             age: snapshot.age,
             genderId: snapshot.genderId,
             occupation: snapshot.occupation,

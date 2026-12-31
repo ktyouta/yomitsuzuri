@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId, type IRestoreCharacterRepository, type UserId } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId, type IRestoreCharacterRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
 import { bookTransaction, characterTransaction, workTransaction } from "../../../db";
 
@@ -22,6 +22,7 @@ export class RestoreCharacterRepository implements IRestoreCharacterRepository {
         id: characterTransaction.id,
         workId: characterTransaction.workId,
         name: characterTransaction.name,
+        iconId: characterTransaction.iconId,
         age: characterTransaction.age,
         genderId: characterTransaction.genderId,
         occupation: characterTransaction.occupation,
@@ -49,6 +50,7 @@ export class RestoreCharacterRepository implements IRestoreCharacterRepository {
       id: CharacterId.of(character.id),
       workId: WorkId.of(character.workId),
       name: CharacterName.of(character.name),
+      iconId: CharacterIconId.of(character.iconId),
       age: CharacterAge.of(character.age),
       genderId: GenderId.of(character.genderId),
       occupation: CharacterOccupation.of(character.occupation),

@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { CopyWorkContentResultDto } from "..";
-import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, GenderId, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId } from "../../../../domain";
+import { CharacterAge, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, GenderId, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId } from "../../../../domain";
 
 function createCharacter(id: string, workId: string, name: string) {
   return CharacterEntity.reconstruct({
     id: CharacterId.of(id),
     workId: WorkId.of(workId),
     name: CharacterName.of(name),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of("40代"),
     genderId: GenderId.of(1),
     occupation: CharacterOccupation.of("数学教師"),
@@ -70,6 +71,7 @@ describe("CopyWorkContentResultDto", () => {
           id: "01BX5ZZKBKACTAV9WEVGEMMVT0",
           workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
           name: "石神哲哉",
+          iconId: 2,
           age: "40代",
           genderId: 1,
           occupation: "数学教師",

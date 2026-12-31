@@ -14,6 +14,7 @@ import {
 function createFormValues(values: Partial<CreateCharacterFormType> = {}): CreateCharacterFormType {
     return {
         name: "山田 太郎",
+        iconId: 1,
         age: "",
         genderId: GENDER_UNSELECTED,
         occupation: "",
@@ -38,6 +39,7 @@ describe("toCreateCharacterRequestBody", () => {
     test("任意項目が未入力・性別が未選択の場合、null を送ること", () => {
         expect(toCreateCharacterRequestBody(createFormValues())).toEqual({
             name: "山田 太郎",
+            iconId: 1,
             age: null,
             genderId: null,
             occupation: null,
@@ -66,6 +68,10 @@ describe("toCreateCharacterRequestBody", () => {
         }));
 
         expect([body.age, body.occupation, body.characteristic, body.memo]).toEqual(["30代", "探偵", "左利き", "依頼人と知り合い？"]);
+    });
+
+    test("選んだアイコンの ID を送ること", () => {
+        expect(toCreateCharacterRequestBody(createFormValues({ iconId: 3 })).iconId).toBe(3);
     });
 
     test("性別を選んだ場合、数値の ID を送ること", () => {

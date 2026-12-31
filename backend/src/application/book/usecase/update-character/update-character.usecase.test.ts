@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { UpdateCharacterUsecase } from "..";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, GenderValidityDomainService, UserId, WorkId, type IGenderValidityRepository, type IUpdateCharacterRepository } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterIconValidityDomainService, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, GenderValidityDomainService, UserId, WorkId, type ICharacterIconValidityRepository, type IGenderValidityRepository, type IUpdateCharacterRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
@@ -9,6 +9,7 @@ const OTHER_CHARACTER_ID = "01BX5ZZKBKACTAV9WEVGEMMVT1";
 
 const BODY = {
   name: "湯川学",
+  iconId: 3,
   age: "30代",
   genderId: 1,
   occupation: "物理学者",
@@ -19,6 +20,7 @@ const BODY = {
 type Options = {
   characterExists?: boolean;
   genderExists?: boolean;
+  iconExists?: boolean;
   otherCharacter?: { name: string, deleteFlg: boolean };
   targetDeleted?: boolean;
 };
@@ -33,6 +35,7 @@ function createStoredCharacter(deleteFlg = false) {
     id: CharacterId.of(CHARACTER_ID),
     workId: WorkId.of(WORK_ID),
     name: CharacterName.of("石神哲哉"),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of("40代"),
     genderId: GenderId.of(1),
     occupation: CharacterOccupation.of("数学教師"),
@@ -53,6 +56,7 @@ function createWorkCharacters(otherCharacter: { name: string, deleteFlg: boolean
     id: CharacterId.of(OTHER_CHARACTER_ID),
     workId: WorkId.of(WORK_ID),
     name: CharacterName.of(otherCharacter.name),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of(null),
     genderId: GenderId.of(null),
     occupation: CharacterOccupation.of(null),
@@ -67,7 +71,7 @@ function createWorkCharacters(otherCharacter: { name: string, deleteFlg: boolean
   });
 }
 
-function createUsecase({ characterExists = true, genderExists = true, otherCharacter, targetDeleted = false }: Options = {}) {
+function createUsecase({ characterExists = true, genderExists = true, iconExists = true, otherCharacter, targetDeleted = false }: Options = {}) {
   const updateCharacterRepository = {
     findWorkCharacters: vi.fn<IUpdateCharacterRepository["findWorkCharacters"]>().mockImplementation(async () => characterExists ? createWorkCharacters(otherCharacter, targetDeleted) : null),
     updateCharacter: vi.fn<IUpdateCharacterRepository["updateCharacter"]>().mockResolvedValue(),
@@ -75,13 +79,17 @@ function createUsecase({ characterExists = true, genderExists = true, otherChara
   const genderValidityRepository = {
     findGender: vi.fn<IGenderValidityRepository["findGender"]>().mockImplementation(async (genderId) => genderExists ? genderId : null),
   } satisfies IGenderValidityRepository;
+  const characterIconValidityRepository = {
+    findCharacterIcon: vi.fn<ICharacterIconValidityRepository["findCharacterIcon"]>().mockImplementation(async (iconId) => iconExists ? iconId : null),
+  } satisfies ICharacterIconValidityRepository;
 
   const usecase = new UpdateCharacterUsecase(
     updateCharacterRepository,
     new GenderValidityDomainService(genderValidityRepository),
+    new CharacterIconValidityDomainService(characterIconValidityRepository),
   );
 
-  return { usecase, updateCharacterRepository, genderValidityRepository };
+  return { usecase, updateCharacterRepository, genderValidityRepository, characterIconValidityRepository };
 }
 
 describe("UpdateCharacterUsecase", () => {
@@ -96,6 +104,7 @@ describe("UpdateCharacterUsecase", () => {
       id: CHARACTER_ID,
       workId: WORK_ID,
       name: "湯川学",
+      iconId: 3,
       age: "30代",
       genderId: 1,
       occupation: "物理学者",
@@ -109,6 +118,7 @@ describe("UpdateCharacterUsecase", () => {
       id: CHARACTER_ID,
       workId: WORK_ID,
       name: "湯川学",
+      iconId: 3,
       age: "30代",
       genderId: 1,
       occupation: "物理学者",
@@ -117,10 +127,10 @@ describe("UpdateCharacterUsecase", () => {
     });
   });
 
-  it("名前以外が未指定の場合、null で保存され、性別を問い合わせないこと", async () => {
+  it("名前・アイコン以外が未指定の場合、null で保存され、性別を問い合わせないこと", async () => {
     const { usecase, updateCharacterRepository, genderValidityRepository } = createUsecase();
 
-    await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID, body: { name: "石神哲哉" } });
+    await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID, body: { name: "石神哲哉", iconId: 2 } });
 
     const snapshot = updateCharacterRepository.updateCharacter.mock.calls[0]?.[0].toSnapshot();
     expect(snapshot?.age).toBeNull();
@@ -177,6 +187,24 @@ describe("UpdateCharacterUsecase", () => {
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
   });
 
+  it("アイコンが無効な場合、INVALID_ICON を返し、保存しないこと", async () => {
+    const { usecase, updateCharacterRepository } = createUsecase({ iconExists: false });
+
+    const result = await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID, body: BODY });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_ICON" });
+    expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it("性別もアイコンも無効な場合、INVALID_GENDER を返すこと（性別を先に判定する）", async () => {
+    const { usecase, updateCharacterRepository } = createUsecase({ genderExists: false, iconExists: false });
+
+    const result = await usecase.execute({ userId: USER_ID, characterId: CHARACTER_ID, body: BODY });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_GENDER" });
+    expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
+  });
+
   it("作品内に自身以外の削除されていない同名の登場人物が存在する場合、DUPLICATE_NAME を返し、保存しないこと", async () => {
     const { usecase, updateCharacterRepository } = createUsecase({ otherCharacter: { name: "湯川学", deleteFlg: false } });
 
@@ -205,13 +233,14 @@ describe("UpdateCharacterUsecase", () => {
   });
 
   it("入力値が制約を満たさない場合、INVALID_INPUT で違反をすべて項目名とともに返し、DB を問い合わせず保存しないこと", async () => {
-    const { usecase, updateCharacterRepository, genderValidityRepository } = createUsecase();
+    const { usecase, updateCharacterRepository, genderValidityRepository, characterIconValidityRepository } = createUsecase();
 
     const result = await usecase.execute({
       userId: USER_ID,
       characterId: CHARACTER_ID,
       body: {
         name: "   ",
+        iconId: 0,
         age: "あ".repeat(21),
         genderId: 0,
         occupation: "あ".repeat(51),
@@ -224,6 +253,7 @@ describe("UpdateCharacterUsecase", () => {
       type: "INVALID_INPUT",
       errors: [
         { field: "name", error: { type: "CHARACTER_NAME_EMPTY" } },
+        { field: "iconId", error: { type: "CHARACTER_ICON_ID_INVALID" } },
         { field: "age", error: { type: "CHARACTER_AGE_TOO_LONG", max: 20 } },
         { field: "genderId", error: { type: "GENDER_ID_INVALID" } },
         { field: "occupation", error: { type: "CHARACTER_OCCUPATION_TOO_LONG", max: 50 } },
@@ -232,6 +262,7 @@ describe("UpdateCharacterUsecase", () => {
       ],
     });
     expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
+    expect(characterIconValidityRepository.findCharacterIcon).not.toHaveBeenCalled();
     expect(updateCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
   });
@@ -248,10 +279,11 @@ describe("UpdateCharacterUsecase", () => {
   });
 
   it("登場人物IDが空の場合、例外になり、DB を問い合わせないこと", async () => {
-    const { usecase, updateCharacterRepository, genderValidityRepository } = createUsecase();
+    const { usecase, updateCharacterRepository, genderValidityRepository, characterIconValidityRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, characterId: "", body: BODY })).rejects.toThrow("登場人物IDが設定されていません。");
     expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
+    expect(characterIconValidityRepository.findCharacterIcon).not.toHaveBeenCalled();
     expect(updateCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
   });

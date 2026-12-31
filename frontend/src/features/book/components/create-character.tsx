@@ -1,8 +1,10 @@
 import { Button, Dialog, ErrorAlert, LoadingOverlay, ScrollToTopButton, Select, Textarea, Textbox } from '@/components';
+import { IconSelectDialog } from '@/components/layouts/icon-select-dialog/icon-select-dialog';
 import { cn } from '@/utils/cn';
 import { type BaseSyntheticEvent } from 'react';
 import { type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { HiArrowLeft, HiOutlineChevronLeft } from 'react-icons/hi2';
+import { type CharacterIconType } from '../api/get-character-icons';
 import { type CreateCharacterErrorType } from '../hooks/use-create-character';
 import { type CreateCharacterFormType } from '../types/create-character-request-type';
 
@@ -20,6 +22,13 @@ type PropsType = {
     isLoading: boolean;
     handleConfirm: (e?: BaseSyntheticEvent) => Promise<void>;
     onBack: () => void;
+    icons: CharacterIconType[];
+    selectedIconId: number;
+    selectedIconEmoji: string;
+    isIconDialogOpen: boolean;
+    openIconDialog: () => void;
+    closeIconDialog: () => void;
+    selectIcon: (iconId: number) => void;
     isClearDialogOpen: boolean;
     openClearDialog: () => void;
     closeClearDialog: () => void;
@@ -66,14 +75,24 @@ export function CreateCharacter(props: PropsType) {
             </div>
 
             <div className="mx-auto flex w-full max-w-[max(48rem,60vw)] flex-1 flex-col px-4 pb-10 pt-4 sm:px-6 sm:pt-8 lg:px-8">
-                {/* 見出し（見出しの下に、追加先の作品名を出す） */}
-                <div className="min-w-0">
-                    <h1 className="text-xl font-bold text-ink sm:text-3xl">
-                        人物を追加
-                    </h1>
-                    <p className="mt-1 break-words text-sm text-ink-sub sm:text-lg">
-                        『{props.workTitle}』に登場人物を追加
-                    </p>
+                {/* アイコン・見出し（見出しの下に、追加先の作品名を出す） */}
+                <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={props.openIconDialog}
+                        className="flex size-14 shrink-0 items-center justify-center rounded-lg border-2 border-accent/50 bg-surface text-3xl leading-none shadow-sm hover:bg-canvas sm:size-16 sm:text-4xl"
+                        aria-label="アイコンを選択"
+                    >
+                        {props.selectedIconEmoji}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-xl font-bold text-ink sm:text-3xl">
+                            人物を追加
+                        </h1>
+                        <p className="mt-1 break-words text-sm text-ink-sub sm:text-lg">
+                            『{props.workTitle}』に登場人物を追加
+                        </p>
+                    </div>
                 </div>
 
                 {props.error && (
@@ -199,6 +218,13 @@ export function CreateCharacter(props: PropsType) {
             </div>
 
             <ScrollToTopButton />
+            <IconSelectDialog
+                isOpen={props.isIconDialogOpen}
+                onClose={props.closeIconDialog}
+                icons={props.icons}
+                selectedIconId={props.selectedIconId}
+                onSelect={props.selectIcon}
+            />
             <Dialog
                 isOpen={props.isClearDialogOpen}
                 onClose={props.closeClearDialog}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { CreateCharacterUsecase } from "..";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, GenderValidityDomainService, UserId, WorkId, type ICreateCharacterRepository, type IGenderValidityRepository } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterIconValidityDomainService, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, GenderValidityDomainService, UserId, WorkId, type ICharacterIconValidityRepository, type ICreateCharacterRepository, type IGenderValidityRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
@@ -9,6 +9,7 @@ const ULID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 
 const BODY = {
   name: "石神哲哉",
+  iconId: 2,
   age: "40代",
   genderId: 1,
   occupation: "数学教師",
@@ -19,6 +20,7 @@ const BODY = {
 type Options = {
   workExists?: boolean;
   genderExists?: boolean;
+  iconExists?: boolean;
   workCharacters?: { name: string, deleteFlg: boolean }[];
 };
 
@@ -34,6 +36,7 @@ function createWorkCharacters(workCharacters: { name: string, deleteFlg: boolean
       id: CharacterId.of(`${EXISTING_CHARACTER_ID.slice(0, -1)}${index}`),
       workId: WorkId.of(WORK_ID),
       name: CharacterName.of(character.name),
+      iconId: CharacterIconId.of(2),
       age: CharacterAge.of(null),
       genderId: GenderId.of(null),
       occupation: CharacterOccupation.of(null),
@@ -44,7 +47,7 @@ function createWorkCharacters(workCharacters: { name: string, deleteFlg: boolean
   });
 }
 
-function createUsecase({ workExists = true, genderExists = true, workCharacters = [] }: Options = {}) {
+function createUsecase({ workExists = true, genderExists = true, iconExists = true, workCharacters = [] }: Options = {}) {
   const createCharacterRepository = {
     findWork: vi.fn<ICreateCharacterRepository["findWork"]>().mockResolvedValue(workExists ? { id: WORK_ID } : null),
     findWorkCharacters: vi.fn<ICreateCharacterRepository["findWorkCharacters"]>().mockImplementation(async () => createWorkCharacters(workCharacters)),
@@ -53,13 +56,17 @@ function createUsecase({ workExists = true, genderExists = true, workCharacters 
   const genderValidityRepository = {
     findGender: vi.fn<IGenderValidityRepository["findGender"]>().mockImplementation(async (genderId) => genderExists ? genderId : null),
   } satisfies IGenderValidityRepository;
+  const characterIconValidityRepository = {
+    findCharacterIcon: vi.fn<ICharacterIconValidityRepository["findCharacterIcon"]>().mockImplementation(async (iconId) => iconExists ? iconId : null),
+  } satisfies ICharacterIconValidityRepository;
 
   const usecase = new CreateCharacterUsecase(
     createCharacterRepository,
     new GenderValidityDomainService(genderValidityRepository),
+    new CharacterIconValidityDomainService(characterIconValidityRepository),
   );
 
-  return { usecase, createCharacterRepository, genderValidityRepository };
+  return { usecase, createCharacterRepository, genderValidityRepository, characterIconValidityRepository };
 }
 
 describe("CreateCharacterUsecase", () => {
@@ -74,6 +81,7 @@ describe("CreateCharacterUsecase", () => {
       id: expect.stringMatching(ULID_PATTERN),
       workId: WORK_ID,
       name: "石神哲哉",
+      iconId: 2,
       age: "40代",
       genderId: 1,
       occupation: "数学教師",
@@ -87,10 +95,10 @@ describe("CreateCharacterUsecase", () => {
     expect(dto.value.name).toBe("石神哲哉");
   });
 
-  it("名前以外が未指定の場合、null で保存され、性別を問い合わせないこと", async () => {
+  it("名前・アイコン以外が未指定の場合、null で保存され、性別を問い合わせないこと", async () => {
     const { usecase, createCharacterRepository, genderValidityRepository } = createUsecase();
 
-    await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { name: "石神哲哉" } });
+    await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: { name: "石神哲哉", iconId: 2 } });
 
     const snapshot = createCharacterRepository.createCharacter.mock.calls[0]?.[0].toSnapshot();
     expect(snapshot?.age).toBeNull();
@@ -112,6 +120,24 @@ describe("CreateCharacterUsecase", () => {
 
   it("性別が無効な場合、INVALID_GENDER を返し、保存しないこと", async () => {
     const { usecase, createCharacterRepository } = createUsecase({ genderExists: false });
+
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_GENDER" });
+    expect(createCharacterRepository.createCharacter).not.toHaveBeenCalled();
+  });
+
+  it("アイコンが無効な場合、INVALID_ICON を返し、保存しないこと", async () => {
+    const { usecase, createCharacterRepository } = createUsecase({ iconExists: false });
+
+    const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ type: "INVALID_ICON" });
+    expect(createCharacterRepository.createCharacter).not.toHaveBeenCalled();
+  });
+
+  it("性別もアイコンも無効な場合、INVALID_GENDER を返すこと（性別を先に判定する）", async () => {
+    const { usecase, createCharacterRepository } = createUsecase({ genderExists: false, iconExists: false });
 
     const result = await usecase.execute({ userId: USER_ID, workId: WORK_ID, body: BODY });
 
@@ -160,13 +186,14 @@ describe("CreateCharacterUsecase", () => {
   });
 
   it("入力値が制約を満たさない場合、INVALID_INPUT で違反をすべて項目名とともに返し、DB を問い合わせず保存しないこと", async () => {
-    const { usecase, createCharacterRepository, genderValidityRepository } = createUsecase();
+    const { usecase, createCharacterRepository, genderValidityRepository, characterIconValidityRepository } = createUsecase();
 
     const result = await usecase.execute({
       userId: USER_ID,
       workId: WORK_ID,
       body: {
         name: "   ",
+        iconId: 0,
         age: "あ".repeat(21),
         genderId: 0,
         occupation: "あ".repeat(51),
@@ -179,6 +206,7 @@ describe("CreateCharacterUsecase", () => {
       type: "INVALID_INPUT",
       errors: [
         { field: "name", error: { type: "CHARACTER_NAME_EMPTY" } },
+        { field: "iconId", error: { type: "CHARACTER_ICON_ID_INVALID" } },
         { field: "age", error: { type: "CHARACTER_AGE_TOO_LONG", max: 20 } },
         { field: "genderId", error: { type: "GENDER_ID_INVALID" } },
         { field: "occupation", error: { type: "CHARACTER_OCCUPATION_TOO_LONG", max: 50 } },
@@ -188,6 +216,7 @@ describe("CreateCharacterUsecase", () => {
     });
     expect(createCharacterRepository.findWork).not.toHaveBeenCalled();
     expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
+    expect(characterIconValidityRepository.findCharacterIcon).not.toHaveBeenCalled();
     expect(createCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(createCharacterRepository.createCharacter).not.toHaveBeenCalled();
   });
@@ -204,11 +233,12 @@ describe("CreateCharacterUsecase", () => {
   });
 
   it("作品IDが空の場合、例外になり、DB を問い合わせないこと", async () => {
-    const { usecase, createCharacterRepository, genderValidityRepository } = createUsecase();
+    const { usecase, createCharacterRepository, genderValidityRepository, characterIconValidityRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, workId: "", body: BODY })).rejects.toThrow("作品IDが設定されていません。");
     expect(createCharacterRepository.findWork).not.toHaveBeenCalled();
     expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
+    expect(characterIconValidityRepository.findCharacterIcon).not.toHaveBeenCalled();
     expect(createCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(createCharacterRepository.createCharacter).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-import type { AuthorNameError, BookListPaginationError, BookMemoError, BookTitleError, BookValidationError, CharacterAgeError, CharacterCharacteristicError, CharacterIdError, CharacterMemoError, CharacterNameError, CharacterOccupationError, CharacterRelationNameError, CurrentPageError, EventContentError, EventIdError, EventOccurredTimingError, EventSortOrderError, EventTimelineUpdateError, GenderIdError, IconIdError, PublishedDateError, ReadingStatusIdError, TagNameError, TimestampError, WordMemoError, WordPageError, WordTextError, WorkIdError, WorkMemoError, WorkSortError, WorkTitleError } from "../../../domain";
+import type { AuthorNameError, BookListPaginationError, BookMemoError, BookTitleError, BookValidationError, CharacterAgeError, CharacterCharacteristicError, CharacterIconIdError, CharacterIdError, CharacterMemoError, CharacterNameError, CharacterOccupationError, CharacterRelationNameError, CurrentPageError, EventContentError, EventIdError, EventOccurredTimingError, EventSortOrderError, EventTimelineUpdateError, GenderIdError, IconIdError, PublishedDateError, ReadingStatusIdError, TagNameError, TimestampError, WordMemoError, WordPageError, WordTextError, WorkIdError, WorkMemoError, WorkSortError, WorkTitleError } from "../../../domain";
 
 /**
  * 書籍コンテキストの入力値の違反（値オブジェクトの制約違反、集約の作品の指定の誤り・不変条件の違反）
@@ -18,6 +18,7 @@ type BookInputError =
   | BookValidationError
   | BookListPaginationError
   | CharacterNameError
+  | CharacterIconIdError
   | CharacterAgeError
   | GenderIdError
   | CharacterOccupationError
@@ -81,6 +82,8 @@ export function toInputErrorMessage(error: BookInputError): string {
       return "名前は必須です";
     case "CHARACTER_NAME_TOO_LONG":
       return `名前は${error.max}文字以内で入力してください`;
+    case "CHARACTER_ICON_ID_INVALID":
+      return "アイコンIDが不正です";
     case "CHARACTER_AGE_TOO_LONG":
       return `年齢は${error.max}文字以内で入力してください`;
     case "GENDER_ID_INVALID":

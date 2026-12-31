@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { UpdateCharacterUsecase } from "../../../../application";
 import { API_ENDPOINT, HTTP_STATUS } from "../../../../constant";
-import { GenderValidityDomainService } from "../../../../domain";
-import { GenderValidityRepository, UpdateCharacterRepository } from "../../../../infrastructure";
+import { CharacterIconValidityDomainService, GenderValidityDomainService } from "../../../../domain";
+import { CharacterIconValidityRepository, GenderValidityRepository, UpdateCharacterRepository } from "../../../../infrastructure";
 import { authMiddleware, validatorMiddleware } from "../../../../middleware";
 import type { AppEnv } from "../../../../types";
 import { toInputErrorMessage } from "../../error-message";
@@ -25,7 +25,8 @@ const updateCharacter = new Hono<AppEnv>().put(
     const body = c.req.valid("json");
     const db = c.get('db');
     const genderValidityService = new GenderValidityDomainService(new GenderValidityRepository(db));
-    const usecase = new UpdateCharacterUsecase(new UpdateCharacterRepository(db), genderValidityService);
+    const characterIconValidityService = new CharacterIconValidityDomainService(new CharacterIconValidityRepository(db));
+    const usecase = new UpdateCharacterUsecase(new UpdateCharacterRepository(db), genderValidityService, characterIconValidityService);
 
     const result = await usecase.execute({ userId: user.userId, characterId: param.characterId, body });
 
@@ -41,6 +42,8 @@ const updateCharacter = new Hono<AppEnv>().put(
             return c.json({ message: "登場人物が見つかりませんでした。" }, HTTP_STATUS.NOT_FOUND);
           case "INVALID_GENDER":
             return c.json({ message: "入力エラー", data: [{ field: "genderId", message: "指定された性別は存在しません。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
+          case "INVALID_ICON":
+            return c.json({ message: "入力エラー", data: [{ field: "iconId", message: "指定されたアイコンは存在しません。" }] }, HTTP_STATUS.UNPROCESSABLE_ENTITY);
           case "DUPLICATE_NAME":
             return c.json({ message: "同名の登場人物が既に登録されています。" }, HTTP_STATUS.CONFLICT);
           case "DUPLICATE_DELETED_NAME":

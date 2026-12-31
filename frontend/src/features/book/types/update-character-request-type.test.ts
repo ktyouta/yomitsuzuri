@@ -41,6 +41,7 @@ function createCharacter(values: Partial<CharacterDetailType> = {}): CharacterDe
 function createFormValues(values: Partial<UpdateCharacterFormType> = {}): UpdateCharacterFormType {
     return {
         name: "山田 太郎",
+        iconId: 2,
         age: "",
         genderId: GENDER_UNSELECTED,
         occupation: "",
@@ -55,6 +56,7 @@ describe("toUpdateCharacterFormValues", () => {
     test("登場人物の値を初期値にし、性別 ID は文字列にすること", () => {
         expect(toUpdateCharacterFormValues(createCharacter())).toEqual({
             name: "山田 太郎",
+            iconId: 2,
             age: "30代",
             genderId: "1",
             occupation: "探偵",
@@ -80,6 +82,7 @@ describe("toUpdateCharacterRequestBody", () => {
         const values = createFormValues({ age: "30代", genderId: "2", occupation: "探偵", characteristic: "左利き", memo: "メモ" });
         expect(toUpdateCharacterRequestBody(values)).toEqual({
             name: "山田 太郎",
+            iconId: 2,
             age: "30代",
             genderId: 2,
             occupation: "探偵",
@@ -92,6 +95,7 @@ describe("toUpdateCharacterRequestBody", () => {
         const values = createFormValues({ age: " ", occupation: "　", characteristic: "\n", memo: "" });
         expect(toUpdateCharacterRequestBody(values)).toEqual({
             name: "山田 太郎",
+            iconId: 2,
             age: null,
             genderId: null,
             occupation: null,

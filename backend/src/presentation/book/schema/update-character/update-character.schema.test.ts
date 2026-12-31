@@ -3,6 +3,7 @@ import { UpdateCharacterSchema } from "..";
 
 const VALID_BODY = {
   name: "石神哲哉",
+  iconId: 2,
   age: "40代",
   genderId: 1,
   occupation: "数学教師",
@@ -14,8 +15,8 @@ const VALID_BODY = {
  * 型・構造のみを検証する（値の制約は値オブジェクトのテストで検証する）
  */
 describe("UpdateCharacterSchema", () => {
-  it("名前のみの場合、通ること", () => {
-    const result = UpdateCharacterSchema.safeParse({ name: "石神哲哉" });
+  it("名前・アイコンのみの場合、通ること", () => {
+    const result = UpdateCharacterSchema.safeParse({ name: "石神哲哉", iconId: 2 });
     expect(result.success).toBe(true);
   });
 
@@ -24,23 +25,30 @@ describe("UpdateCharacterSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("名前以外が null の場合、通ること", () => {
-    const result = UpdateCharacterSchema.safeParse({ name: "石神哲哉", age: null, genderId: null, occupation: null, characteristic: null, memo: null });
+  it("名前・アイコン以外が null の場合、通ること", () => {
+    const result = UpdateCharacterSchema.safeParse({ name: "石神哲哉", iconId: 2, age: null, genderId: null, occupation: null, characteristic: null, memo: null });
     expect(result.success).toBe(true);
   });
 
   it("値の制約を満たさなくても、型が正しければ通ること（制約はドメインで判定する）", () => {
-    const result = UpdateCharacterSchema.safeParse({ ...VALID_BODY, name: "", genderId: 0 });
+    const result = UpdateCharacterSchema.safeParse({ ...VALID_BODY, name: "", iconId: 0, genderId: 0 });
     expect(result.success).toBe(true);
   });
 
   it("名前がない場合、エラーになること", () => {
-    const result = UpdateCharacterSchema.safeParse({ age: "40代" });
+    const result = UpdateCharacterSchema.safeParse({ iconId: 2, age: "40代" });
+    expect(result.success).toBe(false);
+  });
+
+  it("アイコンがない場合、エラーになること", () => {
+    const result = UpdateCharacterSchema.safeParse({ name: "石神哲哉", age: "40代" });
     expect(result.success).toBe(false);
   });
 
   it.each([
     { name: 1 },
+    { iconId: "2" },
+    { iconId: null },
     { age: 40 },
     { genderId: "1" },
     { occupation: 1 },

@@ -24,6 +24,13 @@ const GENDER_OPTIONS = [
     { value: '3', label: 'その他' },
 ];
 
+// アイコンの候補
+const ICONS = [
+    { id: 1, emoji: '👤' },
+    { id: 2, emoji: '👨‍💼' },
+    { id: 3, emoji: '👩‍💼' },
+];
+
 type StoryArgsType = {
     error?: CreateCharacterErrorType;
 };
@@ -35,6 +42,7 @@ function CreateCharacterStory(props: StoryArgsType) {
     const { register, formState: { errors } } = useForm<CreateCharacterFormType>({
         defaultValues: {
             name: '',
+            iconId: 1,
             age: '',
             genderId: '',
             occupation: '',
@@ -53,6 +61,13 @@ function CreateCharacterStory(props: StoryArgsType) {
             isLoading={false}
             handleConfirm={async () => undefined}
             onBack={() => undefined}
+            icons={ICONS}
+            selectedIconId={1}
+            selectedIconEmoji="👤"
+            isIconDialogOpen={false}
+            openIconDialog={() => undefined}
+            closeIconDialog={() => undefined}
+            selectIcon={() => undefined}
             isClearDialogOpen={false}
             openClearDialog={() => undefined}
             closeClearDialog={() => undefined}

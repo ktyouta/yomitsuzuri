@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { CharacterEntity } from "..";
-import { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
+import { CharacterAge, CharacterCharacteristic, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
 
 const CHARACTER_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
 const WORK_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
@@ -11,6 +11,7 @@ function createCharacter(deleteFlg = false) {
     id: CharacterId.of(CHARACTER_ID),
     workId: WorkId.of(WORK_ID),
     name: CharacterName.of("石神哲哉"),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of("40代"),
     genderId: GenderId.of(1),
     occupation: CharacterOccupation.of("数学教師"),
@@ -26,6 +27,7 @@ describe("CharacterEntity", () => {
       const character = CharacterEntity.create({
         workId: WorkId.of(WORK_ID),
         name: CharacterName.of("石神哲哉"),
+        iconId: CharacterIconId.of(2),
         age: CharacterAge.of("40代"),
         genderId: GenderId.of(1),
         occupation: CharacterOccupation.of("数学教師"),
@@ -37,6 +39,7 @@ describe("CharacterEntity", () => {
         id: expect.stringMatching(ULID_PATTERN),
         workId: WORK_ID,
         name: "石神哲哉",
+        iconId: 2,
         age: "40代",
         genderId: 1,
         occupation: "数学教師",
@@ -55,6 +58,7 @@ describe("CharacterEntity", () => {
         id: CHARACTER_ID,
         workId: WORK_ID,
         name: "石神哲哉",
+        iconId: 2,
         age: "40代",
         genderId: 1,
         occupation: "数学教師",
@@ -69,6 +73,7 @@ describe("CharacterEntity", () => {
     function updateParam() {
       return {
         name: CharacterName.of("湯川学"),
+        iconId: CharacterIconId.of(3),
         age: CharacterAge.of(null),
         genderId: GenderId.of(null),
         occupation: CharacterOccupation.of("物理学者"),
@@ -77,7 +82,7 @@ describe("CharacterEntity", () => {
       };
     }
 
-    it("自身の名前・年齢・性別・職業・特徴・メモを置き換え、ID・作品・削除フラグは変更しないこと", () => {
+    it("自身の名前・アイコン・年齢・性別・職業・特徴・メモを置き換え、ID・作品・削除フラグは変更しないこと", () => {
       const character = createCharacter();
 
       character.update(updateParam());
@@ -86,6 +91,7 @@ describe("CharacterEntity", () => {
         id: CHARACTER_ID,
         workId: WORK_ID,
         name: "湯川学",
+        iconId: 3,
         age: null,
         genderId: null,
         occupation: "物理学者",

@@ -1,8 +1,10 @@
 import { Button, ErrorAlert, LoadingOverlay, ScrollToTopButton, Select, Textarea, Textbox } from '@/components';
+import { IconSelectDialog } from '@/components/layouts/icon-select-dialog/icon-select-dialog';
 import { cn } from '@/utils/cn';
 import { type BaseSyntheticEvent } from 'react';
 import { type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { HiArrowLeft, HiOutlineChevronLeft } from 'react-icons/hi2';
+import { type CharacterIconType } from '../api/get-character-icons';
 import { type UpdateCharacterErrorType } from '../hooks/use-character-detail-edit';
 import { type UpdateCharacterFormType } from '../types/update-character-request-type';
 
@@ -20,6 +22,13 @@ type PropsType = {
     isLoading: boolean;
     onCancel: () => void;
     onSave: (e?: BaseSyntheticEvent) => Promise<void>;
+    icons: CharacterIconType[];
+    selectedIconId: number;
+    selectedIconEmoji: string;
+    isIconDialogOpen: boolean;
+    openIconDialog: () => void;
+    closeIconDialog: () => void;
+    selectIcon: (iconId: number) => void;
 };
 
 // 項目名
@@ -34,7 +43,7 @@ const TEXTAREA_CLASS = "min-h-[120px] w-full rounded-lg border border-accent/30 
 const FOOTER_BUTTON_CLASS = "px-8";
 
 /**
- * 人物詳細の編集モード（名前・年齢・性別・職業・特徴・メモ）
+ * 人物詳細の編集モード（名前・アイコン・年齢・性別・職業・特徴・メモ）
  */
 export function CharacterDetailEdit(props: PropsType) {
 
@@ -62,10 +71,20 @@ export function CharacterDetailEdit(props: PropsType) {
             </div>
 
             <div className="mx-auto flex w-full max-w-[max(48rem,60vw)] flex-1 flex-col px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-                {/* 見出し */}
-                <h1 className="min-w-0 break-words text-xl font-bold text-ink sm:text-3xl">
-                    {props.name} を編集
-                </h1>
+                {/* アイコン・見出し */}
+                <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={props.openIconDialog}
+                        className="flex size-14 shrink-0 items-center justify-center rounded-lg border-2 border-accent/50 bg-surface text-3xl leading-none shadow-sm hover:bg-canvas sm:size-16 sm:text-4xl"
+                        aria-label="アイコンを選択"
+                    >
+                        {props.selectedIconEmoji}
+                    </button>
+                    <h1 className="min-w-0 break-words text-xl font-bold text-ink sm:text-3xl">
+                        {props.name} を編集
+                    </h1>
+                </div>
 
                 {props.error && (
                     <ErrorAlert className="mt-4">
@@ -190,6 +209,13 @@ export function CharacterDetailEdit(props: PropsType) {
             </div>
 
             <ScrollToTopButton />
+            <IconSelectDialog
+                isOpen={props.isIconDialogOpen}
+                onClose={props.closeIconDialog}
+                icons={props.icons}
+                selectedIconId={props.selectedIconId}
+                onSelect={props.selectIcon}
+            />
         </div>
     );
 }

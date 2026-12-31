@@ -23,6 +23,13 @@ const GENDER_OPTIONS = [
     { value: '2', label: '女性' },
 ];
 
+// アイコンの候補
+const ICONS = [
+    { id: 1, emoji: '👤' },
+    { id: 2, emoji: '👨‍💼' },
+    { id: 3, emoji: '👩‍💼' },
+];
+
 type StoryArgsType = {
     name?: string;
     error?: UpdateCharacterErrorType;
@@ -36,6 +43,7 @@ function CharacterDetailEditStory(props: StoryArgsType) {
     const { register, formState: { errors } } = useForm<UpdateCharacterFormType>({
         defaultValues: {
             name,
+            iconId: 2,
             age: '30代',
             genderId: '1',
             occupation: '探偵',
@@ -54,6 +62,13 @@ function CharacterDetailEditStory(props: StoryArgsType) {
             isLoading={false}
             onCancel={() => undefined}
             onSave={async () => undefined}
+            icons={ICONS}
+            selectedIconId={2}
+            selectedIconEmoji="👨‍💼"
+            isIconDialogOpen={false}
+            openIconDialog={() => undefined}
+            closeIconDialog={() => undefined}
+            selectIcon={() => undefined}
         />
     );
 }

@@ -8,6 +8,7 @@ import { z } from "zod";
  */
 export const CreateCharacterSchema = z.object({
   name: z.string(),
+  iconId: z.number(),
   age: z.string().nullish(),
   genderId: z.number().nullish(),
   occupation: z.string().nullish(),

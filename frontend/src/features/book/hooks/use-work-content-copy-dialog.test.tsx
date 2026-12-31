@@ -71,7 +71,7 @@ const COPY_ALL_SUCCESS: CopySuccessType = {
     data: {
         characters: {
             copied: Array.from({ length: 4 }, (_, i) => ({
-                id: `c${i}`, workId: WORK_ID, name: `人物${i}`, age: null, genderId: null, occupation: null, characteristic: null, memo: null,
+                id: `c${i}`, workId: WORK_ID, name: `人物${i}`, iconId: 1, age: null, genderId: null, occupation: null, characteristic: null, memo: null,
             })),
             skipped: [],
         },

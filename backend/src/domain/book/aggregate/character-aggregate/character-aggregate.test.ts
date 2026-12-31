@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CharacterAggregate } from "..";
 import { CharacterEntity } from "../../entity";
-import { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
+import { CharacterAge, CharacterCharacteristic, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
 
 const WORK_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
 const SOURCE_WORK_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
@@ -18,6 +18,7 @@ function createCharacter(id: string, name: string, deleteFlg = false, workId = W
     id: CharacterId.of(id),
     workId: WorkId.of(workId),
     name: CharacterName.of(name),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of("40代"),
     genderId: GenderId.of(1),
     occupation: CharacterOccupation.of("執事"),
@@ -36,6 +37,7 @@ function copiedSnapshot(name: string) {
     id: expect.stringMatching(ULID_PATTERN),
     workId: WORK_ID,
     name,
+    iconId: 2,
     age: "40代",
     genderId: 1,
     occupation: "執事",
@@ -53,6 +55,7 @@ function copiedSnapshot(name: string) {
 function characterParam(name: string) {
   return {
     name: CharacterName.of(name),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of("40代"),
     genderId: GenderId.of(1),
     occupation: CharacterOccupation.of("執事"),
@@ -62,13 +65,14 @@ function characterParam(name: string) {
 }
 
 /**
- * 更新後の登場人物の情報（名前以外は未設定）
+ * 更新後の登場人物の情報（名前・アイコン以外は未設定）
  * @param name 登場人物名
  * @returns 更新後の登場人物の情報
  */
 function updateParam(name: string) {
   return {
     name: CharacterName.of(name),
+    iconId: CharacterIconId.of(3),
     age: CharacterAge.of(null),
     genderId: GenderId.of(null),
     occupation: CharacterOccupation.of(null),
@@ -144,7 +148,7 @@ describe("CharacterAggregate", () => {
   });
 
   describe("update", () => {
-    it("更新対象の登場人物の名前・年齢・性別・職業・特徴・メモを置き換え、更新後の登場人物を返すこと（他の登場人物は変更しない）", () => {
+    it("更新対象の登場人物の名前・アイコン・年齢・性別・職業・特徴・メモを置き換え、更新後の登場人物を返すこと（他の登場人物は変更しない）", () => {
       const aggregate = CharacterAggregate.reconstruct({
         workId: WorkId.of(WORK_ID),
         characters: [createCharacter(CHARACTER_ID_1, "太郎"), createCharacter(CHARACTER_ID_2, "花子")],
@@ -156,6 +160,7 @@ describe("CharacterAggregate", () => {
         id: CHARACTER_ID_1,
         workId: WORK_ID,
         name: "次郎",
+        iconId: 3,
         age: null,
         genderId: null,
         occupation: null,

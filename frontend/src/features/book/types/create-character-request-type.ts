@@ -26,6 +26,7 @@ export const CreateCharacterFormSchema = z.object({
     name: z.string()
         .refine((name) => name.trim() !== "", "名前を入力してください")
         .refine((name) => name.trim().length <= CHARACTER_NAME_MAX_LENGTH, `名前は${CHARACTER_NAME_MAX_LENGTH}文字以内で入力してください`),
+    iconId: z.number(),
     age: optionalText("年齢", CHARACTER_AGE_MAX_LENGTH),
     genderId: z.string(),
     occupation: optionalText("職業", CHARACTER_OCCUPATION_MAX_LENGTH),
@@ -52,6 +53,7 @@ function toOptionalValue(value: string): string | null {
 export function toCreateCharacterRequestBody(values: CreateCharacterFormType): CreateCharacterRequestBodyType {
     return {
         name: values.name,
+        iconId: values.iconId,
         age: toOptionalValue(values.age),
         genderId: values.genderId === GENDER_UNSELECTED ? null : Number(values.genderId),
         occupation: toOptionalValue(values.occupation),

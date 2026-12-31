@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "neverthrow";
 import { CharacterEntity, type CharacterSnapshotType } from "../../entity";
-import type { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
+import type { CharacterAge, CharacterCharacteristic, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, GenderId, WorkId } from "../../value-object";
 
 type CharacterReconstructParamType = {
     workId: WorkId;
@@ -9,6 +9,7 @@ type CharacterReconstructParamType = {
 
 type CharacterAddParamType = {
     name: CharacterName;
+    iconId: CharacterIconId;
     age: CharacterAge;
     genderId: GenderId;
     occupation: CharacterOccupation;
@@ -19,6 +20,7 @@ type CharacterAddParamType = {
 type CharacterUpdateParamType = {
     id: CharacterId;
     name: CharacterName;
+    iconId: CharacterIconId;
     age: CharacterAge;
     genderId: GenderId;
     occupation: CharacterOccupation;
@@ -127,6 +129,7 @@ export class CharacterAggregate {
         const character = CharacterEntity.create({
             workId: this._workId,
             name: params.name,
+            iconId: params.iconId,
             age: params.age,
             genderId: params.genderId,
             occupation: params.occupation,
@@ -140,7 +143,7 @@ export class CharacterAggregate {
     }
 
     /**
-     * 登場人物を更新する（名前・年齢・性別・職業・特徴・メモを置き換える。ID・作品・削除フラグは変えない）
+     * 登場人物を更新する（名前・アイコン・年齢・性別・職業・特徴・メモを置き換える。ID・作品・削除フラグは変えない）
      *
      * err の条件（上から順に判定し、該当した時点で返す。自身は変更しない）:
      * - CHARACTER_NOT_FOUND: 更新対象の登場人物を保持していない、または削除済みであること
@@ -148,7 +151,7 @@ export class CharacterAggregate {
      * - DUPLICATE_DELETED_NAME: 更新対象以外に、削除済みの同名の登場人物だけがあること
      *
      * 事後条件:
-     * - ok の場合: 更新対象の登場人物の名前・年齢・性別・職業・特徴・メモを引数の内容に置き換える（他の登場人物は変更しない）
+     * - ok の場合: 更新対象の登場人物の名前・アイコン・年齢・性別・職業・特徴・メモを引数の内容に置き換える（他の登場人物は変更しない）
      * @param params 更新対象の登場人物の ID と、更新後の登場人物の情報
      * @returns 成功時は更新後の登場人物、登場人物が見つからない・名前が重複する場合はその内容を持つ Result
      */
@@ -165,6 +168,7 @@ export class CharacterAggregate {
 
         target.update({
             name: params.name,
+            iconId: params.iconId,
             age: params.age,
             genderId: params.genderId,
             occupation: params.occupation,
@@ -207,7 +211,7 @@ export class CharacterAggregate {
      * 事後条件:
      * - コピー元の登場人物のうち、保持する登場人物（削除済みを含む）と名前が重複しないものを、
      *   自身の作品に属する削除されていない登場人物として、新しい ID を採番して引数の順に末尾へ追加する
-     * - 追加した登場人物の名前・年齢・性別・職業・特徴・メモはコピー元と同じ値とする
+     * - 追加した登場人物の名前・アイコン・年齢・性別・職業・特徴・メモはコピー元と同じ値とする
      * - 名前が重複するコピー元の登場人物は追加しない
      * - 既存の登場人物は変更しない
      * @param params コピー元の作品と、コピーする登場人物
@@ -248,6 +252,7 @@ export class CharacterAggregate {
             const newCharacter = CharacterEntity.create({
                 workId: this._workId,
                 name: character.name,
+                iconId: character.iconId,
                 age: character.age,
                 genderId: character.genderId,
                 occupation: character.occupation,

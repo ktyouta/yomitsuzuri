@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CharacterRelationAggregate } from "..";
 import { CharacterEntity, CharacterRelationEntity } from "../../entity";
-import { CharacterAge, CharacterCharacteristic, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationId, CharacterRelationName, GenderId, WorkId } from "../../value-object";
+import { CharacterAge, CharacterCharacteristic, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationId, CharacterRelationName, GenderId, WorkId } from "../../value-object";
 
 const WORK_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
 const SOURCE_WORK_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAW";
@@ -24,6 +24,7 @@ function createCharacter(id: string, name: string, deleteFlg = false, workId = W
     id: CharacterId.of(id),
     workId: WorkId.of(workId),
     name: CharacterName.of(name),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of(null),
     genderId: GenderId.of(null),
     occupation: CharacterOccupation.of(null),

@@ -14,6 +14,7 @@ export type UpdateCharacterFormType = CreateCharacterFormType;
 export function toUpdateCharacterFormValues(character: CharacterDetailType): UpdateCharacterFormType {
     return {
         name: character.name,
+        iconId: character.iconId,
         age: character.age ?? "",
         // 削除済みの性別は選択肢になく、そのまま送ると無効な性別として拒否されるため、未選択にする
         genderId: character.genderId === null || character.genderLabel === null ? GENDER_UNSELECTED : String(character.genderId),
@@ -40,6 +41,7 @@ function toOptionalValue(value: string): string | null {
 export function toUpdateCharacterRequestBody(values: UpdateCharacterFormType): UpdateCharacterRequestBodyType {
     return {
         name: values.name,
+        iconId: values.iconId,
         age: toOptionalValue(values.age),
         genderId: values.genderId === GENDER_UNSELECTED ? null : Number(values.genderId),
         occupation: toOptionalValue(values.occupation),

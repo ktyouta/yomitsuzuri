@@ -8,6 +8,7 @@ import { useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useDeleteCharacterMutation } from '../api/delete-character';
 import { type CharacterRelationType, useCharacter } from '../api/get-character';
+import { characterIconsQueryOptions } from '../api/get-character-icons';
 import { charactersQueryOptions } from '../api/get-characters';
 import { gendersQueryOptions } from '../api/get-genders';
 import { useHardDeleteCharacterMutation } from '../api/hard-delete-character';
@@ -60,8 +61,9 @@ export function useCharacterDetail() {
     const restoreDialog = useSwitch();
     // 完全削除の確認ダイアログの開閉
     const hardDeleteDialog = useSwitch();
-    // 編集モードで使う性別の候補の取得を、登場人物の取得と同時に始める（編集モードに入ったときに、読み込み中の表示に切り替わらないようにするため）
+    // 編集モードで使う性別・アイコンの候補の取得を、登場人物の取得と同時に始める（編集モードに入ったときに、読み込み中の表示に切り替わらないようにするため）
     usePrefetchQuery(gendersQueryOptions);
+    usePrefetchQuery(characterIconsQueryOptions);
     // 登場人物詳細（取得中は呼び出し元で中断される）
     const character = useCharacter(characterId).data.data;
     // 戻る先の人物タブのパス（戻る・削除の後・完全削除の後で使う）

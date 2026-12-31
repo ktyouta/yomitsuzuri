@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type CopyContentParamType, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type CopyContentParamType, type ICopyWorkContentRepository, type UserId } from "../../../../domain";
 import type { Database } from "../../../db";
 import { bookTransaction, characterRelationTransaction, characterTransaction, eventTransaction, wordTransaction, workTransaction } from "../../../db";
 
@@ -73,6 +73,7 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
       .select({
         id: characterTransaction.id,
         name: characterTransaction.name,
+        iconId: characterTransaction.iconId,
         age: characterTransaction.age,
         genderId: characterTransaction.genderId,
         occupation: characterTransaction.occupation,
@@ -97,6 +98,7 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
         id: CharacterId.of(character.id),
         workId,
         name: CharacterName.of(character.name),
+        iconId: CharacterIconId.of(character.iconId),
         age: CharacterAge.of(character.age),
         genderId: GenderId.of(character.genderId),
         occupation: CharacterOccupation.of(character.occupation),
@@ -118,6 +120,7 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
       .select({
         id: characterTransaction.id,
         name: characterTransaction.name,
+        iconId: characterTransaction.iconId,
         age: characterTransaction.age,
         genderId: characterTransaction.genderId,
         occupation: characterTransaction.occupation,
@@ -142,6 +145,7 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
       id: CharacterId.of(character.id),
       workId,
       name: CharacterName.of(character.name),
+      iconId: CharacterIconId.of(character.iconId),
       age: CharacterAge.of(character.age),
       genderId: GenderId.of(character.genderId),
       occupation: CharacterOccupation.of(character.occupation),
@@ -410,6 +414,7 @@ export class CopyWorkContentRepository implements ICopyWorkContentRepository {
           id: snapshot.id,
           workId: snapshot.workId,
           name: snapshot.name,
+          iconId: snapshot.iconId,
           age: snapshot.age,
           genderId: snapshot.genderId,
           occupation: snapshot.occupation,

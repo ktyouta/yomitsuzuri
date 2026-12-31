@@ -1,8 +1,9 @@
-import { CharacterId, type CharacterAge, type CharacterCharacteristic, type CharacterMemo, type CharacterName, type CharacterOccupation, type GenderId, type WorkId } from "../../value-object";
+import { CharacterId, type CharacterAge, type CharacterCharacteristic, type CharacterIconId, type CharacterMemo, type CharacterName, type CharacterOccupation, type GenderId, type WorkId } from "../../value-object";
 
 type CreateCharacterParamType = {
     workId: WorkId;
     name: CharacterName;
+    iconId: CharacterIconId;
     age: CharacterAge;
     genderId: GenderId;
     occupation: CharacterOccupation;
@@ -14,6 +15,7 @@ type CharacterReconstructParamType = {
     id: CharacterId;
     workId: WorkId;
     name: CharacterName;
+    iconId: CharacterIconId;
     age: CharacterAge;
     genderId: GenderId;
     occupation: CharacterOccupation;
@@ -24,6 +26,7 @@ type CharacterReconstructParamType = {
 
 type UpdateCharacterParamType = {
     name: CharacterName;
+    iconId: CharacterIconId;
     age: CharacterAge;
     genderId: GenderId;
     occupation: CharacterOccupation;
@@ -35,6 +38,7 @@ export type CharacterSnapshotType = {
     id: string;
     workId: string;
     name: string;
+    iconId: number;
     age: string | null;
     genderId: number | null;
     occupation: string | null;
@@ -51,6 +55,7 @@ export class CharacterEntity {
     private constructor(private readonly _id: CharacterId,
         private readonly _workId: WorkId,
         private _name: CharacterName,
+        private _iconId: CharacterIconId,
         private _age: CharacterAge,
         private _genderId: GenderId,
         private _occupation: CharacterOccupation,
@@ -69,6 +74,10 @@ export class CharacterEntity {
 
     get name() {
         return this._name;
+    }
+
+    get iconId() {
+        return this._iconId;
     }
 
     get age() {
@@ -105,6 +114,7 @@ export class CharacterEntity {
             CharacterId.create(),
             params.workId,
             params.name,
+            params.iconId,
             params.age,
             params.genderId,
             params.occupation,
@@ -124,6 +134,7 @@ export class CharacterEntity {
             params.id,
             params.workId,
             params.name,
+            params.iconId,
             params.age,
             params.genderId,
             params.occupation,
@@ -140,7 +151,7 @@ export class CharacterEntity {
      * - 登場人物が削除されていないこと
      *
      * 事後条件:
-     * - 自身の名前・年齢・性別・職業・特徴・メモを引数の内容に置き換える
+     * - 自身の名前・アイコン・年齢・性別・職業・特徴・メモを引数の内容に置き換える
      * @param params 更新後の登場人物情報
      * @throws 事前条件を満たさない場合
      */
@@ -150,6 +161,7 @@ export class CharacterEntity {
         }
 
         this._name = params.name;
+        this._iconId = params.iconId;
         this._age = params.age;
         this._genderId = params.genderId;
         this._occupation = params.occupation;
@@ -194,6 +206,7 @@ export class CharacterEntity {
             id: this._id.value,
             workId: this._workId.value,
             name: this._name.value,
+            iconId: this._iconId.value,
             age: this._age.value,
             genderId: this._genderId.value,
             occupation: this._occupation.value,

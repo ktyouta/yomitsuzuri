@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { DEFAULT_CHARACTER_ICON_ID } from "../constants/character-icon";
 import { CreateCharacterFormSchema, type CreateCharacterFormType, GENDER_UNSELECTED } from "../types/create-character-request-type";
 
 /**
@@ -9,6 +10,7 @@ import { CreateCharacterFormSchema, type CreateCharacterFormType, GENDER_UNSELEC
 export function getCreateCharacterDefaultValues(): CreateCharacterFormType {
     return {
         name: ``,
+        iconId: DEFAULT_CHARACTER_ICON_ID,
         age: ``,
         genderId: GENDER_UNSELECTED,
         occupation: ``,

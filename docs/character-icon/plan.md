@@ -147,17 +147,17 @@ D1 での検証は未実施。実際に生成した SQL を、db-migration ス�
 
 - [x] 値オブジェクト `CharacterIconId` とテスト
 - [x] ドメインサービス `CharacterIconValidityDomainService`・Repository interface・実装とテスト
-- [ ] `CharacterEntity`・`CharacterAggregate`（追加・更新・コピー）とテスト
-- [ ] 人物を組み立てる Repository（登録・更新・削除・復元・作品の内容コピー）
-- [ ] 人物の登録・更新の Usecase・zod スキーマ・DTO・Controller とテスト
-- [ ] 人物の復元・作品の内容コピーの DTO とテスト
+- [x] `CharacterEntity`・`CharacterAggregate`（追加・更新・コピー）とテスト
+- [x] 人物を組み立てる Repository（登録・更新・削除・復元・作品の内容コピー）
+- [x] 人物の登録・更新の Usecase・zod スキーマ・DTO・Controller とテスト
+- [x] 人物の復元・作品の内容コピーの DTO とテスト
 - [x] 人物の詳細・一覧・人物相関図の Repository・DTO とテスト
 
 ### 4. 画面
 
 - [x] `IconSelectDialog` に高さの上限を指定する（書籍・作品にも影響する）
-- [ ] 人物アイコンの一覧の取得とクエリキー
-- [ ] 人物の登録・編集での選択（フォーム・リクエストの型とテスト・stories）
+- [x] 人物アイコンの一覧の取得とクエリキー
+- [x] 人物の登録・編集での選択（フォーム・リクエストの型とテスト・stories）
 - [x] 人物カード・人物詳細の見出し・人物相関図のカードと stories
 
 ### 5. 設計書

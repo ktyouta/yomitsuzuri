@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { CopyWorkContentUsecase } from "..";
-import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, UserId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type ICopyWorkContentRepository } from "../../../../domain";
+import { CharacterAge, CharacterAggregate, CharacterCharacteristic, CharacterEntity, CharacterIconId, CharacterId, CharacterMemo, CharacterName, CharacterOccupation, CharacterRelationAggregate, CharacterRelationEntity, CharacterRelationId, CharacterRelationName, EventContent, EventEntity, EventId, EventOccurredTiming, EventSortOrder, EventTimelineAggregate, GenderId, UserId, WordAggregate, WordEntity, WordId, WordMemo, WordPage, WordText, WorkId, type ICopyWorkContentRepository } from "../../../../domain";
 
 const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
@@ -29,6 +29,7 @@ function createCharacter(id: string, workId: string, name: string) {
     id: CharacterId.of(id),
     workId: WorkId.of(workId),
     name: CharacterName.of(name),
+    iconId: CharacterIconId.of(2),
     age: CharacterAge.of(null),
     genderId: GenderId.of(null),
     occupation: CharacterOccupation.of(null),
