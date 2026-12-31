@@ -17,6 +17,7 @@ export class GenderValidityDomainService {
         if (genderId.value === null) {
             return true;
         }
-        return this.genderValidityRepository.exists(genderId);
+        const gender = await this.genderValidityRepository.findGender(genderId);
+        return gender !== null;
     }
 }

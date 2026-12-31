@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { IReadingStatusValidityRepository, ReadingStatusId } from "../../../../domain";
+import { ReadingStatusId, type IReadingStatusValidityRepository } from "../../../../domain";
 import type { Database } from "../../../db";
 import { readingStatusMaster } from "../../../db";
 
@@ -10,12 +10,12 @@ export class ReadingStatusValidityRepository implements IReadingStatusValidityRe
   constructor(private readonly db: Database) { }
 
   /**
-   * 指定した読書状況が reading_status_master に存在し、有効（未削除）かを判定する
+   * 指定した読書状況を reading_status_master から取得する（論理削除されていない読書状況のみ）
    * @param readingStatusId 読書状況ID
-   * @returns 存在し未削除の場合 true
+   * @returns 読書状況ID（該当する読書状況がない場合は null）
    */
-  async exists(readingStatusId: ReadingStatusId): Promise<boolean> {
-    const result = await this.db
+  async findReadingStatus(readingStatusId: ReadingStatusId): Promise<ReadingStatusId | null> {
+    const [readingStatus] = await this.db
       .select({ id: readingStatusMaster.id })
       .from(readingStatusMaster)
       .where(and(
@@ -23,6 +23,6 @@ export class ReadingStatusValidityRepository implements IReadingStatusValidityRe
         eq(readingStatusMaster.deleteFlg, false),
       ));
 
-    return result.length > 0;
+    return readingStatus ? ReadingStatusId.of(readingStatus.id) : null;
   }
 }

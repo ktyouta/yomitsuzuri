@@ -51,7 +51,7 @@ function createUsecase({ workExists = true, genderExists = true, workCharacters 
     createCharacter: vi.fn<ICreateCharacterRepository["createCharacter"]>().mockResolvedValue(),
   } satisfies ICreateCharacterRepository;
   const genderValidityRepository = {
-    exists: vi.fn<IGenderValidityRepository["exists"]>().mockResolvedValue(genderExists),
+    findGender: vi.fn<IGenderValidityRepository["findGender"]>().mockImplementation(async (genderId) => genderExists ? genderId : null),
   } satisfies IGenderValidityRepository;
 
   const usecase = new CreateCharacterUsecase(
@@ -98,7 +98,7 @@ describe("CreateCharacterUsecase", () => {
     expect(snapshot?.occupation).toBeNull();
     expect(snapshot?.characteristic).toBeNull();
     expect(snapshot?.memo).toBeNull();
-    expect(genderValidityRepository.exists).not.toHaveBeenCalled();
+    expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
   });
 
   it("作品が取得できない場合、NOT_FOUND を返し、保存しないこと", async () => {
@@ -187,7 +187,7 @@ describe("CreateCharacterUsecase", () => {
       ],
     });
     expect(createCharacterRepository.findWork).not.toHaveBeenCalled();
-    expect(genderValidityRepository.exists).not.toHaveBeenCalled();
+    expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
     expect(createCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(createCharacterRepository.createCharacter).not.toHaveBeenCalled();
   });
@@ -208,7 +208,7 @@ describe("CreateCharacterUsecase", () => {
 
     await expect(usecase.execute({ userId: USER_ID, workId: "", body: BODY })).rejects.toThrow("作品IDが設定されていません。");
     expect(createCharacterRepository.findWork).not.toHaveBeenCalled();
-    expect(genderValidityRepository.exists).not.toHaveBeenCalled();
+    expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
     expect(createCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(createCharacterRepository.createCharacter).not.toHaveBeenCalled();
   });

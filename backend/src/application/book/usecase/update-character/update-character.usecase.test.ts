@@ -73,7 +73,7 @@ function createUsecase({ characterExists = true, genderExists = true, otherChara
     updateCharacter: vi.fn<IUpdateCharacterRepository["updateCharacter"]>().mockResolvedValue(),
   } satisfies IUpdateCharacterRepository;
   const genderValidityRepository = {
-    exists: vi.fn<IGenderValidityRepository["exists"]>().mockResolvedValue(genderExists),
+    findGender: vi.fn<IGenderValidityRepository["findGender"]>().mockImplementation(async (genderId) => genderExists ? genderId : null),
   } satisfies IGenderValidityRepository;
 
   const usecase = new UpdateCharacterUsecase(
@@ -128,7 +128,7 @@ describe("UpdateCharacterUsecase", () => {
     expect(snapshot?.occupation).toBeNull();
     expect(snapshot?.characteristic).toBeNull();
     expect(snapshot?.memo).toBeNull();
-    expect(genderValidityRepository.exists).not.toHaveBeenCalled();
+    expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
   });
 
   it("指定したユーザー・登場人物IDで、作品内の登場人物を問い合わせること", async () => {
@@ -231,7 +231,7 @@ describe("UpdateCharacterUsecase", () => {
         { field: "memo", error: { type: "CHARACTER_MEMO_TOO_LONG", max: 2000 } },
       ],
     });
-    expect(genderValidityRepository.exists).not.toHaveBeenCalled();
+    expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
     expect(updateCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
   });
@@ -251,7 +251,7 @@ describe("UpdateCharacterUsecase", () => {
     const { usecase, updateCharacterRepository, genderValidityRepository } = createUsecase();
 
     await expect(usecase.execute({ userId: USER_ID, characterId: "", body: BODY })).rejects.toThrow("登場人物IDが設定されていません。");
-    expect(genderValidityRepository.exists).not.toHaveBeenCalled();
+    expect(genderValidityRepository.findGender).not.toHaveBeenCalled();
     expect(updateCharacterRepository.findWorkCharacters).not.toHaveBeenCalled();
     expect(updateCharacterRepository.updateCharacter).not.toHaveBeenCalled();
   });

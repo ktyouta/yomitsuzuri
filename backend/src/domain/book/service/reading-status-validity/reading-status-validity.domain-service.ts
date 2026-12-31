@@ -14,6 +14,7 @@ export class ReadingStatusValidityDomainService {
      * @returns 存在し未削除の場合 true
      */
     async isValid(readingStatusId: ReadingStatusId): Promise<boolean> {
-        return this.readingStatusValidityRepository.exists(readingStatusId);
+        const readingStatus = await this.readingStatusValidityRepository.findReadingStatus(readingStatusId);
+        return readingStatus !== null;
     }
 }

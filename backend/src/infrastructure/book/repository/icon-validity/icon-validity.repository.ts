@@ -1,5 +1,5 @@
-import { and, eq, inArray } from "drizzle-orm";
-import type { IconId, IIconValidityRepository } from "../../../../domain";
+import { and, eq } from "drizzle-orm";
+import { IconId, type IIconValidityRepository } from "../../../../domain";
 import type { Database } from "../../../db";
 import { iconMaster } from "../../../db";
 
@@ -10,23 +10,19 @@ export class IconValidityRepository implements IIconValidityRepository {
   constructor(private readonly db: Database) { }
 
   /**
-   * 指定したアイコンのうち、icon_master に存在し有効（未削除）なものの ID を取得する
-   * @param iconIds アイコンID（重複なし）
-   * @returns 存在し未削除のアイコンの ID
+   * 指定したアイコンを icon_master から取得する（論理削除されていないアイコンのみ）
+   * @param iconId アイコンID
+   * @returns アイコンID（該当するアイコンがない場合は null）
    */
-  async findValidIds(iconIds: IconId[]): Promise<number[]> {
-    if (iconIds.length === 0) {
-      return [];
-    }
-
-    const result = await this.db
+  async findIcon(iconId: IconId): Promise<IconId | null> {
+    const [icon] = await this.db
       .select({ id: iconMaster.id })
       .from(iconMaster)
       .where(and(
-        inArray(iconMaster.id, iconIds.map((e) => e.value)),
+        eq(iconMaster.id, iconId.value),
         eq(iconMaster.deleteFlg, false),
       ));
 
-    return result.map((e) => e.id);
+    return icon ? IconId.of(icon.id) : null;
   }
 }

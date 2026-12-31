@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { GenderId, IGenderValidityRepository } from "../../../../domain";
+import { GenderId, type IGenderValidityRepository } from "../../../../domain";
 import type { Database } from "../../../db";
 import { genderMaster } from "../../../db";
 
@@ -10,18 +10,18 @@ export class GenderValidityRepository implements IGenderValidityRepository {
   constructor(private readonly db: Database) { }
 
   /**
-   * 指定した性別が gender_master に存在し、有効（未削除）かを判定する
+   * 指定した性別を gender_master から取得する（論理削除されていない性別のみ）
    * @param genderId 性別ID（未入力（null）でないこと）
-   * @returns 存在し未削除の場合 true
+   * @returns 性別ID（該当する性別がない場合は null）
    * @throws 性別IDが未入力（null）の場合
    */
-  async exists(genderId: GenderId): Promise<boolean> {
+  async findGender(genderId: GenderId): Promise<GenderId | null> {
     const value = genderId.value;
     if (value === null) {
       throw new Error(`未入力の性別IDは判定できません。`);
     }
 
-    const result = await this.db
+    const [gender] = await this.db
       .select({ id: genderMaster.id })
       .from(genderMaster)
       .where(and(
@@ -29,6 +29,6 @@ export class GenderValidityRepository implements IGenderValidityRepository {
         eq(genderMaster.deleteFlg, false),
       ));
 
-    return result.length > 0;
+    return gender ? GenderId.of(gender.id) : null;
   }
 }

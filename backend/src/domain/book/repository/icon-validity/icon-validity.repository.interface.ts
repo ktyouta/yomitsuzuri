@@ -5,9 +5,9 @@ import type { IconId } from "../../value-object";
  */
 export interface IIconValidityRepository {
   /**
-   * 指定したアイコンのうち、icon_master に存在し有効（未削除）なものの ID を取得する
-   * @param iconIds アイコンID（重複なし）
-   * @returns 存在し未削除のアイコンの ID
+   * 指定したアイコンを icon_master から取得する（論理削除されていないアイコンのみ）
+   * @param iconId アイコンID
+   * @returns アイコンID（該当するアイコンがない場合は null）
    */
-  findValidIds(iconIds: IconId[]): Promise<number[]>;
+  findIcon(iconId: IconId): Promise<IconId | null>;
 }

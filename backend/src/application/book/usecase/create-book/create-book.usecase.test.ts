@@ -33,7 +33,7 @@ function createUsecase({ iconExists = true, duplicatedIds = [], existingTags = [
     findBook: vi.fn<IBookTitleUniquenessRepository["findBook"]>().mockResolvedValue(duplicatedIds),
   } satisfies IBookTitleUniquenessRepository;
   const iconValidityRepository = {
-    findValidIds: vi.fn<IIconValidityRepository["findValidIds"]>().mockImplementation(async (iconIds) => iconExists ? iconIds.map((e) => e.value) : []),
+    findIcon: vi.fn<IIconValidityRepository["findIcon"]>().mockImplementation(async (iconId) => iconExists ? iconId : null),
   } satisfies IIconValidityRepository;
 
   const usecase = new CreateBookUsecase(
@@ -171,7 +171,7 @@ describe("CreateBookUsecase", () => {
         { field: "tags.0.name", error: { type: "TAG_NAME_TOO_LONG", max: 30 } },
       ],
     });
-    expect(iconValidityRepository.findValidIds).not.toHaveBeenCalled();
+    expect(iconValidityRepository.findIcon).not.toHaveBeenCalled();
     expect(uniquenessRepository.findBook).not.toHaveBeenCalled();
     expect(createBookRepository.createBook).not.toHaveBeenCalled();
   });

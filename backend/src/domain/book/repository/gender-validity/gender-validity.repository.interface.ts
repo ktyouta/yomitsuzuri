@@ -5,10 +5,10 @@ import type { GenderId } from "../../value-object";
  */
 export interface IGenderValidityRepository {
   /**
-   * 指定した性別が gender_master に存在し、有効（未削除）かを判定する
+   * 指定した性別を gender_master から取得する（論理削除されていない性別のみ）
    * @param genderId 性別ID（未入力（null）でないこと）
-   * @returns 存在し未削除の場合 true
+   * @returns 性別ID（該当する性別がない場合は null）
    * @throws 性別IDが未入力（null）の場合
    */
-  exists(genderId: GenderId): Promise<boolean>;
+  findGender(genderId: GenderId): Promise<GenderId | null>;
 }

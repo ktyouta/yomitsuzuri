@@ -164,8 +164,7 @@ export class UpdateBookUsecase {
         }
 
         // アイコンチェック
-        const invalidIconIds = await this.iconValidityService.findInvalid([iconId]);
-        if (invalidIconIds.length > 0) {
+        if (!(await this.iconValidityService.isValid(iconId))) {
             return err({ type: "INVALID_ICON" });
         }
 

@@ -60,14 +60,14 @@ function createBook(): BookAggregate {
 
 type Options = {
   book?: BookAggregate | null;
-  invalidIconIds?: number[];
+  iconExists?: boolean;
   readingStatusExists?: boolean;
   duplicatedIds?: { id: string, deleteFlg: boolean }[];
   saved?: boolean;
   existingTags?: { id: string, name: string }[];
 };
 
-function createUsecase({ book = createBook(), invalidIconIds = [], readingStatusExists = true, duplicatedIds = [], saved = true, existingTags = [] }: Options = {}) {
+function createUsecase({ book = createBook(), iconExists = true, readingStatusExists = true, duplicatedIds = [], saved = true, existingTags = [] }: Options = {}) {
   const updateBookRepository = {
     findBook: vi.fn<IUpdateBookRepository["findBook"]>().mockResolvedValue(book),
     findTag: vi.fn<IUpdateBookRepository["findTag"]>().mockImplementation(async () => TagAggregate.reconstruct(
@@ -79,11 +79,10 @@ function createUsecase({ book = createBook(), invalidIconIds = [], readingStatus
     findBook: vi.fn<IBookTitleUniquenessRepository["findBook"]>().mockResolvedValue(duplicatedIds),
   } satisfies IBookTitleUniquenessRepository;
   const iconValidityRepository = {
-    findValidIds: vi.fn<IIconValidityRepository["findValidIds"]>().mockImplementation(async (iconIds) =>
-      iconIds.map((e) => e.value).filter((e) => !invalidIconIds.includes(e))),
+    findIcon: vi.fn<IIconValidityRepository["findIcon"]>().mockImplementation(async (iconId) => iconExists ? iconId : null),
   } satisfies IIconValidityRepository;
   const readingStatusValidityRepository = {
-    exists: vi.fn<IReadingStatusValidityRepository["exists"]>().mockResolvedValue(readingStatusExists),
+    findReadingStatus: vi.fn<IReadingStatusValidityRepository["findReadingStatus"]>().mockImplementation(async (readingStatusId) => readingStatusExists ? readingStatusId : null),
   } satisfies IReadingStatusValidityRepository;
 
   const usecase = new UpdateBookUsecase(
@@ -171,12 +170,12 @@ describe("UpdateBookUsecase", () => {
 
     await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: BODY });
 
-    expect(iconValidityRepository.findValidIds).toHaveBeenCalledTimes(1);
-    expect(iconValidityRepository.findValidIds.mock.calls[0]?.[0].map((e) => e.value)).toEqual([2]);
+    expect(iconValidityRepository.findIcon).toHaveBeenCalledTimes(1);
+    expect(iconValidityRepository.findIcon.mock.calls[0]?.[0].value).toBe(2);
   });
 
   it("書籍のアイコンが無効な場合、INVALID_ICON を返し、保存しないこと", async () => {
-    const { usecase, updateBookRepository } = createUsecase({ invalidIconIds: [2] });
+    const { usecase, updateBookRepository } = createUsecase({ iconExists: false });
 
     const result = await usecase.execute({ userId: USER_ID, bookId: BOOK_ID.value, body: BODY });
 
@@ -484,8 +483,8 @@ describe("UpdateBookUsecase", () => {
     });
     expect(updateBookRepository.findBook).not.toHaveBeenCalled();
     expect(updateBookRepository.findTag).not.toHaveBeenCalled();
-    expect(iconValidityRepository.findValidIds).not.toHaveBeenCalled();
-    expect(readingStatusValidityRepository.exists).not.toHaveBeenCalled();
+    expect(iconValidityRepository.findIcon).not.toHaveBeenCalled();
+    expect(readingStatusValidityRepository.findReadingStatus).not.toHaveBeenCalled();
     expect(uniquenessRepository.findBook).not.toHaveBeenCalled();
     expect(updateBookRepository.updateBook).not.toHaveBeenCalled();
   });

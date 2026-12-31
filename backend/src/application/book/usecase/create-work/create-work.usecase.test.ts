@@ -58,7 +58,7 @@ function createUsecase({ book = createBook(), iconExists = true }: Options = {})
     createWork: vi.fn<ICreateWorkRepository["createWork"]>().mockResolvedValue(),
   } satisfies ICreateWorkRepository;
   const iconValidityRepository = {
-    findValidIds: vi.fn<IIconValidityRepository["findValidIds"]>().mockImplementation(async (iconIds) => iconExists ? iconIds.map((e) => e.value) : []),
+    findIcon: vi.fn<IIconValidityRepository["findIcon"]>().mockImplementation(async (iconId) => iconExists ? iconId : null),
   } satisfies IIconValidityRepository;
 
   const usecase = new CreateWorkUsecase(
@@ -166,7 +166,7 @@ describe("CreateWorkUsecase", () => {
       ],
     });
     expect(createWorkRepository.findBook).not.toHaveBeenCalled();
-    expect(iconValidityRepository.findValidIds).not.toHaveBeenCalled();
+    expect(iconValidityRepository.findIcon).not.toHaveBeenCalled();
     expect(createWorkRepository.createWork).not.toHaveBeenCalled();
   });
 
