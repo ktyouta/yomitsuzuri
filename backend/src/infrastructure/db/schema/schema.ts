@@ -152,6 +152,7 @@ export const characterTransaction = sqliteTable(
     workId: text("work_id").notNull().references(() => workTransaction.id, { onDelete: "no action" }), // FK → work_transaction.id
     name: text("name").notNull(),
     age: text("age"), // 「30代」「不明」等も入力できるよう text
+    iconId: integer("icon_id").notNull().default(1).references(() => characterIconMaster.id, { onDelete: "restrict" }), // FK → character_icon_master.id
     genderId: integer("gender_id").references(() => genderMaster.id, { onDelete: "restrict" }), // FK → gender_master.id（未入力は null）
     occupation: text("occupation"),
     characteristic: text("characteristic"),
@@ -356,6 +357,20 @@ export const iconMaster = sqliteTable("icon_master", {
 
 export type IconMaster = typeof iconMaster.$inferSelect;
 export type NewIconMaster = typeof iconMaster.$inferInsert;
+
+/**
+ * 登場人物アイコンマスタ
+ */
+export const characterIconMaster = sqliteTable("character_icon_master", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  emoji: text("emoji").notNull(),
+  deleteFlg: integer("delete_flg", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export type CharacterIconMaster = typeof characterIconMaster.$inferSelect;
+export type NewCharacterIconMaster = typeof characterIconMaster.$inferInsert;
 
 /**
  * 読書状況マスタ

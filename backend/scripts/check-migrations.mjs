@@ -108,7 +108,8 @@ function readForeignKeys(db) {
 }
 
 /**
- * 空のテーブルに検証用の行を1行ずつ入れる（外部キーの親から順に入れる）
+ * 空のテーブルに検証用の行を入れる（外部キーの親から順に入れる）
+ * 1行ずつ入れ、同じ親を複数の外部キーで参照するテーブルがある場合だけ、親の行を足す
  * @param {string} dbFile
  */
 function seedEmptyTables(dbFile) {
@@ -117,6 +118,35 @@ function seedEmptyTables(dbFile) {
     db.exec("PRAGMA foreign_keys = ON");
     const foreignKeys = readForeignKeys(db);
     const done = new Set();
+    const insertRow = (table, suffix) => {
+      const row = {};
+      const usedParents = new Map();
+      for (const fkId of new Set((foreignKeys.get(table) ?? []).map((fk) => fk.id))) {
+        const columns = foreignKeys.get(table).filter((fk) => fk.id === fkId);
+        const parentTable = columns[0].table;
+        const offset = usedParents.get(parentTable) ?? 0;
+        usedParents.set(parentTable, offset + 1);
+        const readParent = () => db.prepare(`SELECT * FROM "${parentTable}" LIMIT 1 OFFSET ${offset}`).get();
+        // 同じ親を複数の外部キーで参照する場合は、別々の行を参照させる（人物関係の両端など）
+        if (offset > 0 && parentTable !== table && !readParent()) {
+          insertRow(parentTable, `_${offset + 1}`);
+        }
+        const parent = readParent();
+        for (const fk of columns) {
+          if (row[fk.from] === undefined) {
+            row[fk.from] = parent?.[fk.to] ?? null;
+          }
+        }
+      }
+      for (const column of db.prepare(`PRAGMA table_info("${table}")`).all()) {
+        if (row[column.name] === undefined) {
+          row[column.name] = /INT|REAL|NUM/i.test(column.type) ? 1 : `check_${table}_${column.name}${suffix}`;
+        }
+      }
+      const columns = Object.keys(row);
+      db.prepare(`INSERT INTO "${table}" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`)
+        .run(...columns.map((c) => row[c]));
+    };
     const visit = (table) => {
       if (done.has(table)) {
         return;
@@ -130,21 +160,7 @@ function seedEmptyTables(dbFile) {
       if (db.prepare(`SELECT COUNT(*) AS c FROM "${table}"`).get().c > 0) {
         return;
       }
-      const row = {};
-      for (const fk of foreignKeys.get(table) ?? []) {
-        if (row[fk.from] === undefined) {
-          const parent = db.prepare(`SELECT "${fk.to}" AS v FROM "${fk.table}" LIMIT 1`).get();
-          row[fk.from] = parent?.v ?? null;
-        }
-      }
-      for (const column of db.prepare(`PRAGMA table_info("${table}")`).all()) {
-        if (row[column.name] === undefined) {
-          row[column.name] = /INT|REAL|NUM/i.test(column.type) ? 1 : `check_${table}_${column.name}`;
-        }
-      }
-      const columns = Object.keys(row);
-      db.prepare(`INSERT INTO "${table}" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`)
-        .run(...columns.map((c) => row[c]));
+      insertRow(table, "");
     };
     listTables(db).forEach(visit);
   } finally {
