@@ -4,6 +4,8 @@ import { type CharacterRelationGraphCharacterItemType, type CharacterRelationGra
 export type CharacterRelationGraphCharacterType = {
     id: string;
     name: string;
+    // 論理削除されたアイコンは null
+    icon: string | null;
     occupation: string | null;
 };
 
@@ -55,6 +57,7 @@ export function buildCharacterRelationGraph(
     const graphCharacters = characters.map((character) => ({
         id: character.id,
         name: character.name,
+        icon: character.icon,
         occupation: character.occupation,
     }));
     // 図にいる人物の ID（両端が図にいない関係を線にすると、配置の計算で例外になるため）

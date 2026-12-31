@@ -14,6 +14,7 @@ import { useHardDeleteCharacterMutation } from '../api/hard-delete-character';
 import { characterKeys } from '../api/query-key';
 import { useRestoreCharacterMutation } from '../api/restore-character';
 import { EMPTY_VALUE } from '@/constants/empty-value';
+import { DEFAULT_CHARACTER_ICON } from '../constants/character-icon';
 import { type CharacterRelationViewType, useCharacterRelationActions } from './use-character-relation-actions';
 
 type ModeType = 'view' | 'edit';
@@ -206,6 +207,7 @@ export function useCharacterDetail() {
         onStartEdit: startEdit,
         onReturnToView: returnToView,
         name: character.name,
+        icon: character.icon ?? DEFAULT_CHARACTER_ICON,
         workTitle: character.workTitle,
         updatedAt: getFormatDatetime(new Date(character.updatedAt), 'yyyy/MM/dd'),
         isDeleted: character.deleteFlg,

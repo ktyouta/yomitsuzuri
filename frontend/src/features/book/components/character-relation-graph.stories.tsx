@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { DEFAULT_CHARACTER_ICON } from '../constants/character-icon';
 import { CHARACTER_RELATION_GRAPH_NODE_HEIGHT, CHARACTER_RELATION_GRAPH_NODE_WIDTH } from '../constants/character-relation-graph-size';
 import { type CharacterRelationGraphEdgeType, type CharacterRelationGraphNodeType } from '../hooks/use-character-relation-graph';
 import { buildCharacterRelationGraph } from '../utils/build-character-relation-graph';
@@ -59,7 +60,7 @@ function createGraphProps(relations: typeof RELATIONS) {
         position: positions.get(character.id) ?? { x: 0, y: 0 },
         width: CHARACTER_RELATION_GRAPH_NODE_WIDTH,
         height: CHARACTER_RELATION_GRAPH_NODE_HEIGHT,
-        data: { name: character.name, occupation: character.occupation, isDimmed: false, isSelected: false },
+        data: { name: character.name, icon: character.icon ?? DEFAULT_CHARACTER_ICON, occupation: character.occupation, isDimmed: false, isSelected: false },
     }));
     const edges: CharacterRelationGraphEdgeType[] = graph.links.map((link) => ({
         id: link.id,

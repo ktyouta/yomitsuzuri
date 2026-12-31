@@ -4,6 +4,7 @@ import { type Edge, type Node, useReactFlow } from '@xyflow/react';
 import { type MouseEvent, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCharacterRelationGraphQuery } from '../api/get-character-relation-graph';
+import { DEFAULT_CHARACTER_ICON } from '../constants/character-icon';
 import { CHARACTER_RELATION_GRAPH_NODE_HEIGHT, CHARACTER_RELATION_GRAPH_NODE_WIDTH } from '../constants/character-relation-graph-size';
 import { buildCharacterRelationGraph } from '../utils/build-character-relation-graph';
 import { type CharacterRelationGraphSelectionType, getCharacterRelationGraphHighlight } from '../utils/get-character-relation-graph-highlight';
@@ -12,6 +13,7 @@ import { type CharacterRelationGraphPositionType, layoutCharacterRelationGraph }
 // 相関図の人物カード
 export type CharacterRelationGraphNodeType = Node<{
     name: string;
+    icon: string;
     occupation: string | null;
     // 選んだものとつながらないため、薄くするか
     isDimmed: boolean;
@@ -102,6 +104,7 @@ export function useCharacterRelationGraph() {
         height: CHARACTER_RELATION_GRAPH_NODE_HEIGHT,
         data: {
             name: character.name,
+            icon: character.icon ?? DEFAULT_CHARACTER_ICON,
             occupation: character.occupation,
             isDimmed: highlight !== null && !highlight.characterIds.has(character.id),
             isSelected: selection?.kind === 'character' && selection.id === character.id,

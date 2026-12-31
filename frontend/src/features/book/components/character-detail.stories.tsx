@@ -14,6 +14,7 @@ const meta: Meta<typeof CharacterDetail> = {
     ],
     args: {
         name: '山田 太郎',
+        icon: '👨‍💼',
         workTitle: '夜の訪問者',
         updatedAt: '2026/12/12',
         isDeleted: false,

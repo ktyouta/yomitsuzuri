@@ -28,14 +28,14 @@ function createRelation(id: string, characterId: string, targetCharacterId: stri
 
 describe("buildCharacterRelationGraph", () => {
 
-    test("人物ごとに、名前と職業を持つ人物を作る", () => {
+    test("人物ごとに、名前・アイコン・職業を持つ人物を作る", () => {
         const result = buildCharacterRelationGraph(
-            [createCharacter("a", { name: "山田", occupation: "医師" }), createCharacter("b")],
+            [createCharacter("a", { name: "山田", icon: "👨‍💼", occupation: "医師" }), createCharacter("b", { icon: null })],
             [],
         );
         expect(result.characters).toEqual([
-            { id: "a", name: "山田", occupation: "医師" },
-            { id: "b", name: "人物b", occupation: null },
+            { id: "a", name: "山田", icon: "👨‍💼", occupation: "医師" },
+            { id: "b", name: "人物b", icon: null, occupation: null },
         ]);
     });
 

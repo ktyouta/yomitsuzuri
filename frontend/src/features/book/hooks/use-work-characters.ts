@@ -2,11 +2,13 @@ import { paths } from '@/config/paths';
 import { useAppNavigation } from '@/hooks/use-app-navigation';
 import { useParams } from 'react-router-dom';
 import { type CharacterListItemType, useCharacters } from '../api/get-characters';
+import { DEFAULT_CHARACTER_ICON } from '../constants/character-icon';
 
 // 人物カードに表示する値
 export type CharacterViewType = {
     id: string;
     name: string;
+    icon: string;
     // 未設定は null（カードに項目ごと出さない）
     occupation: string | null;
     age: string | null;
@@ -22,6 +24,7 @@ function toCharacterView(character: CharacterListItemType): CharacterViewType {
     return {
         id: character.id,
         name: character.name,
+        icon: character.icon ?? DEFAULT_CHARACTER_ICON,
         occupation: character.occupation,
         age: character.age,
         isDeleted: character.deleteFlg,

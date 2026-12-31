@@ -9,6 +9,7 @@ import { CharacterRelationRow } from './character-relation-row';
 
 type PropsType = {
     name: string;
+    icon: string;
     workTitle: string;
     updatedAt: string;
     isDeleted: boolean;
@@ -113,9 +114,12 @@ export function CharacterDetail(props: PropsType) {
                     </ErrorAlert>
                 )}
 
-                {/* 人物名・更新日・操作（作品詳細と同じ並び。640px 未満は、更新日と操作を人物名の下の行に並べる） */}
+                {/* アイコン・人物名・更新日・操作（作品詳細と同じ並び。640px 未満は、更新日と操作を人物名の下の行に並べる） */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+                        <span className="flex shrink-0 items-center justify-center text-3xl sm:text-5xl" aria-hidden="true">
+                            {props.icon}
+                        </span>
                         <div className="min-w-0">
                             {/* 削除済みの札は名前の文字と同じ流れに置き、長い名前が折り返しても最終行のすぐ後ろに付くようにする */}
                             <h1 className="break-words text-xl font-bold text-ink sm:text-3xl">
