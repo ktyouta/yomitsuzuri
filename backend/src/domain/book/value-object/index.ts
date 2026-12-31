@@ -9,6 +9,7 @@ export * from "./book-tag-id";
 export * from "./book-title";
 export * from "./character-age";
 export * from "./character-characteristic";
+export * from "./character-icon-id";
 export * from "./character-id";
 export * from "./character-memo";
 export * from "./character-name";

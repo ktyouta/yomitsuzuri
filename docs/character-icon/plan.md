@@ -137,11 +137,11 @@ D1 での検証は未実施。実際に生成した SQL を、db-migration ス�
 
 ### 2. 人物アイコンの一覧 API
 
-- [ ] API 定数 `CHARACTER_ICONS`
-- [ ] Repository interface `IGetListCharacterIconRepository` と実装
-- [ ] DTO `GetListCharacterIconResultDto` とテスト
-- [ ] Usecase `GetListCharacterIconUsecase` と契約テスト
-- [ ] Controller `getListCharacterIcon` を作成し、集約ルーター `book` に登録する
+- [x] API 定数 `CHARACTER_ICONS`
+- [x] Repository interface `IGetListCharacterIconRepository` と実装
+- [x] DTO `GetListCharacterIconResultDto` とテスト
+- [x] Usecase `GetListCharacterIconUsecase` と契約テスト
+- [x] Controller `getListCharacterIcon` を作成し、集約ルーター `book` に登録する
 
 ### 3. 人物の API
 

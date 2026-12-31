@@ -44,6 +44,7 @@ export const API_ENDPOINT = {
   WORDS_ID_RESTORE: "/api/v1/words/:wordId/restore",
   TAGS: "/api/v1/tags",
   ICONS: "/api/v1/icons",
+  CHARACTER_ICONS: "/api/v1/character-icons",
   GENDERS: "/api/v1/genders",
   READING_STATUSES: "/api/v1/reading-statuses",
 } as const;

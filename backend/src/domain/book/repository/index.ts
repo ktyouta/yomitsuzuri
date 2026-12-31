@@ -22,6 +22,7 @@ export * from "./get-event";
 export * from "./get-list-book";
 export * from "./get-list-book-tag";
 export * from "./get-list-character";
+export * from "./get-list-character-icon";
 export * from "./get-list-character-relation";
 export * from "./get-list-content-copy-source";
 export * from "./get-list-deleted-book";
