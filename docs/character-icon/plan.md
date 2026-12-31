@@ -145,13 +145,13 @@ D1 での検証は未実施。実際に生成した SQL を、db-migration ス�
 
 ### 3. 人物の API
 
-- [ ] 値オブジェクト `CharacterIconId` とテスト
+- [x] 値オブジェクト `CharacterIconId` とテスト
 - [ ] ドメインサービス `CharacterIconValidityDomainService`・Repository interface・実装とテスト
 - [ ] `CharacterEntity`・`CharacterAggregate`（追加・更新・コピー）とテスト
 - [ ] 人物を組み立てる Repository（登録・更新・削除・復元・作品の内容コピー）
 - [ ] 人物の登録・更新の Usecase・zod スキーマ・DTO・Controller とテスト
 - [ ] 人物の復元・作品の内容コピーの DTO とテスト
-- [ ] 人物の詳細・一覧・人物相関図の Repository・DTO とテスト
+- [x] 人物の詳細・一覧・人物相関図の Repository・DTO とテスト
 
 ### 4. 画面
 

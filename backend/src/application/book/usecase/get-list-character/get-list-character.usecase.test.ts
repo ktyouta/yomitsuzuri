@@ -6,7 +6,7 @@ const USER_ID = UserId.of("01ARZ3NDEKTSV4RRFFQ69G5FAV");
 const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
 
 const CHARACTERS: CharacterListItem[] = [
-  { id: "01BX5ZZKBKACTAV9WEVGEMMVT0", name: "石神哲哉", age: "40代", occupation: "数学教師", updatedAt: "2026-10-01T00:00:00.000Z", deleteFlg: false },
+  { id: "01BX5ZZKBKACTAV9WEVGEMMVT0", name: "石神哲哉", icon: "👨‍💼", age: "40代", occupation: "数学教師", updatedAt: "2026-10-01T00:00:00.000Z", deleteFlg: false },
 ];
 
 function createRepository(work: { id: string } | null, characters: CharacterListItem[]) {

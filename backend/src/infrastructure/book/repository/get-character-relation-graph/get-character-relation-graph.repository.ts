@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { CharacterRelationGraphRelation, IGetCharacterRelationGraphRepository, UserId, WorkId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, characterRelationTransaction, characterTransaction, workTransaction } from "../../../db";
+import { bookTransaction, characterIconMaster, characterRelationTransaction, characterTransaction, workTransaction } from "../../../db";
 
 // 関係の相手側の登場人物として、同じテーブルをもう一度 JOIN するための別名
 const targetCharacterTransaction = alias(characterTransaction, "target_character_transaction");
@@ -27,17 +27,26 @@ export class GetCharacterRelationGraphRepository implements IGetCharacterRelatio
     return work ?? null;
   }
 
-  async findCharacter(userId: UserId, workId: WorkId): Promise<{ id: string; name: string; occupation: string | null }[]> {
+  async findCharacter(userId: UserId, workId: WorkId): Promise<{ id: string; name: string; icon: string | null; occupation: string | null }[]> {
     return this.db
       .select({
         id: characterTransaction.id,
         name: characterTransaction.name,
+        icon: characterIconMaster.emoji,
         occupation: characterTransaction.occupation,
       })
       .from(characterTransaction)
       // 他ユーザー・論理削除済みの作品・書籍の登場人物を返さないため、作品・書籍側の条件で絞り込む
       .innerJoin(workTransaction, eq(characterTransaction.workId, workTransaction.id))
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      // 論理削除されたアイコンは null として返し、表示側でデフォルトアイコンに差し替える
+      .leftJoin(
+        characterIconMaster,
+        and(
+          eq(characterTransaction.iconId, characterIconMaster.id),
+          eq(characterIconMaster.deleteFlg, false)
+        )
+      )
       .where(and(
         this.buildWorkCondition(userId, workId),
         // 相関図には削除済みの登場人物を出さないため

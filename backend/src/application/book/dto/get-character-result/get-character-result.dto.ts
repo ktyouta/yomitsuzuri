@@ -5,6 +5,8 @@ export type GetCharacterResultType = {
   workId: string;
   workTitle: string;
   name: string;
+  iconId: number;
+  icon: string | null;
   age: string | null;
   genderId: number | null;
   genderLabel: string | null;
@@ -39,6 +41,8 @@ export class GetCharacterResultDto {
       workId: character.workId,
       workTitle: character.workTitle,
       name: character.name,
+      iconId: character.iconId,
+      icon: character.icon,
       age: character.age,
       genderId: character.genderId,
       genderLabel: character.genderLabel,

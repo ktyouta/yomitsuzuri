@@ -10,6 +10,8 @@ export type CharacterDetail = {
   // 登場人物が属する作品の作品名（人物詳細から作品へ戻るときの表示に使う）
   workTitle: string;
   name: string;
+  iconId: number;
+  icon: string | null;
   age: string | null;
   genderId: number | null;
   genderLabel: string | null;

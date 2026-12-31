@@ -5,6 +5,7 @@ export type GetCharacterRelationGraphResultType = {
   characters: {
     id: string;
     name: string;
+    icon: string | null;
     occupation: string | null;
   }[];
   relations: {
@@ -28,7 +29,7 @@ export class GetCharacterRelationGraphResultDto {
    */
   constructor(
     workTitle: string,
-    characters: { id: string; name: string; occupation: string | null }[],
+    characters: { id: string; name: string; icon: string | null; occupation: string | null }[],
     relations: CharacterRelationGraphRelation[],
   ) {
     this._value = {
@@ -36,6 +37,7 @@ export class GetCharacterRelationGraphResultDto {
       characters: characters.map((e) => ({
         id: e.id,
         name: e.name,
+        icon: e.icon,
         occupation: e.occupation,
       })),
       relations: relations.map((e) => ({

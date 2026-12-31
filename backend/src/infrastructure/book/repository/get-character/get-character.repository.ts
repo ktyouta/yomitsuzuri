@@ -2,7 +2,7 @@ import { and, asc, eq, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import type { CharacterDetail, CharacterDetailRelationItem, CharacterId, IGetCharacterRepository, UserId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, characterRelationTransaction, characterTransaction, genderMaster, workTransaction } from "../../../db";
+import { bookTransaction, characterIconMaster, characterRelationTransaction, characterTransaction, genderMaster, workTransaction } from "../../../db";
 
 // 関係の相手側の登場人物として、同じテーブルをもう一度 JOIN するための別名
 const targetCharacterTransaction = alias(characterTransaction, "target_character_transaction");
@@ -20,6 +20,8 @@ export class GetCharacterRepository implements IGetCharacterRepository {
         workId: characterTransaction.workId,
         workTitle: workTransaction.title,
         name: characterTransaction.name,
+        iconId: characterTransaction.iconId,
+        icon: characterIconMaster.emoji,
         age: characterTransaction.age,
         genderId: characterTransaction.genderId,
         genderLabel: genderMaster.label,
@@ -32,6 +34,14 @@ export class GetCharacterRepository implements IGetCharacterRepository {
       .from(characterTransaction)
       .innerJoin(workTransaction, eq(characterTransaction.workId, workTransaction.id))
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      // 論理削除されたアイコンは null として返し、表示側でデフォルトアイコンに差し替える
+      .leftJoin(
+        characterIconMaster,
+        and(
+          eq(characterTransaction.iconId, characterIconMaster.id),
+          eq(characterIconMaster.deleteFlg, false)
+        )
+      )
       // 論理削除された性別の表示名を使わせないため、結合条件で除外して null として返す
       .leftJoin(
         genderMaster,

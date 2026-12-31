@@ -1,7 +1,7 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { CharacterListItem, IGetListCharacterRepository, UserId, WorkId } from "../../../../domain";
 import type { Database } from "../../../db";
-import { bookTransaction, characterTransaction, workTransaction } from "../../../db";
+import { bookTransaction, characterIconMaster, characterTransaction, workTransaction } from "../../../db";
 
 /**
  * 登場人物一覧取得リポジトリ実装
@@ -27,6 +27,7 @@ export class GetListCharacterRepository implements IGetListCharacterRepository {
       .select({
         id: characterTransaction.id,
         name: characterTransaction.name,
+        icon: characterIconMaster.emoji,
         age: characterTransaction.age,
         occupation: characterTransaction.occupation,
         updatedAt: characterTransaction.updatedAt,
@@ -36,6 +37,14 @@ export class GetListCharacterRepository implements IGetListCharacterRepository {
       // 他ユーザー・論理削除済みの作品・書籍の登場人物を返さないため、作品・書籍側の条件で絞り込む
       .innerJoin(workTransaction, eq(characterTransaction.workId, workTransaction.id))
       .innerJoin(bookTransaction, eq(workTransaction.bookId, bookTransaction.id))
+      // 論理削除されたアイコンは null として返し、表示側でデフォルトアイコンに差し替える
+      .leftJoin(
+        characterIconMaster,
+        and(
+          eq(characterTransaction.iconId, characterIconMaster.id),
+          eq(characterIconMaster.deleteFlg, false)
+        )
+      )
       // 削除済みの登場人物も一覧に薄いカードで表示するため、登場人物の削除フラグでは絞り込まない
       .where(this.buildWorkCondition(userId, workId))
       // 削除済みの登場人物を一覧の末尾に表示するため、削除フラグを第1キーにする。更新日時が同じ登場人物の順序を固定するため id を最後のキーにする

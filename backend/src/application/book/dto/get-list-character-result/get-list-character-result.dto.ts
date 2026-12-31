@@ -4,6 +4,7 @@ export type GetListCharacterResultType = {
   list: {
     id: string;
     name: string;
+    icon: string | null;
     age: string | null;
     occupation: string | null;
     updatedAt: string;
@@ -25,6 +26,7 @@ export class GetListCharacterResultDto {
       list: list.map((e) => ({
         id: e.id,
         name: e.name,
+        icon: e.icon,
         age: e.age,
         occupation: e.occupation,
         updatedAt: e.updatedAt,

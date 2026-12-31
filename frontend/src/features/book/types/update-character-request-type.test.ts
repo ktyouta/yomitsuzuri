@@ -18,6 +18,8 @@ function createCharacter(values: Partial<CharacterDetailType> = {}): CharacterDe
         workId: "work-1",
         workTitle: "夜の訪問者",
         name: "山田 太郎",
+        iconId: 2,
+        icon: "👨‍💼",
         age: "30代",
         genderId: 1,
         genderLabel: "男性",

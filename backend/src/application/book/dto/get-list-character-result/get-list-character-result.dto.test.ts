@@ -8,6 +8,7 @@ describe("GetListCharacterResultDto", () => {
       {
         id: "01BX5ZZKBKACTAV9WEVGEMMVT0",
         name: "石神哲哉",
+        icon: "👨‍💼",
         age: "40代",
         occupation: null,
         updatedAt: "2026-10-01T00:00:00.000Z",
@@ -22,6 +23,7 @@ describe("GetListCharacterResultDto", () => {
         {
           id: "01BX5ZZKBKACTAV9WEVGEMMVT0",
           name: "石神哲哉",
+          icon: "👨‍💼",
           age: "40代",
           occupation: null,
           updatedAt: "2026-10-01T00:00:00.000Z",
@@ -29,5 +31,21 @@ describe("GetListCharacterResultDto", () => {
         },
       ],
     });
+  });
+
+  it("アイコンが論理削除済みで null の場合、null のまま返すこと", () => {
+    const dto = new GetListCharacterResultDto([
+      {
+        id: "01BX5ZZKBKACTAV9WEVGEMMVT0",
+        name: "石神哲哉",
+        icon: null,
+        age: null,
+        occupation: null,
+        updatedAt: "2026-10-01T00:00:00.000Z",
+        deleteFlg: false,
+      },
+    ]);
+
+    expect(dto.value.list[0].icon).toBeNull();
   });
 });

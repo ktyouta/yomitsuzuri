@@ -7,6 +7,8 @@ const CHARACTER: CharacterDetail = {
   workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
   workTitle: "夜の訪問者",
   name: "山田太郎",
+  iconId: 2,
+  icon: "👨‍💼",
   age: "30代",
   genderId: 1,
   genderLabel: "男性",
@@ -37,6 +39,8 @@ describe("GetCharacterResultDto", () => {
       workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
       workTitle: "夜の訪問者",
       name: "山田太郎",
+      iconId: 2,
+      icon: "👨‍💼",
       age: "30代",
       genderId: 1,
       genderLabel: "男性",
@@ -56,6 +60,13 @@ describe("GetCharacterResultDto", () => {
         },
       ],
     });
+  });
+
+  it("アイコンが論理削除済みで null の場合、アイコンIDを残して null のまま返すこと", () => {
+    const dto = new GetCharacterResultDto({ ...CHARACTER, icon: null }, []);
+
+    expect(dto.value.iconId).toBe(2);
+    expect(dto.value.icon).toBeNull();
   });
 
   it("関係が0件の場合、空の関係一覧を返すこと", () => {

@@ -29,7 +29,7 @@ export interface IGetCharacterRelationGraphRepository {
    * @param workId 登場人物が属する作品ID
    * @returns 論理削除されていない登場人物の一覧（作品が取得対象外の場合は空配列）
    */
-  findCharacter(userId: UserId, workId: WorkId): Promise<{ id: string; name: string; occupation: string | null }[]>;
+  findCharacter(userId: UserId, workId: WorkId): Promise<{ id: string; name: string; icon: string | null; occupation: string | null }[]>;
 
   /**
    * 作品の登場人物関係一覧を、ID の昇順で取得

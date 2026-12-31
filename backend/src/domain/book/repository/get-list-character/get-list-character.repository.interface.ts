@@ -7,6 +7,7 @@ import type { WorkId } from "../../value-object";
 export type CharacterListItem = {
   id: string;
   name: string;
+  icon: string | null;
   age: string | null;
   occupation: string | null;
   updatedAt: string;

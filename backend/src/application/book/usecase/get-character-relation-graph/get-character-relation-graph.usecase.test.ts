@@ -7,9 +7,9 @@ const WORK_ID = "01BX5ZZKBKACTAV9WEVGEMMVS0";
 const WORK = { id: WORK_ID, title: "作品A" };
 
 const CHARACTERS = [
-  { id: "01BX5ZZKBKACTAV9WEVGEMMVC0", name: "山田", occupation: "刑事" },
-  { id: "01BX5ZZKBKACTAV9WEVGEMMVC1", name: "佐藤", occupation: null },
-  { id: "01BX5ZZKBKACTAV9WEVGEMMVC2", name: "鈴木", occupation: "学生" },
+  { id: "01BX5ZZKBKACTAV9WEVGEMMVC0", name: "山田", icon: "👨‍💼", occupation: "刑事" },
+  { id: "01BX5ZZKBKACTAV9WEVGEMMVC1", name: "佐藤", icon: null, occupation: null },
+  { id: "01BX5ZZKBKACTAV9WEVGEMMVC2", name: "鈴木", icon: "👤", occupation: "学生" },
 ];
 
 const RELATIONS: CharacterRelationGraphRelation[] = [
@@ -36,7 +36,7 @@ const RELATIONS: CharacterRelationGraphRelation[] = [
  */
 function createRepository(
   work: { id: string; title: string } | null,
-  characters: { id: string; name: string; occupation: string | null }[],
+  characters: { id: string; name: string; icon: string | null; occupation: string | null }[],
   relations: CharacterRelationGraphRelation[],
 ) {
   return {

@@ -10,6 +10,8 @@ const CHARACTER: CharacterDetail = {
   workId: "01BX5ZZKBKACTAV9WEVGEMMVS0",
   workTitle: "夜の訪問者",
   name: "山田太郎",
+  iconId: 2,
+  icon: "👨‍💼",
   age: "30代",
   genderId: 1,
   genderLabel: "男性",

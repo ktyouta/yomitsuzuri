@@ -11,7 +11,7 @@ type RelationInputType = Parameters<typeof buildCharacterRelationGraph>[1][numbe
  * @returns 人物一覧の1件
  */
 function createCharacter(id: string, values: Partial<CharacterInputType> = {}): CharacterInputType {
-    return { id, name: `人物${id}`, occupation: null, ...values };
+    return { id, name: `人物${id}`, icon: "👤", occupation: null, ...values };
 }
 
 /**
