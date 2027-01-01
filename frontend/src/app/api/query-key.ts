@@ -1,6 +1,6 @@
-// 認証チェック用のキー
-export const verifyKeys = {
-    all: ['verify'] as const,
+// 起動時のログイン状態の復元（リフレッシュ）用のキー
+export const refreshKeys = {
+    all: ['refresh'] as const,
 };
 
 // アイコン一覧取得用のキー

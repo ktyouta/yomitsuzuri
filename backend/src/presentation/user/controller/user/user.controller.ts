@@ -7,7 +7,6 @@ import { updateUserThemeColor } from "../update-user-theme-color";
 import { deleteUser } from "../delete-user";
 import { userLogin } from "../user-login";
 import { refresh } from "../refresh";
-import { verify } from "../verify";
 import { userLogout } from "../user-logout";
 import { updatePassword } from "../update-password";
 
@@ -19,7 +18,6 @@ const user = new Hono<AppEnv>()
     .route("/", deleteUser)
     .route("/", userLogin)
     .route("/", refresh)
-    .route("/", verify)
     .route("/", userLogout)
     .route("/", updatePassword);
 

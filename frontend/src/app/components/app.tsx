@@ -5,12 +5,13 @@ import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { BrowserRouter } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
+import { refreshKeys } from '../api/query-key';
 import { AppErrorBoundary } from './app-error-boundary';
+import { DarkModeProvider } from './dark-mode-provider';
 import { LoginUserProvider } from './login-user-provider';
 import { AppRouter } from './router';
+import { SessionLoader } from './session-loader';
 import { ThemeColorProvider } from './theme-color-provider';
-import { DarkModeProvider } from './dark-mode-provider';
-import { VerifyApp } from './verify-app';
 
 //React-Query用
 const queryClient = new QueryClient({
@@ -30,12 +31,12 @@ export function App() {
 
   return (
     <DarkModeProvider>
-    <ThemeColorProvider>
-      <BrowserRouter>
-        <ErrorBoundary
-          FallbackComponent={Errors}
-        >
-          <AppErrorBoundary>
+      <ThemeColorProvider>
+        <BrowserRouter>
+          <ErrorBoundary
+            FallbackComponent={Errors}
+            onReset={() => queryClient.removeQueries({ queryKey: refreshKeys.all })}
+          >
             <Suspense
               fallback={<InitialLoading />}
             >
@@ -46,15 +47,17 @@ export function App() {
                   position="top-center"
                   autoClose={3000}
                 />
-                <VerifyApp>
+                <SessionLoader>
                   {({ user }) => (
                     <LoginUserProvider
                       loginUser={user}
                     >
-                      <AppRouter />
+                      <AppErrorBoundary>
+                        <AppRouter />
+                      </AppErrorBoundary>
                     </LoginUserProvider>
                   )}
-                </VerifyApp>
+                </SessionLoader>
                 {/* React-query devtool */}
                 <ReactQueryDevtools
                   initialIsOpen={false}
@@ -62,10 +65,9 @@ export function App() {
                 />
               </QueryClientProvider>
             </Suspense>
-          </AppErrorBoundary>
-        </ErrorBoundary>
-      </BrowserRouter>
-    </ThemeColorProvider>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </ThemeColorProvider>
     </DarkModeProvider>
   )
 }

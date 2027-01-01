@@ -33,6 +33,8 @@ const updateUser = new Hono<AppEnv>().patch(
                 const { refreshToken, user: updatedUser } = dto.value;
 
                 setCookie(c, RefreshToken.COOKIE_KEY, refreshToken, RefreshToken.getCookieSetOption(config));
+                // トークンを含む応答をキャッシュに残さない
+                c.header("Cache-Control", "no-store");
 
                 return c.json({ message: "ユーザー情報の更新が完了しました。", data: { user: updatedUser } }, HTTP_STATUS.OK);
             },

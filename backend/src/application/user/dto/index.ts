@@ -5,4 +5,3 @@ export * from "./refresh-result";
 export * from "./update-user-dark-mode-result";
 export * from "./update-user-result";
 export * from "./update-user-theme-color-result";
-export * from "./verify-result";
