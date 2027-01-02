@@ -30,7 +30,11 @@
 - A4: リフレッシュトークンのローテーション（DB に有効なトークンを記録し、古いトークンを無効にする）は、今回の対象に含めない
 - A5: `no-store` は、アクセストークンまたはリフレッシュトークン（Cookie）を返す login・signup・refresh・update-user の4つに付ける
 - A6: 起動処理のクエリは `staleTime: Infinity` にする（通信の復帰のたびに走る不要な refresh を省くため）
-- A7: 起動時の refresh が通信エラーになった場合は、今と同じくログイン画面を出す。通信エラー画面と再試行ボタンは今回は追加せず、必要になったら別の課題として扱う
+- A7: 起動時の refresh に失敗した場合は、失敗の種類で画面を分ける（当初は通信エラーでもログイン画面を出す方針だったが、ログアウトしたように見えるため変更した）
+  - 401: ログイン画面（保護ページの場合）
+  - サーバーに接続できない: 専用の通信エラー画面（再試行ボタン付き・全画面）
+  - 500 などのエラー応答・その他の不具合: 既存の `Errors` 画面
+  - 起動後のデータ取得が通信エラーになった場合（今は `Errors` 画面が出る）は対象外とする
 - A8: `app.tsx` の `AppErrorBoundary` を `LoginUserProvider` の内側に移す。Not Found の表示で `LoginUserProvider` が取り外され、戻ったときに起動時の（古い）ユーザー情報に戻る問題を防ぐ。元からの問題だが、A6 により繰り返し起きやすくなるため、あわせて直す
 - A9: 一番外側の `ErrorBoundary` の `onReset` で `useRefresh` のキャッシュを削除する。エラー画面の「ホームに戻る」で、起動時の（古い）ユーザー情報が使われるのを防ぎ、refresh で取得し直す
 
@@ -77,7 +81,7 @@
 | 401 | 消してログイン画面へ移動 | 失敗を伝える | 元の 401 |
 | それ以外（通信エラー・500 など） | 残す | 失敗を伝える | 既存の通信エラー（503） |
 
-- `handleRefresh` は、401 とそれ以外を呼び出し元が見分けられるエラーを投げる
+- `handleRefresh` は、401（`RefreshUnauthorizedError`）・サーバーに接続できない（`ConnectionError`）・それ以外を、呼び出し元が見分けられるエラーを投げる
 - 通信エラーの後の自動の再試行は行わない。次の操作で 401 → refresh がもう一度走る
 - 起動時はログイン画面へ移動する処理が未登録のため、401 でも移動の処理は動かず、`user` が `null` になる（今と同じ）
 
@@ -104,7 +108,9 @@ return fetchOrConnectionError(input, { ...init, headers });
 
 - `handleRefresh` を呼ぶ（同時に呼ばれても通信が1回になる既存の仕組みを使うため）
 - キャッシュするのは `user` だけにする。このキャッシュはログアウト後も消さないため、アクセストークンを残さない
-- 失敗した場合は `null` を返す
+- 401 の場合は `null` を返し、それ以外の失敗はエラーをそのまま投げる。一番外側の `ErrorBoundary` が、`ConnectionError` なら `ConnectionErrorScreen`、それ以外なら `Errors` を表示する
+- 再試行ボタンは `ErrorBoundary` をリセットする。`onReset`（A9）でキャッシュが消え、URL を変えずに refresh をやり直す
+- `networkMode: 'always'` にする。既定のままだと、オフラインの間は refresh が保留され、読み込み中の表示のままになる
 - `staleTime: Infinity` にする。既定のままだと約1秒で古い扱いになり、通信が復帰するたびに refresh が走る
   - これは無駄な refresh を省くためのもの。復帰時にほかの API が取り直され、アクセストークンが切れていれば refresh は走るため、ログイン画面へ飛ばされる問題への対策は A2 が担う
 
@@ -140,7 +146,8 @@ return fetchOrConnectionError(input, { ...init, headers });
 | backend: refresh の Controller | 200 で `accessToken`・`user`・`no-store` を返す。既存の 401・DB 障害のテストは維持する |
 | backend: login・signup・update-user の Controller | 成功時に `no-store` が付く（signup の Controller のテストは新規） |
 | frontend: `refresh-handler`（新規） | 成功時にトークンを保存する。401 ならログイン情報を消す。通信エラー・500 なら残す。同時に呼ばれても通信は1回で、成功・失敗が全員に伝わる |
-| frontend: `useRefresh`（新規） | 成功なら `user`、401・通信エラーなら `null`。通信の復帰時に再実行しない |
+| frontend: `useRefresh`（新規） | 成功なら `user`、401 なら `null`、それ以外の失敗はエラーを投げる。オフラインでも実行する。通信の復帰時に再実行しない |
+| frontend: `App`（新規） | 起動時の通信エラーなら通信エラー画面、それ以外の失敗なら `Errors` を表示する。再試行に成功すると、元の URL のまま画面を表示する |
 | frontend: `rpc-client`（既存） | verify を使っている箇所を別の API に置き換える。refresh が 401 なら元の 401、それ以外の失敗なら 503 を返す |
 | frontend: `use-clear-session-cache`（既存） | クエリキーの改名に合わせる |
 
@@ -181,12 +188,20 @@ return fetchOrConnectionError(input, { ...init, headers });
 
 - [x] `CLAUDE.md`・`README.md`・`rpc-review`・`rpc-validator` の記述を更新する
 
+### Phase 4: 起動時の通信エラー画面
+
+- [x?] `ConnectionError` を追加し、`refresh-handler.ts`・`refresh.ts` で失敗の種類を分ける（ユーザーの指示でテストは未実行）
+- [x?] `ConnectionErrorScreen` を追加し、`app.tsx` で出し分ける
+- [x?] `refresh-handler`・`useRefresh`・`App` のテストを変更・追加する
+- [ ] コミット
+
 ### 動作確認（dev サーバーの起動はユーザーの許可を得てから行う）
 
 - [ ] ログイン済みでリロードすると、refresh が1回だけ走り、認証付き API が 401 にならない
 - [ ] 未ログインで起動すると、ログイン画面が出る
 - [ ] アクセストークンが切れた状態で通信エラーになっても、ログイン画面へ移動せず、通信エラーが表示される
 - [ ] リフレッシュトークンが無効な場合は、ログイン画面へ移動する
+- [ ] サーバー停止中・オフラインで起動すると通信エラー画面が出て、復旧後に［再試行］を押すと元の URL の画面が表示される（スマートフォン幅・PC 幅）
 - [ ] 未ログインで起動してログインし、存在しない書籍の Not Found から「ホームに戻る」を押しても、ログインしたままになる
 - [ ] 同じ状態で「エラーが発生しました」画面から「ホームに戻る」を押すと、refresh が走り、ログインしたままになる
 
