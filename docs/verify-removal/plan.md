@@ -28,7 +28,7 @@
 - A2: refresh の失敗を 401 とそれ以外で分ける。ログイン情報を消してログイン画面へ移動するのは、401 のときだけにする
 - A3: 自動リフレッシュなしの RPC クライアントは `lib/refresh-client.ts` とする
 - A4: リフレッシュトークンのローテーション（DB に有効なトークンを記録し、古いトークンを無効にする）は、今回の対象に含めない
-- A5: `no-store` は、アクセストークンまたはリフレッシュトークン（Cookie）を返す login・signup・refresh・update-user の4つに付ける
+- A5: `no-store` は、アクセストークンまたはリフレッシュトークン（Cookie）を返す login・signup・refresh の3つに付ける（update-user は、A11 でトークンを返さなくなったため外した）
 - A6: 起動処理のクエリは `staleTime: Infinity` にする（通信の復帰のたびに走る不要な refresh を省くため）
 - A7: 起動時の refresh に失敗した場合は、失敗の種類で画面を分ける（当初は通信エラーでもログイン画面を出す方針だったが、ログアウトしたように見えるため変更した）
   - 401: ログイン画面（保護ページの場合）
@@ -41,6 +41,9 @@
   - ログインから7日で切れる動作は変わらない
   - 絶対期限の確認（`isAbsoluteExpired`）も削除する。再発行しなければ `exp` がログインから7日のまま変わらず、`exp` の検証だけで足りるため（再発行済みのトークンは `exp` が延びているが、利用者が本人だけのため考慮しない）
   - A4 のローテーションを導入する場合は、DB との照合を含めて再発行を作り直す
+- A11: update-user でもリフレッシュトークンを発行しない。発行するのは login・signup だけにする
+  - トークンが持つユーザーの情報は ID だけで、名前・生年月日を変えても発行し直す必要がない
+  - 更新のたびに期限が延び、アクセストークンだけで新しいリフレッシュトークンを得られる状態だった
 
 
 ## 設計
@@ -67,7 +70,7 @@
 | `presentation/user/controller/refresh/refresh.controller.ts` | 変更 | 応答の変更、`no-store` |
 | `presentation/user/controller/user-login/user-login.controller.ts` | 変更 | `no-store` |
 | `presentation/user/controller/create-user/create-user.controller.ts` | 変更 | `no-store` |
-| `presentation/user/controller/update-user/update-user.controller.ts` | 変更 | `no-store`（リフレッシュトークンを Cookie で返すため） |
+| `presentation/user/controller/update-user/update-user.controller.ts` | 変更 | リフレッシュトークンの発行をやめる（A11） |
 | `presentation/user/controller/verify/` | 削除 | テストを含む |
 | `application/user/usecase/verify/` | 削除 | テストを含む |
 | `application/user/dto/verify-result/` | 削除 | |
@@ -148,7 +151,8 @@ return fetchOrConnectionError(input, { ...init, headers });
 |---|---|
 | backend: refresh の Usecase | 成功時に新しいトークンと `user` を返す。既存の失敗のテストは維持する |
 | backend: refresh の Controller | 200 で `accessToken`・`user`・`no-store` を返す。既存の 401・DB 障害のテストは維持する |
-| backend: login・signup・update-user の Controller | 成功時に `no-store` が付く（signup の Controller のテストは新規） |
+| backend: login・signup の Controller | 成功時に `no-store` が付く（signup の Controller のテストは新規） |
+| backend: update-user の Usecase・Controller | 更新後のユーザーを返し、リフレッシュトークンの Cookie を発行しない |
 | frontend: `refresh-handler`（新規） | 成功時にトークンを保存する。401 ならログイン情報を消す。通信エラー・500 なら残す。同時に呼ばれても通信は1回で、成功・失敗が全員に伝わる |
 | frontend: `useRefresh`（新規） | 成功なら `user`、401 なら `null`、それ以外の失敗はエラーを投げる。オフラインでも実行する。通信の復帰時に再実行しない |
 | frontend: `App`（新規） | 起動時の通信エラーなら通信エラー画面、それ以外の失敗なら `Errors` を表示する。再試行に成功すると、元の URL のまま画面を表示する |
@@ -206,6 +210,11 @@ return fetchOrConnectionError(input, { ...init, headers });
 - [x?] `RefreshToken`・Usecase・Controller のテストを変更する
 - [ ] コミット
 
+### Phase 6: ユーザー情報の更新時のリフレッシュトークン発行の廃止
+
+- [x?] update-user の Usecase・DTO・Controller から発行と `no-store` を外し、テストを変更する（ユーザーの指示でテストは未実行）
+- [ ] コミット
+
 ### 動作確認（dev サーバーの起動はユーザーの許可を得てから行う）
 
 - [ ] ログイン済みでリロードすると、refresh が1回だけ走り、認証付き API が 401 にならない
@@ -221,5 +230,6 @@ return fetchOrConnectionError(input, { ...init, headers });
 | クラス・メソッド | 契約の種類 | 変更前 | 変更後 |
 |---|---|---|---|
 | `RefreshUsecase.execute` | 事後条件（成功時） | 新しいアクセストークンとリフレッシュトークンを返す | 新しいアクセストークンとユーザーのプロフィールを返す。リフレッシュトークンは再発行しない（A10） |
+| `UpdateUserUsecase.execute` | 事後条件（成功時） | 更新後のユーザーとリフレッシュトークンを返す | 更新後のユーザーを返す（A11） |
 
-失敗時の事後条件は `INVALID_TOKEN`・`USER_NOT_FOUND` の2つとする。`EXPIRED` は削除し、ログインから7日を過ぎた場合は `INVALID_TOKEN` を返す（A10）。
+`RefreshUsecase` の失敗時の事後条件は `INVALID_TOKEN`・`USER_NOT_FOUND` の2つとする。`EXPIRED` は削除し、ログインから7日を過ぎた場合は `INVALID_TOKEN` を返す（A10）。
