@@ -37,6 +37,10 @@
   - 起動後のデータ取得が通信エラーになった場合（今は `Errors` 画面が出る）は対象外とする
 - A8: `app.tsx` の `AppErrorBoundary` を `LoginUserProvider` の内側に移す。Not Found の表示で `LoginUserProvider` が取り外され、戻ったときに起動時の（古い）ユーザー情報に戻る問題を防ぐ。元からの問題だが、A6 により繰り返し起きやすくなるため、あわせて直す
 - A9: 一番外側の `ErrorBoundary` の `onReset` で `useRefresh` のキャッシュを削除する。エラー画面の「ホームに戻る」で、起動時の（古い）ユーザー情報が使われるのを防ぎ、refresh で取得し直す
+- A10: refresh でリフレッシュトークンを再発行しない（Cookie も更新しない）。再発行してもログインからの絶対期限（`REFRESH_TOKEN_EXPIRES`）で切れるためログイン期間は延びず、古いトークンも無効にならないため、効果がなかった
+  - ログインから7日で切れる動作は変わらない
+  - 絶対期限の確認（`isAbsoluteExpired`）も削除する。再発行しなければ `exp` がログインから7日のまま変わらず、`exp` の検証だけで足りるため（再発行済みのトークンは `exp` が延びているが、利用者が本人だけのため考慮しない）
+  - A4 のローテーションを導入する場合は、DB との照合を含めて再発行を作り直す
 
 
 ## 設計
@@ -195,6 +199,13 @@ return fetchOrConnectionError(input, { ...init, headers });
 - [x?] `refresh-handler`・`useRefresh`・`App` のテストを変更・追加する
 - [ ] コミット
 
+### Phase 5: リフレッシュトークンの再発行の廃止
+
+- [x?] refresh の Usecase・DTO・Controller から再発行を外す（ユーザーの指示でテストは未実行）
+- [x?] `RefreshToken` の `refresh()`・`isAbsoluteExpired()` と、使われていない `sessionStartedAt` を削除する
+- [x?] `RefreshToken`・Usecase・Controller のテストを変更する
+- [ ] コミット
+
 ### 動作確認（dev サーバーの起動はユーザーの許可を得てから行う）
 
 - [ ] ログイン済みでリロードすると、refresh が1回だけ走り、認証付き API が 401 にならない
@@ -209,6 +220,6 @@ return fetchOrConnectionError(input, { ...init, headers });
 
 | クラス・メソッド | 契約の種類 | 変更前 | 変更後 |
 |---|---|---|---|
-| `RefreshUsecase.execute` | 事後条件（成功時） | 新しいアクセストークンとリフレッシュトークンを返す | 新しいアクセストークンとリフレッシュトークン、ユーザーのプロフィールを返す |
+| `RefreshUsecase.execute` | 事後条件（成功時） | 新しいアクセストークンとリフレッシュトークンを返す | 新しいアクセストークンとユーザーのプロフィールを返す。リフレッシュトークンは再発行しない（A10） |
 
-失敗時の事後条件（`INVALID_TOKEN`・`USER_NOT_FOUND`・`EXPIRED`）は変更しない。
+失敗時の事後条件は `INVALID_TOKEN`・`USER_NOT_FOUND` の2つとする。`EXPIRED` は削除し、ログインから7日を過ぎた場合は `INVALID_TOKEN` を返す（A10）。
